@@ -41,11 +41,11 @@ function shuffle<T>(arr: T[]): T[] {
   return copy
 }
 
-/** Mono font char width ≈ 0.62 × font-size for JetBrains Mono. */
+/** Mono font char width ≈ 0.7 × font-size for JetBrains Mono + tracking. */
 export function estimateCharsPerLine(boxWidth: number, fontSizePx = 22): number {
-  const usable = Math.max(160, boxWidth - 8)
-  const charW = fontSizePx * 0.62
-  return Math.max(18, Math.floor(usable / charW))
+  const usable = Math.max(160, boxWidth - 16)
+  const charW = fontSizePx * 0.7
+  return Math.max(16, Math.floor(usable / charW))
 }
 
 /**
@@ -54,14 +54,14 @@ export function estimateCharsPerLine(boxWidth: number, fontSizePx = 22): number 
  */
 export function estimateWordCountForBox(
   boxWidth: number,
-  targetLines = 3.5,
+  targetLines = 3,
   fontSizePx = 22,
 ): number {
   const charsPerLine = estimateCharsPerLine(boxWidth, fontSizePx)
   const targetChars = Math.floor(charsPerLine * targetLines)
-  // average English word ~5 letters + space
-  const count = Math.floor(targetChars / 6)
-  return Math.max(8, Math.min(60, count))
+  // Real-English words run longer than common words — use 7 chars/word average.
+  const count = Math.floor(targetChars / 7)
+  return Math.max(10, Math.min(28, count))
 }
 
 function takeWords(pool: string[], count: number): string[] {
