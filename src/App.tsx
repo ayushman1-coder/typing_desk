@@ -1,22 +1,26 @@
 import { useMemo, useState } from 'react'
 import { LEARN_LESSONS, type TextMode } from './data/texts'
+import { AnalysisPanel } from './components/AnalysisPanel'
 import { HistoryPanel } from './components/HistoryPanel'
-import { KeyboardHeatmap } from './components/KeyboardHeatmap'
+import { LiveKeyboard } from './components/LiveKeyboard'
 import { Results } from './components/Results'
 import { TypingArea } from './components/TypingArea'
+import { useTheme } from './hooks/useTheme'
 import { useTypingTest } from './hooks/useTypingTest'
 import { loadHistory } from './lib/storage'
 import type { TestResult } from './lib/stats'
 
 type Duration = 30 | 60 | 120
+type View = 'practice' | 'learn' | 'analysis'
 
 export default function App() {
+  const { theme, toggle } = useTheme()
   const [textMode, setTextMode] = useState<TextMode>('real')
   const [duration, setDuration] = useState<Duration>(60)
   const [lessonId, setLessonId] = useState(LEARN_LESSONS[0].id)
   const [punctuation, setPunctuation] = useState(true)
   const [history, setHistory] = useState<TestResult[]>(() => loadHistory())
-  const [view, setView] = useState<'practice' | 'learn' | 'about'>('practice')
+  const [view, setView] = useState<View>('practice')
 
   const config = useMemo(
     () => ({
@@ -29,7 +33,6 @@ export default function App() {
   )
 
   const test = useTypingTest(config)
-
   const refreshHistory = () => setHistory(loadHistory())
 
   return (
@@ -43,32 +46,49 @@ export default function App() {
             Honest typing practice — real prose, net WPM, and coaching for the keys you miss.
           </p>
         </div>
-        <nav className="flex gap-1 rounded-xl border border-ink/10 bg-white/60 p-1 backdrop-blur-sm">
-          {(
-            [
-              ['practice', 'Practice'],
-              ['learn', 'Learn'],
-              ['about', 'Why'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setView(id)}
-              className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
-                view === id
-                  ? 'bg-ink text-mist'
-                  : 'text-ink-soft hover:bg-mist/80'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
+        <div className="flex flex-wrap items-center gap-2">
+          <nav className="flex gap-1 rounded-xl border border-edge bg-panel p-1 backdrop-blur-sm">
+            {(
+              [
+                ['practice', 'Practice'],
+                ['learn', 'Learn'],
+                ['analysis', 'Analysis'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setView(id)}
+                className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
+                  view === id
+                    ? 'bg-ink text-mist'
+                    : 'text-ink-soft hover:bg-panel-muted'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="rounded-xl border border-edge bg-panel px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-panel-muted"
+          >
+            {theme === 'dark' ? 'Light' : 'Dark'}
+          </button>
+        </div>
       </header>
 
-      {view === 'about' ? (
-        <AboutSection />
+      {view === 'analysis' ? (
+        <AnalysisPanel
+          sessionKeyStats={test.sessionKeyStats}
+          liveHistory={
+            test.result && !history.some((h) => h.id === test.result?.id)
+              ? [test.result, ...history]
+              : history
+          }
+        />
       ) : (
         <>
           <div className="rise-in-delay-1 mt-8 flex flex-wrap items-center gap-2">
@@ -91,7 +111,7 @@ export default function App() {
                 />
                 {textMode !== 'quotes' && (
                   <>
-                    <span className="mx-1 hidden h-5 w-px bg-ink/15 sm:inline-block" />
+                    <span className="mx-1 hidden h-5 w-px bg-edge sm:inline-block" />
                     {([30, 60, 120] as Duration[]).map((d) => (
                       <ModeChip
                         key={d}
@@ -122,18 +142,19 @@ export default function App() {
 
           {view === 'learn' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip}
+              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} Line refreshes when you finish —
+              WPM, accuracy, and raw keep going.
             </p>
           )}
 
           {view === 'practice' && textMode === 'common' && (
             <p className="mt-3 text-sm text-amber rise-in">
-              Common-word mode inflates WPM (same trap as most viral sites). Prefer Real English for transferable scores.
+              Common-word mode inflates WPM. Prefer Real English for transferable scores.
             </p>
           )}
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_260px]">
-            <main className="rise-in-delay-1 min-w-0 rounded-2xl border border-ink/10 bg-white/65 p-5 shadow-[0_24px_60px_-36px_rgba(11,46,42,0.4)] backdrop-blur-md sm:p-8">
+            <main className="rise-in-delay-1 min-w-0 rounded-2xl border border-edge bg-panel p-5 shadow-[0_24px_60px_-36px_rgba(0,0,0,0.35)] backdrop-blur-md sm:p-8">
               <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
                 <LiveStat
                   label="Net WPM"
@@ -151,18 +172,27 @@ export default function App() {
                 {test.remainingSec != null && (
                   <LiveStat label="Time" value={`${test.remainingSec}s`} />
                 )}
+                {view === 'learn' && test.burstCount > 0 && (
+                  <LiveStat label="Lines" value={String(test.burstCount)} />
+                )}
                 {test.source && (
                   <span className="ml-auto text-xs text-pending">{test.source}</span>
                 )}
               </div>
 
               {test.status !== 'finished' ? (
-                <TypingArea
-                  text={test.text}
-                  caret={test.caret}
-                  typed={test.typed}
-                  status={test.status}
-                />
+                <>
+                  <TypingArea
+                    text={test.text}
+                    caret={test.caret}
+                    typed={test.typed}
+                    status={test.status}
+                  />
+                  <LiveKeyboard
+                    targetKey={test.targetKey}
+                    pressedKey={test.pressedKey}
+                  />
+                </>
               ) : (
                 test.result && (
                   <Results
@@ -175,24 +205,32 @@ export default function App() {
                 )
               )}
 
-              {test.status === 'finished' && Object.keys(test.errors).length > 0 && (
-                <div className="mt-8">
-                  <KeyboardHeatmap errors={test.errors} />
-                </div>
-              )}
-
-              {test.status === 'running' && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    test.reset()
-                    refreshHistory()
-                  }}
-                  className="mt-6 text-xs font-medium text-pending hover:text-ink"
-                >
-                  Restart (Tab)
-                </button>
-              )}
+              <div className="mt-6 flex flex-wrap items-center gap-3">
+                {(test.status === 'running' || view === 'learn') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      test.reset()
+                      refreshHistory()
+                    }}
+                    className="text-xs font-medium text-pending hover:text-ink"
+                  >
+                    Restart (Tab)
+                  </button>
+                )}
+                {view === 'learn' && test.status === 'running' && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      test.finish()
+                      refreshHistory()
+                    }}
+                    className="rounded-lg bg-teal px-3 py-1.5 text-xs font-semibold text-on-strong"
+                  >
+                    End session
+                  </button>
+                )}
+              </div>
             </main>
 
             <aside className="rise-in-delay-2 space-y-4">
@@ -204,15 +242,6 @@ export default function App() {
                 }
                 onCleared={() => setHistory([])}
               />
-              <div className="rounded-2xl border border-ink/10 bg-ink px-4 py-4 text-mist">
-                <p className="font-display text-sm font-bold">Why Meridian?</p>
-                <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-fog">
-                  <li>Net WPM by default — errors count.</li>
-                  <li>Real English beats memorisable top-200 lists.</li>
-                  <li>Weak-key heatmap + coaching tip after every run.</li>
-                  <li>Learn path for home row → punctuation.</li>
-                </ul>
-              </div>
             </aside>
           </div>
         </>
@@ -240,8 +269,8 @@ function ModeChip({
       onClick={onClick}
       className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
         active
-          ? 'bg-teal text-white shadow-sm'
-          : 'bg-white/70 text-ink-soft ring-1 ring-ink/10 hover:bg-mist'
+          ? 'bg-teal text-on-strong shadow-sm'
+          : 'bg-panel text-ink-soft ring-1 ring-edge hover:bg-panel-muted'
       }`}
     >
       {label}
@@ -269,53 +298,5 @@ function LiveStat({
         {value}
       </p>
     </div>
-  )
-}
-
-function AboutSection() {
-  return (
-    <section className="rise-in mt-10 max-w-2xl space-y-8">
-      <div>
-        <h2 className="font-display text-2xl font-bold text-ink">Loopholes in today&apos;s typing sites</h2>
-        <p className="mt-2 text-ink-soft">
-          Most popular tools optimize for dopamine scores, not transferable skill. Meridian is built against those gaps.
-        </p>
-      </div>
-
-      <div className="space-y-4">
-        <Gap
-          site="Monkeytype"
-          gap="Incredible feel and customization, but no lessons, no live races, and the default 200-word list inflates WPM. Beginners get lost in toggles."
-        />
-        <Gap
-          site="TypeRacer"
-          gap="Best live competition and real quotes, but dated UI, ads, captchas, input lag, and weak mobile keep the experience stuck in 2008."
-        />
-        <Gap
-          site="10FastFingers"
-          gap="Quick races on the same common words forever — memorisable, one-minute-only, ad-heavy, and a poor professional benchmark."
-        />
-        <Gap
-          site="Keybr"
-          gap="Brilliant adaptive weak-key drills for beginners, but generated nonsense text and a dead-end once every letter unlocks."
-        />
-      </div>
-
-      <div className="rounded-2xl border border-teal/30 bg-teal/10 px-5 py-4">
-        <p className="font-display font-bold text-ink">What Meridian fixes first</p>
-        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
-          Honest net WPM, real-English default (with punctuation), a guided Learn path, post-run weak-key heatmap + coaching, and local progress without an account. No ads, no inflated vanity scores.
-        </p>
-      </div>
-    </section>
-  )
-}
-
-function Gap({ site, gap }: { site: string; gap: string }) {
-  return (
-    <article className="rounded-xl border border-ink/10 bg-white/60 px-5 py-4">
-      <h3 className="font-display font-bold text-ink">{site}</h3>
-      <p className="mt-1 text-sm leading-relaxed text-ink-soft">{gap}</p>
-    </article>
   )
 }

@@ -12,14 +12,14 @@ export function HistoryPanel({ history, onCleared }: Props) {
 
   if (history.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-ink/15 bg-white/40 px-5 py-6 text-sm text-pending">
+      <div className="rounded-2xl border border-dashed border-edge bg-panel px-5 py-6 text-sm text-pending">
         Finish a run to unlock local progress — no account required.
       </div>
     )
   }
 
   return (
-    <div className="rounded-2xl border border-ink/10 bg-white/60 p-5 backdrop-blur-sm">
+    <div className="rounded-2xl border border-edge bg-panel p-5 backdrop-blur-sm">
       <div className="flex items-end justify-between gap-3">
         <div>
           <p className="font-display text-lg font-bold text-ink">Your lane</p>
@@ -38,13 +38,13 @@ export function HistoryPanel({ history, onCleared }: Props) {
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-3">
-        <div className="rounded-xl bg-mist/70 px-3 py-2">
+        <div className="rounded-xl bg-panel-muted px-3 py-2">
           <p className="text-[11px] uppercase tracking-wider text-pending">Best net</p>
-          <p className="font-display text-xl font-bold">{best}</p>
+          <p className="font-display text-xl font-bold text-ink">{best}</p>
         </div>
-        <div className="rounded-xl bg-mist/70 px-3 py-2">
+        <div className="rounded-xl bg-panel-muted px-3 py-2">
           <p className="text-[11px] uppercase tracking-wider text-pending">Avg (10)</p>
-          <p className="font-display text-xl font-bold">{avg}</p>
+          <p className="font-display text-xl font-bold text-ink">{avg}</p>
         </div>
       </div>
 
@@ -52,7 +52,7 @@ export function HistoryPanel({ history, onCleared }: Props) {
         {history.slice(0, 8).map((h) => (
           <li
             key={h.id}
-            className="flex items-center justify-between gap-2 rounded-lg bg-white/70 px-3 py-2 text-sm"
+            className="flex items-center justify-between gap-2 rounded-lg bg-panel-muted px-3 py-2 text-sm"
           >
             <span className="font-semibold text-ink">{h.netWpm} wpm</span>
             <span className="text-pending">{h.accuracy}%</span>

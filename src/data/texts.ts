@@ -79,37 +79,51 @@ export const LEARN_LESSONS = [
   {
     id: 'home-row',
     title: 'Home row',
-    tip: 'Rest fingers on A S D F and J K L ; with thumbs on space. Return here after every stretch.',
-    text: 'asdf jkl; asdf jkl; aaa sss ddd fff jjj kkk lll ;;; asdf jkl; fdsa ;lkj',
+    tip: 'Few words at a time. Stats keep rolling when the line refreshes.',
+    words: [
+      'asdf', 'jkl', 'sad', 'fad', 'lad', 'ask', 'fall', 'all', 'salad', 'flask',
+      'dad', 'add', 'lass', 'falls', 'jak', 'ska', 'alfalfa', 'glass', 'hall', 'dash',
+    ],
   },
   {
     id: 'left-hand',
-    title: 'Left hand reach',
-    tip: 'Keep the left pinky light on A. Reach up for Q W E R and down for Z X C V without lifting your wrist.',
-    text: 'aqaz swsx dedc frfv aqaz swsx dedc frfv were were rade rade safe safe',
+    title: 'Left hand',
+    tip: 'Reach up and down without lifting your wrist off the desk.',
+    words: [
+      'was', 'saw', 'raw', 'fear', 'dear', 'care', 'race', 'face', 'wave', 'cave',
+      'safe', 'case', 'draw', 'ward', 'crew', 'few', 'dew', 'red', 'wed', 'axe',
+    ],
   },
   {
     id: 'right-hand',
-    title: 'Right hand reach',
-    tip: 'Right pinky owns the semicolon and shift for capitals. Reach up for U I O P and down for M , . /',
-    text: 'ujm ik, ol. p;/ ujm ik, ol. p;/ jump jump look look pool pool milk milk',
+    title: 'Right hand',
+    tip: 'Pinky owns punctuation. Keep thumbs light on space.',
+    words: [
+      'jump', 'milk', 'look', 'pool', 'oil', 'lip', 'kin', 'monk', 'join', 'lion',
+      'pink', 'plum', 'moon', 'loom', 'kiln', 'pump', 'lump', 'mink', 'poll', 'nil',
+    ],
   },
   {
     id: 'capitals',
-    title: 'Capitals & shift',
-    tip: 'Opposite hand shifts. Left shift for right-side letters; right shift for left-side letters.',
-    text: 'The Quick Brown Fox. Please Type Carefully. Accuracy Comes First.',
+    title: 'Capitals',
+    tip: 'Opposite hand shifts. Left shift for right-side letters.',
+    words: [
+      'The', 'Quick', 'Brown', 'Fox', 'Please', 'Type', 'Carefully', 'Accuracy',
+      'First', 'Home', 'Row', 'Shift', 'Left', 'Right', 'Calm', 'Steady',
+    ],
   },
   {
     id: 'punctuation',
     title: 'Punctuation',
-    tip: 'Treat commas and periods as part of the word rhythm — do not pause awkwardly before them.',
-    text: 'Wait, then continue. Ready? Yes: practice, rest, and review. Done!',
+    tip: 'Commas and periods belong in the rhythm — do not freeze before them.',
+    words: [
+      'yes,', 'no,', 'wait.', 'go.', 'ready?', 'set;', 'go:', 'ok!', 'next,', 'then.',
+      'stop.', 'run,', 'focus.', 'again?', 'done!', 'now,', 'later.', 'sure;', 'type:', 'well!',
+    ],
   },
 ]
 
 export type TextMode = 'common' | 'real' | 'quotes' | 'learn'
-export type DurationMode = 30 | 60 | 120 | 'words' | 'lesson'
 
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr]
@@ -136,4 +150,15 @@ export function generateQuoteText(): { text: string; source: string } {
 
 export function getLesson(id: string) {
   return LEARN_LESSONS.find((l) => l.id === id) ?? LEARN_LESSONS[0]
+}
+
+/** Short burst for Learn — few words, then auto-refresh. */
+export function generateLearnBurst(lessonId: string, count = 4): string {
+  const lesson = getLesson(lessonId)
+  const picks = shuffle(lesson.words)
+  const words: string[] = []
+  while (words.length < count) {
+    words.push(...shuffle(picks))
+  }
+  return words.slice(0, count).join(' ')
 }

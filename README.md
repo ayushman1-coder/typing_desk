@@ -4,8 +4,10 @@ A typing practice site built against the common loopholes in Monkeytype, TypeRac
 
 - **Net WPM by default** (errors deducted) — no vanity inflation
 - **Real English + punctuation** as the main mode (not a memorisable top-200 list)
-- **Learn path** from home row → capitals → punctuation
-- **Weak-key heatmap + coaching tip** after every run
+- **Learn** shows a few words at a time; the line refreshes while WPM / accuracy / raw keep rolling
+- **Live keyboard** highlights the next key and flashes presses while you type
+- **Analysis** maps each key darker for higher accuracy + speed
+- **Light / dark theme**
 - **Local progress** — no account required
 
 ## Run locally
