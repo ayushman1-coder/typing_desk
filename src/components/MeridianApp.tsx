@@ -23,6 +23,7 @@ export default function MeridianApp() {
   const [history, setHistory] = useState<TestResult[]>(() => loadHistory())
   const [view, setView] = useState<View>('practice')
   const [focusMode, setFocusMode] = useState(false)
+  const [boxWidth, setBoxWidth] = useState(0)
   const focusRef = useRef<HTMLDivElement>(null)
 
   const config = useMemo(
@@ -31,9 +32,9 @@ export default function MeridianApp() {
       duration: 60 as const,
       lessonId,
       punctuation,
-      burstPractice: true,
+      boxWidth,
     }),
-    [view, textMode, lessonId, punctuation],
+    [view, textMode, lessonId, punctuation, boxWidth],
   )
 
   const test = useTypingTest(config)
@@ -101,6 +102,7 @@ export default function MeridianApp() {
           value={test.status === 'idle' ? '—' : String(test.liveRaw)}
         />
         {test.burstCount > 0 && <LiveStat label="Lines" value={String(test.burstCount)} />}
+        {test.wordCount > 0 && <LiveStat label="Words" value={String(test.wordCount)} />}
         {test.idleSecLeft != null && (
           <LiveStat label="Idle end" value={`${test.idleSecLeft}s`} />
         )}
@@ -138,6 +140,7 @@ export default function MeridianApp() {
             caret={test.caret}
             typed={test.typed}
             status={test.status}
+            onBoxWidth={setBoxWidth}
           />
           <LiveKeyboard targetKey={test.targetKey} pressedKey={test.pressedKey} />
         </>
@@ -292,8 +295,9 @@ export default function MeridianApp() {
 
           {view === 'learn' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} Line refreshes when you finish —
-              WPM, accuracy, and raw keep going. Idle 15s auto-ends the session.
+              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} Words fill the box (not a fixed
+              count). When you finish the line set, it refills — WPM, accuracy, and raw keep going.
+              Idle 15s auto-ends the session.
             </p>
           )}
 
@@ -301,7 +305,7 @@ export default function MeridianApp() {
             <p className="mt-3 text-sm text-ink-soft rise-in">
               {textMode === 'quotes'
                 ? 'One quote at a time — next quote loads when you finish. Stats keep rolling.'
-                : '5–6 words at a time. When you finish them, new words appear — stats keep rolling.'}{' '}
+                : 'Words are shuffled from the pool and sized to fill this box (as many as fit, not a fixed 4). Finish a set and it refills — stats keep rolling.'}{' '}
               Stop typing for 15s and the session ends automatically.
             </p>
           )}

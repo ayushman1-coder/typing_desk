@@ -1,3 +1,5 @@
+'use client'
+
 import { displayKey, KEYBOARD_ROWS } from '../lib/keyLayout'
 
 type Props = {
@@ -7,14 +9,14 @@ type Props = {
 
 export function LiveKeyboard({ targetKey, pressedKey }: Props) {
   return (
-    <div className="mt-8">
+    <div className="mt-8 w-full min-w-0 overflow-x-auto">
       <p className="mb-3 text-sm font-medium text-ink-soft">Live keyboard</p>
-      <div className="flex flex-col items-center gap-1.5">
+      <div className="mx-auto flex w-full max-w-full flex-col items-center gap-1 sm:gap-1.5">
         {KEYBOARD_ROWS.map((row, ri) => (
           <div
             key={ri}
-            className="flex gap-1.5"
-            style={{ marginLeft: ri === 1 ? 14 : ri === 2 ? 28 : 0 }}
+            className="flex w-full max-w-[36rem] justify-center gap-1 sm:gap-1.5"
+            style={{ paddingLeft: ri === 1 ? '3%' : ri === 2 ? '6%' : 0 }}
           >
             {row.map((key) => {
               const isTarget = targetKey === key
@@ -23,8 +25,10 @@ export function LiveKeyboard({ targetKey, pressedKey }: Props) {
                 <div
                   key={key}
                   className={[
-                    'flex h-9 items-center justify-center rounded-lg border font-mono text-[11px] font-semibold uppercase transition-all duration-75 sm:h-10 sm:text-xs',
-                    key === ' ' ? 'w-40 sm:w-52' : 'w-8 sm:w-9',
+                    'flex h-8 min-w-0 flex-1 items-center justify-center rounded-md border font-mono text-[10px] font-semibold uppercase transition-all duration-75 sm:h-10 sm:max-w-10 sm:flex-none sm:rounded-lg sm:text-xs',
+                    key === ' '
+                      ? 'max-w-none basis-[45%] sm:w-52 sm:flex-none sm:basis-auto'
+                      : 'sm:w-9',
                     isPressed
                       ? 'translate-y-[2px] scale-95 border-amber bg-amber text-ink shadow-none'
                       : isTarget
