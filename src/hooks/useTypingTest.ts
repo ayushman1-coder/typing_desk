@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  COMMON_WORDS,
   generateLearnBurst,
   generateQuoteText,
   generateWordText,
   getLesson,
+  QUOTES,
+  REAL_WORDS,
   type TextMode,
 } from '../data/texts'
 import { normalizeKey } from '../lib/keyLayout'
@@ -59,6 +62,23 @@ function burstWordCount(): number {
   return 5 + Math.floor(Math.random() * 2) // 5 or 6
 }
 
+/** Deterministic first line so SSR + first paint always show words (no blank screen). */
+function buildStarterText(config: Config): { text: string; source?: string } {
+  if (config.textMode === 'learn') {
+    const lesson = getLesson(config.lessonId)
+    return { text: lesson.words.slice(0, 4).join(' '), source: lesson.title }
+  }
+  if (config.textMode === 'quotes') {
+    return { text: QUOTES[0].text, source: QUOTES[0].source }
+  }
+  const pool = config.textMode === 'common' ? COMMON_WORDS : REAL_WORDS
+  const count = config.burstPractice ? 5 : 40
+  const base = pool.slice(0, count).join(' ')
+  return {
+    text: maybePunctuate(base, config.punctuation || config.textMode === 'real'),
+  }
+}
+
 function buildText(config: Config): { text: string; source?: string } {
   if (config.textMode === 'learn') {
     const lesson = getLesson(config.lessonId)
@@ -85,9 +105,10 @@ function usesBurstRefresh(config: Config): boolean {
 }
 
 export function useTypingTest(config: Config) {
+  const starter = buildStarterText(config)
   const [status, setStatus] = useState<Status>('idle')
-  const [text, setText] = useState('')
-  const [source, setSource] = useState<string | undefined>()
+  const [text, setText] = useState(starter.text)
+  const [source, setSource] = useState<string | undefined>(starter.source)
   const [caret, setCaret] = useState(0)
   const [typed, setTyped] = useState('')
   const [elapsedMs, setElapsedMs] = useState(0)
@@ -101,7 +122,9 @@ export function useTypingTest(config: Config) {
   const [liveNet, setLiveNet] = useState(0)
   const [liveAcc, setLiveAcc] = useState(100)
   const [pressedKey, setPressedKey] = useState<string | null>(null)
-  const [targetKey, setTargetKey] = useState<string | null>(null)
+  const [targetKey, setTargetKey] = useState<string | null>(() =>
+    starter.text[0] != null ? normalizeKey(starter.text[0]) : null,
+  )
   const [burstCount, setBurstCount] = useState(0)
   const [idleSecLeft, setIdleSecLeft] = useState<number | null>(null)
 
@@ -114,7 +137,7 @@ export function useTypingTest(config: Config) {
   const samplesRef = useRef<number[]>([])
   const caretRef = useRef(0)
   const statusRef = useRef<Status>('idle')
-  const textRef = useRef('')
+  const textRef = useRef(starter.text)
   const configRef = useRef(config)
   const lastStrokeAtRef = useRef<number | null>(null)
   const pressClearRef = useRef<number | null>(null)
@@ -122,6 +145,7 @@ export function useTypingTest(config: Config) {
   const finishRef = useRef<() => void>(() => {})
 
   configRef.current = config
+  textRef.current = text
 
   const clearTimer = () => {
     if (timerRef.current != null) {
