@@ -1,22 +1,12 @@
 # Meridian — Honest Typing Practice
 
-Typing practice with short word bursts, idle auto-end, live keyboard, analysis, dark theme, and a synced **Account** section.
+Open the site and type immediately — no login.
 
-## Words: code vs database
+Typing practice with word sets that fill the box, idle auto-end, live keyboard, analysis, dark theme, and fullscreen focus.
 
-Practice words and quotes live in `src/data/texts.ts` (shipped with the app). They are **not** in the database.
+## Words
 
-**Keep word lists in code** when they are curated content you version with the app (fast, offline-friendly, no DB cost).
-
-**Put words in a database** only if you need editors/CMS, user-uploaded passages, or huge multilingual libraries updated without redeploying.
-
-The database is used for **accounts**: profiles, synced sessions, and per-key stats across devices.
-
-## Sign-in
-
-Published as **private** or **team**, Meridian uses your **Cursor account** (email + display name from Cursor identity). There is no custom password store and no SMS OTP gate — real mobile OTP would need a separate SMS provider.
-
-Locally, Account uses a **simulated** viewer (`dev@example.com`) so the UI works without a live gate.
+Practice words and quotes live in `src/data/texts.ts`. Word count is based on the typing-box width (~3 lines), not a fixed 4–6 words. Quotes use full multi-line passages.
 
 ## Run locally
 
