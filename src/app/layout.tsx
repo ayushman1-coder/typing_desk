@@ -4,7 +4,7 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'Meridian — Honest Typing Practice',
   description:
-    'Honest typing practice with net WPM, short word bursts, weak-key analysis, and a synced account.',
+    'Honest typing practice with net WPM, word bursts that fill the box, and weak-key analysis.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

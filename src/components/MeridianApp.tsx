@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { LEARN_LESSONS, type TextMode } from '../data/texts'
-import { AccountPanel } from './AccountPanel'
 import { AnalysisPanel } from './AnalysisPanel'
 import { HistoryPanel } from './HistoryPanel'
 import { LiveKeyboard } from './LiveKeyboard'
@@ -13,7 +12,7 @@ import { useTypingTest } from '../hooks/useTypingTest'
 import { loadHistory } from '../lib/storage'
 import type { TestResult } from '../lib/stats'
 
-type View = 'practice' | 'learn' | 'analysis' | 'account'
+type View = 'practice' | 'learn' | 'analysis'
 
 export default function MeridianApp() {
   const { theme, toggle } = useTheme()
@@ -214,7 +213,6 @@ export default function MeridianApp() {
                 ['practice', 'Practice'],
                 ['learn', 'Learn'],
                 ['analysis', 'Analysis'],
-                ['account', 'Account'],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -242,9 +240,7 @@ export default function MeridianApp() {
         </div>
       </header>
 
-      {view === 'account' ? (
-        <AccountPanel />
-      ) : view === 'analysis' ? (
+      {view === 'analysis' ? (
         <AnalysisPanel
           sessionKeyStats={test.sessionKeyStats}
           liveHistory={
