@@ -8,6 +8,8 @@ type Props = {
   typed: string
   status: 'idle' | 'running' | 'finished'
   onFocusRequest?: () => void
+  /** Reports the usable text width so word count can fill the box. */
+  onBoxWidth?: (width: number) => void
 }
 
 type Token =
@@ -41,13 +43,36 @@ function tokenize(text: string): Token[] {
   return tokens
 }
 
-export function TypingArea({ text, caret, typed, status, onFocusRequest }: Props) {
+export function TypingArea({
+  text,
+  caret,
+  typed,
+  status,
+  onFocusRequest,
+  onBoxWidth,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
+  const measureRef = useRef<HTMLDivElement>(null)
   const tokens = useMemo(() => tokenize(text), [text])
 
   useEffect(() => {
     containerRef.current?.focus()
   }, [text])
+
+  useEffect(() => {
+    const el = measureRef.current
+    if (!el || !onBoxWidth) return
+
+    const report = () => {
+      const width = Math.round(el.getBoundingClientRect().width)
+      if (width > 0) onBoxWidth(width)
+    }
+
+    report()
+    const ro = new ResizeObserver(report)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [onBoxWidth])
 
   return (
     <div
@@ -65,7 +90,8 @@ export function TypingArea({ text, caret, typed, status, onFocusRequest }: Props
         </p>
       )}
       <div
-        className="w-full max-w-full break-words font-mono text-[1.15rem] leading-[2.05] tracking-wide sm:text-[1.35rem] sm:leading-[2.15] md:text-[1.5rem]"
+        ref={measureRef}
+        className="min-h-[7.5rem] w-full max-w-full break-words font-mono text-[1.15rem] leading-[2.05] tracking-wide sm:min-h-[8.5rem] sm:text-[1.35rem] sm:leading-[2.15] md:min-h-[9.5rem] md:text-[1.5rem]"
         aria-hidden="true"
       >
         {tokens.map((token, ti) => {
@@ -91,8 +117,7 @@ export function TypingArea({ text, caret, typed, status, onFocusRequest }: Props
                     className="caret-blink absolute left-0 top-[0.15em] h-[1.15em] w-[2.5px] rounded-full bg-amber"
                     aria-hidden
                   />
-                )}
-                {' '}
+                )}{' '}
               </span>
             )
           }

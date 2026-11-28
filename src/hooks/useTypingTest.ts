@@ -1,14 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  COMMON_WORDS,
-  generateLearnBurst,
-  generateQuoteText,
-  generateWordText,
-  getLesson,
-  QUOTES,
-  REAL_WORDS,
-  type TextMode,
-} from '../data/texts'
+import { type TextMode } from '../data/texts'
+import { buildFillText, buildStarterFill } from '../lib/fillText'
 import { normalizeKey } from '../lib/keyLayout'
 import {
   emptyPerf,
@@ -36,79 +28,29 @@ export type Config = {
   duration: 30 | 60 | 120
   lessonId: string
   punctuation: boolean
-  /** When true, practice uses short word bursts (not timed wall of text). */
-  burstPractice: boolean
+  /** Measured typing box width — drives how many words fit. */
+  boxWidth: number
 }
 
 const IDLE_END_MS = 15_000
 
-function maybePunctuate(text: string, on: boolean): string {
-  if (!on) return text.toLowerCase()
-  const words = text.split(' ')
-  return words
-    .map((w, i) => {
-      let out = w
-      if (i === 0 || words[i - 1]?.endsWith('.')) {
-        out = out.charAt(0).toUpperCase() + out.slice(1)
-      }
-      if ((i + 1) % 9 === 0 && i < words.length - 1) out += ','
-      if ((i + 1) % 18 === 0 && i < words.length - 1) out = out.replace(/,?$/, '') + '.'
-      return out
-    })
-    .join(' ')
-}
-
-function burstWordCount(): number {
-  return 5 + Math.floor(Math.random() * 2) // 5 or 6
-}
-
-/** Deterministic first line so SSR + first paint always show words (no blank screen). */
-function buildStarterText(config: Config): { text: string; source?: string } {
-  if (config.textMode === 'learn') {
-    const lesson = getLesson(config.lessonId)
-    return { text: lesson.words.slice(0, 4).join(' '), source: lesson.title }
+function fillFrom(config: Config, random: boolean) {
+  const base = {
+    textMode: config.textMode,
+    lessonId: config.lessonId,
+    punctuation: config.punctuation,
+    boxWidth: config.boxWidth > 0 ? config.boxWidth : 640,
+    targetLines: 3.5,
   }
-  if (config.textMode === 'quotes') {
-    return { text: QUOTES[0].text, source: QUOTES[0].source }
-  }
-  const pool = config.textMode === 'common' ? COMMON_WORDS : REAL_WORDS
-  const count = config.burstPractice ? 5 : 40
-  const base = pool.slice(0, count).join(' ')
-  return {
-    text: maybePunctuate(base, config.punctuation || config.textMode === 'real'),
-  }
-}
-
-function buildText(config: Config): { text: string; source?: string } {
-  if (config.textMode === 'learn') {
-    const lesson = getLesson(config.lessonId)
-    return { text: generateLearnBurst(config.lessonId, 4), source: lesson.title }
-  }
-  if (config.textMode === 'quotes') {
-    const q = generateQuoteText()
-    return { text: q.text, source: q.source }
-  }
-  const count = config.burstPractice ? burstWordCount() : 100
-  const base = generateWordText(config.textMode === 'common' ? 'common' : 'real', count)
-  return {
-    text: maybePunctuate(
-      base,
-      config.punctuation || config.textMode === 'real',
-    ),
-  }
-}
-
-function usesBurstRefresh(config: Config): boolean {
-  if (config.textMode === 'learn') return true
-  if (config.textMode === 'quotes') return true
-  return config.burstPractice
+  return random ? buildFillText(base) : buildStarterFill(base)
 }
 
 export function useTypingTest(config: Config) {
-  const starter = buildStarterText(config)
+  const starter = fillFrom(config, false)
   const [status, setStatus] = useState<Status>('idle')
   const [text, setText] = useState(starter.text)
   const [source, setSource] = useState<string | undefined>(starter.source)
+  const [wordCount, setWordCount] = useState(starter.wordCount)
   const [caret, setCaret] = useState(0)
   const [typed, setTyped] = useState('')
   const [elapsedMs, setElapsedMs] = useState(0)
@@ -143,6 +85,7 @@ export function useTypingTest(config: Config) {
   const pressClearRef = useRef<number | null>(null)
   const burstCountRef = useRef(0)
   const finishRef = useRef<() => void>(() => {})
+  const lastWidthRef = useRef(config.boxWidth)
 
   configRef.current = config
   textRef.current = text
@@ -194,7 +137,6 @@ export function useTypingTest(config: Config) {
 
   const finish = useCallback(() => {
     if (statusRef.current === 'finished' || statusRef.current === 'idle') return
-    // Only finish if the user actually typed something.
     if (correctRef.current + incorrectRef.current === 0) return
 
     clearTimer()
@@ -248,17 +190,22 @@ export function useTypingTest(config: Config) {
 
   finishRef.current = finish
 
-  const refreshBurst = () => {
-    const built = buildText(configRef.current)
+  const applyBuilt = (built: { text: string; source?: string; wordCount: number }) => {
     setText(built.text)
     textRef.current = built.text
     setSource(built.source)
+    setWordCount(built.wordCount)
     setCaret(0)
     caretRef.current = 0
     setTyped('')
+    syncTarget(built.text, 0)
+  }
+
+  const refreshBurst = () => {
+    const built = fillFrom(configRef.current, true)
     burstCountRef.current += 1
     setBurstCount(burstCountRef.current)
-    syncTarget(built.text, 0)
+    applyBuilt(built)
   }
 
   const reset = useCallback(() => {
@@ -269,13 +216,8 @@ export function useTypingTest(config: Config) {
       persistSessionStats()
     }
     clearTimer()
-    const built = buildText(configRef.current)
-    setText(built.text)
-    textRef.current = built.text
-    setSource(built.source)
-    setCaret(0)
-    caretRef.current = 0
-    setTyped('')
+    const built = fillFrom(configRef.current, true)
+    applyBuilt(built)
     setElapsedMs(0)
     setCorrectChars(0)
     setIncorrectChars(0)
@@ -299,19 +241,24 @@ export function useTypingTest(config: Config) {
     setBurstCount(0)
     setPressedKey(null)
     setIdleSecLeft(null)
-    syncTarget(built.text, 0)
   }, [])
 
+  // Mode / lesson / punctuation changes fully reset.
   useEffect(() => {
     reset()
-  }, [
-    config.textMode,
-    config.duration,
-    config.lessonId,
-    config.punctuation,
-    config.burstPractice,
-    reset,
-  ])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config.textMode, config.lessonId, config.punctuation, reset])
+
+  // When the box width becomes known / changes a lot while idle, refill to fit.
+  useEffect(() => {
+    if (config.boxWidth <= 0) return
+    const prev = lastWidthRef.current
+    lastWidthRef.current = config.boxWidth
+    if (statusRef.current !== 'idle') return
+    if (prev > 0 && Math.abs(prev - config.boxWidth) < 40) return
+    const built = fillFrom(config, true)
+    applyBuilt(built)
+  }, [config.boxWidth, config])
 
   useEffect(() => {
     return () => {
@@ -354,11 +301,6 @@ export function useTypingTest(config: Config) {
       } else {
         setIdleSecLeft(null)
       }
-
-      const timed =
-        !usesBurstRefresh(configRef.current) &&
-        elapsed >= configRef.current.duration * 1000
-      if (timed) finishRef.current()
     }, 100)
   }
 
@@ -428,11 +370,8 @@ export function useTypingTest(config: Config) {
       setCaret(nextCaret)
 
       if (nextCaret >= textRef.current.length) {
-        if (usesBurstRefresh(configRef.current)) {
-          refreshBurst()
-          return
-        }
-        finish()
+        // Refill the box with a fresh set that fits — keep WPM / accuracy / raw.
+        refreshBurst()
         return
       }
 
@@ -446,18 +385,15 @@ export function useTypingTest(config: Config) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onKeyDown])
 
-  const remainingSec = usesBurstRefresh(config)
-    ? null
-    : Math.max(0, config.duration - Math.floor(elapsedMs / 1000))
-
   return {
     status,
     text,
     source,
+    wordCount,
     caret,
     typed,
     elapsedMs,
-    remainingSec,
+    remainingSec: null as number | null,
     correctChars,
     incorrectChars,
     errors,

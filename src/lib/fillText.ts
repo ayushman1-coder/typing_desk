@@ -1,0 +1,159 @@
+import {
+  COMMON_WORDS,
+  getLesson,
+  QUOTES,
+  REAL_WORDS,
+  type TextMode,
+} from '../data/texts'
+
+export type FillConfig = {
+  textMode: TextMode
+  lessonId: string
+  punctuation: boolean
+  /** Measured typing-box width in CSS pixels. */
+  boxWidth: number
+  /** Target visual lines to fill (soft). */
+  targetLines?: number
+}
+
+function maybePunctuate(text: string, on: boolean): string {
+  if (!on) return text.toLowerCase()
+  const words = text.split(' ')
+  return words
+    .map((w, i) => {
+      let out = w
+      if (i === 0 || words[i - 1]?.endsWith('.')) {
+        out = out.charAt(0).toUpperCase() + out.slice(1)
+      }
+      if ((i + 1) % 9 === 0 && i < words.length - 1) out += ','
+      if ((i + 1) % 18 === 0 && i < words.length - 1) out = out.replace(/,?$/, '') + '.'
+      return out
+    })
+    .join(' ')
+}
+
+function shuffle<T>(arr: T[]): T[] {
+  const copy = [...arr]
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy
+}
+
+/** Mono font char width ≈ 0.62 × font-size for JetBrains Mono. */
+export function estimateCharsPerLine(boxWidth: number, fontSizePx = 22): number {
+  const usable = Math.max(160, boxWidth - 8)
+  const charW = fontSizePx * 0.62
+  return Math.max(18, Math.floor(usable / charW))
+}
+
+/**
+ * How many words to put in the box so text fills ~targetLines without
+ * locking to a fixed count like 4.
+ */
+export function estimateWordCountForBox(
+  boxWidth: number,
+  targetLines = 3.5,
+  fontSizePx = 22,
+): number {
+  const charsPerLine = estimateCharsPerLine(boxWidth, fontSizePx)
+  const targetChars = Math.floor(charsPerLine * targetLines)
+  // average English word ~5 letters + space
+  const count = Math.floor(targetChars / 6)
+  return Math.max(8, Math.min(60, count))
+}
+
+function takeWords(pool: string[], count: number): string[] {
+  const words: string[] = []
+  while (words.length < count) {
+    words.push(...shuffle(pool))
+  }
+  return words.slice(0, count)
+}
+
+function cycleWords(pool: string[], count: number): string[] {
+  if (pool.length === 0) return []
+  const words: string[] = []
+  let i = 0
+  while (words.length < count) {
+    words.push(pool[i % pool.length])
+    i += 1
+  }
+  return words
+}
+
+/**
+ * Build practice/learn text that fills the typing box.
+ * Quotes stay as whole passages (they already span multiple lines).
+ */
+export function buildFillText(config: FillConfig): {
+  text: string
+  source?: string
+  wordCount: number
+} {
+  const width = config.boxWidth > 0 ? config.boxWidth : 640
+  const targetLines = config.targetLines ?? 3.5
+  const fontSize = width < 480 ? 18.4 : width < 720 ? 21.6 : 24
+
+  if (config.textMode === 'quotes') {
+    const quote = QUOTES[Math.floor(Math.random() * QUOTES.length)]
+    return {
+      text: quote.text,
+      source: quote.source,
+      wordCount: quote.text.split(/\s+/).filter(Boolean).length,
+    }
+  }
+
+  const count = estimateWordCountForBox(width, targetLines, fontSize)
+
+  if (config.textMode === 'learn') {
+    const lesson = getLesson(config.lessonId)
+    const words = takeWords(lesson.words, count)
+    return {
+      text: words.join(' '),
+      source: lesson.title,
+      wordCount: words.length,
+    }
+  }
+
+  const pool = config.textMode === 'common' ? COMMON_WORDS : REAL_WORDS
+  const base = takeWords(pool, count).join(' ')
+  const punctuate = config.punctuation || config.textMode === 'real'
+  const text = maybePunctuate(base, punctuate)
+  return { text, wordCount: text.split(/\s+/).filter(Boolean).length }
+}
+
+/** Deterministic SSR/first-paint fill (no Math.random) so hydration stays stable. */
+export function buildStarterFill(config: {
+  textMode: TextMode
+  lessonId: string
+  punctuation: boolean
+  boxWidth?: number
+  targetLines?: number
+}): { text: string; source?: string; wordCount: number } {
+  const width = config.boxWidth && config.boxWidth > 0 ? config.boxWidth : 640
+  const count = estimateWordCountForBox(width, config.targetLines ?? 3.5)
+
+  if (config.textMode === 'quotes') {
+    return {
+      text: QUOTES[0].text,
+      source: QUOTES[0].source,
+      wordCount: QUOTES[0].text.split(/\s+/).filter(Boolean).length,
+    }
+  }
+
+  if (config.textMode === 'learn') {
+    const lesson = getLesson(config.lessonId)
+    const slice = cycleWords(lesson.words, count)
+    return { text: slice.join(' '), source: lesson.title, wordCount: slice.length }
+  }
+
+  const pool = config.textMode === 'common' ? COMMON_WORDS : REAL_WORDS
+  const joined = cycleWords(pool, count).join(' ')
+  const text = maybePunctuate(
+    joined,
+    config.punctuation || config.textMode === 'real',
+  )
+  return { text, wordCount: count }
+}
