@@ -390,12 +390,18 @@ export function useTypingTest(config: Config) {
         return
       }
 
-      if (e.key.length !== 1) return
-      e.preventDefault()
-      flashPressed(e.key)
-      startIfNeeded()
-
       const expected = textRef.current[caretRef.current]
+      const inputChar =
+        e.key === 'Enter' && expected === '\n'
+          ? '\n'
+          : e.key.length === 1
+            ? e.key
+            : null
+      if (inputChar == null) return
+
+      e.preventDefault()
+      if (inputChar !== '\n') flashPressed(inputChar)
+      startIfNeeded()
       if (expected == null) return
 
       const now = Date.now()
@@ -406,8 +412,8 @@ export function useTypingTest(config: Config) {
       lastStrokeAtRef.current = now
       setIdleSecLeft(null)
 
-      setTyped((t) => t + e.key)
-      const ok = e.key === expected
+      setTyped((t) => t + inputChar)
+      const ok = inputChar === expected
       if (ok) {
         correctRef.current += 1
         setCorrectChars(correctRef.current)
