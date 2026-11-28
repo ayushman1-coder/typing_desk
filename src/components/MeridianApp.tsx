@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { LEARN_LESSONS, type TextMode } from '../data/texts'
 import { AccountPanel } from './AccountPanel'
 import { AnalysisPanel } from './AnalysisPanel'
@@ -22,6 +22,8 @@ export default function MeridianApp() {
   const [punctuation, setPunctuation] = useState(true)
   const [history, setHistory] = useState<TestResult[]>(() => loadHistory())
   const [view, setView] = useState<View>('practice')
+  const [focusMode, setFocusMode] = useState(false)
+  const focusRef = useRef<HTMLDivElement>(null)
 
   const config = useMemo(
     () => ({
@@ -36,6 +38,160 @@ export default function MeridianApp() {
 
   const test = useTypingTest(config)
   const refreshHistory = () => setHistory(loadHistory())
+
+  const exitFocus = async () => {
+    setFocusMode(false)
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen()
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (!focusMode) return
+    const node = focusRef.current
+    if (node && !document.fullscreenElement) {
+      void node.requestFullscreen?.().catch(() => {
+        /* CSS focus still works if Fullscreen API is blocked */
+      })
+    }
+  }, [focusMode])
+
+  useEffect(() => {
+    const onFs = () => {
+      if (!document.fullscreenElement) setFocusMode(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFocusMode(false)
+    }
+    document.addEventListener('fullscreenchange', onFs)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('fullscreenchange', onFs)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [])
+
+  const enterFocus = () => setFocusMode(true)
+
+  const typingPanel = (
+    <div
+      ref={focusRef}
+      className={`min-w-0 rounded-2xl border border-edge bg-panel p-5 shadow-[0_24px_60px_-36px_rgba(0,0,0,0.35)] backdrop-blur-md sm:p-8 ${
+        focusMode
+          ? 'flex min-h-dvh w-full flex-col justify-center rounded-none border-0 shadow-none'
+          : ''
+      }`}
+    >
+      <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
+        <LiveStat
+          label="Net WPM"
+          value={test.status === 'idle' ? '—' : String(test.liveNet)}
+          emphasize
+        />
+        <LiveStat
+          label="Accuracy"
+          value={test.status === 'idle' ? '—' : `${test.liveAcc}%`}
+        />
+        <LiveStat
+          label="Raw"
+          value={test.status === 'idle' ? '—' : String(test.liveRaw)}
+        />
+        {test.burstCount > 0 && <LiveStat label="Lines" value={String(test.burstCount)} />}
+        {test.idleSecLeft != null && (
+          <LiveStat label="Idle end" value={`${test.idleSecLeft}s`} />
+        )}
+        {test.source && <span className="ml-auto text-xs text-pending">{test.source}</span>}
+        {!focusMode && (view === 'practice' || view === 'learn') && (
+          <button
+            type="button"
+            onClick={() => void enterFocus()}
+            className="ml-auto rounded-lg border border-edge px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-panel-muted"
+          >
+            Full screen
+          </button>
+        )}
+        {focusMode && (
+          <button
+            type="button"
+            onClick={() => void exitFocus()}
+            className="ml-auto rounded-lg border border-edge px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-panel-muted"
+          >
+            Exit full screen (Esc)
+          </button>
+        )}
+      </div>
+
+      {test.idleSecLeft != null && test.status === 'running' && (
+        <p className="mb-4 rounded-xl border border-amber/40 bg-amber/15 px-3 py-2 text-sm text-ink">
+          No typing detected — session ends in {test.idleSecLeft}s.
+        </p>
+      )}
+
+      {test.status !== 'finished' ? (
+        <>
+          <TypingArea
+            text={test.text}
+            caret={test.caret}
+            typed={test.typed}
+            status={test.status}
+          />
+          <LiveKeyboard targetKey={test.targetKey} pressedKey={test.pressedKey} />
+        </>
+      ) : (
+        test.result && (
+          <Results
+            result={test.result}
+            onAgain={() => {
+              test.reset()
+              refreshHistory()
+              if (focusMode) void exitFocus()
+            }}
+          />
+        )
+      )}
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        {test.status === 'running' && (
+          <>
+            <button
+              type="button"
+              onClick={() => {
+                test.reset()
+                refreshHistory()
+              }}
+              className="text-xs font-medium text-pending hover:text-ink"
+            >
+              Restart (Tab)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                test.finish()
+                refreshHistory()
+              }}
+              className="rounded-lg bg-teal px-3 py-1.5 text-xs font-semibold text-on-strong"
+            >
+              End session
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+
+  if (focusMode) {
+    return (
+      <div className="fixed inset-0 z-[60] overflow-auto bg-[var(--body-base,#071614)] text-ink">
+        <div className="mx-auto flex min-h-dvh max-w-4xl items-stretch px-4 py-6 sm:px-8">
+          {typingPanel}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
@@ -157,91 +313,7 @@ export default function MeridianApp() {
           )}
 
           <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_260px]">
-            <main className="rise-in-delay-1 min-w-0 rounded-2xl border border-edge bg-panel p-5 shadow-[0_24px_60px_-36px_rgba(0,0,0,0.35)] backdrop-blur-md sm:p-8">
-              <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
-                <LiveStat
-                  label="Net WPM"
-                  value={test.status === 'idle' ? '—' : String(test.liveNet)}
-                  emphasize
-                />
-                <LiveStat
-                  label="Accuracy"
-                  value={test.status === 'idle' ? '—' : `${test.liveAcc}%`}
-                />
-                <LiveStat
-                  label="Raw"
-                  value={test.status === 'idle' ? '—' : String(test.liveRaw)}
-                />
-                {test.burstCount > 0 && (
-                  <LiveStat label="Lines" value={String(test.burstCount)} />
-                )}
-                {test.idleSecLeft != null && (
-                  <LiveStat label="Idle end" value={`${test.idleSecLeft}s`} />
-                )}
-                {test.source && (
-                  <span className="ml-auto text-xs text-pending">{test.source}</span>
-                )}
-              </div>
-
-              {test.idleSecLeft != null && test.status === 'running' && (
-                <p className="mb-4 rounded-xl border border-amber/40 bg-amber/15 px-3 py-2 text-sm text-ink">
-                  No typing detected — session ends in {test.idleSecLeft}s.
-                </p>
-              )}
-
-              {test.status !== 'finished' ? (
-                <>
-                  <TypingArea
-                    text={test.text}
-                    caret={test.caret}
-                    typed={test.typed}
-                    status={test.status}
-                  />
-                  <LiveKeyboard
-                    targetKey={test.targetKey}
-                    pressedKey={test.pressedKey}
-                  />
-                </>
-              ) : (
-                test.result && (
-                  <Results
-                    result={test.result}
-                    onAgain={() => {
-                      test.reset()
-                      refreshHistory()
-                    }}
-                  />
-                )
-              )}
-
-              <div className="mt-6 flex flex-wrap items-center gap-3">
-                {test.status === 'running' && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        test.reset()
-                        refreshHistory()
-                      }}
-                      className="text-xs font-medium text-pending hover:text-ink"
-                    >
-                      Restart (Tab)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        test.finish()
-                        refreshHistory()
-                      }}
-                      className="rounded-lg bg-teal px-3 py-1.5 text-xs font-semibold text-on-strong"
-                    >
-                      End session
-                    </button>
-                  </>
-                )}
-              </div>
-            </main>
-
+            <main className="rise-in-delay-1">{typingPanel}</main>
             <aside className="rise-in-delay-2 space-y-4">
               <HistoryPanel
                 history={
@@ -257,7 +329,7 @@ export default function MeridianApp() {
       )}
 
       <footer className="mt-auto pt-12 text-center text-xs text-pending">
-        Meridian · idle 15s ends session · Tab to restart
+        Meridian · idle 15s ends session · Tab to restart · Full screen for focus
       </footer>
     </div>
   )

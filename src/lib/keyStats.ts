@@ -117,13 +117,110 @@ export function fluctuationPct(values: number[]): number {
   return Math.round((stdDev(values) / m) * 1000) / 10
 }
 
+/** Minimum hits before a key is ranked (avoids noisy one-off samples). */
+export const MIN_KEY_HITS = 30
+
+/** Real-life WPM for a key: 5 characters = 1 word. */
+export function keySpeedWpm(perf: KeyPerf): number {
+  return keySpeedCpm(perf) / 5
+}
+
 /**
- * Combined score 0–1: darker keys should be stronger (high accuracy + relative speed).
+ * Combined score 0–1 from real accuracy + relative WPM (not random).
  */
-export function keyStrength(perf: KeyPerf, maxCpm: number): number {
+export function keyStrength(perf: KeyPerf, maxWpm: number): number {
   const total = perf.correct + perf.incorrect
-  if (total === 0) return -1
+  if (total < MIN_KEY_HITS) return -1
   const acc = keyAccuracy(perf) / 100
-  const speed = maxCpm > 0 ? Math.min(1, keySpeedCpm(perf) / maxCpm) : 0
+  const speed = maxWpm > 0 ? Math.min(1, keySpeedWpm(perf) / maxWpm) : 0
   return acc * 0.65 + speed * 0.35
+}
+
+export type StrengthTier =
+  | 'super-strong'
+  | 'strong'
+  | 'average'
+  | 'weak'
+  | 'more-weak'
+  | 'insufficient'
+
+export function strengthTierLabel(tier: StrengthTier): string {
+  switch (tier) {
+    case 'super-strong':
+      return 'Super strong'
+    case 'strong':
+      return 'Strong'
+    case 'average':
+      return 'Less strong'
+    case 'weak':
+      return 'Weak'
+    case 'more-weak':
+      return 'More weak'
+    default:
+      return 'Need 30+ hits'
+  }
+}
+
+/** Assign graduated tiers from relative rank among keys with enough data. */
+export function assignStrengthTiers(
+  rankedAsc: { key: string; strength: number }[],
+): Record<string, StrengthTier> {
+  const out: Record<string, StrengthTier> = {}
+  const n = rankedAsc.length
+  if (n === 0) return out
+
+  rankedAsc.forEach((row, index) => {
+    const pct = n === 1 ? 0.5 : index / (n - 1) // 0 = weakest, 1 = strongest
+    if (pct >= 0.8) out[row.key] = 'super-strong'
+    else if (pct >= 0.6) out[row.key] = 'strong'
+    else if (pct >= 0.4) out[row.key] = 'average'
+    else if (pct >= 0.2) out[row.key] = 'weak'
+    else out[row.key] = 'more-weak'
+  })
+  return out
+}
+
+export function tierFill(tier: StrengthTier): {
+  background: string
+  color: string
+  borderColor: string
+} {
+  switch (tier) {
+    case 'super-strong':
+      return {
+        background: 'color-mix(in srgb, var(--color-teal) 92%, var(--color-panel-muted))',
+        color: 'var(--color-on-strong)',
+        borderColor: 'color-mix(in srgb, var(--color-teal) 80%, var(--color-edge))',
+      }
+    case 'strong':
+      return {
+        background: 'color-mix(in srgb, var(--color-teal) 70%, var(--color-panel-muted))',
+        color: 'var(--color-on-strong)',
+        borderColor: 'color-mix(in srgb, var(--color-teal) 60%, var(--color-edge))',
+      }
+    case 'average':
+      return {
+        background: 'color-mix(in srgb, var(--color-teal) 42%, var(--color-panel-muted))',
+        color: 'var(--color-ink)',
+        borderColor: 'color-mix(in srgb, var(--color-teal) 35%, var(--color-edge))',
+      }
+    case 'weak':
+      return {
+        background: 'color-mix(in srgb, var(--color-amber) 45%, var(--color-panel-muted))',
+        color: 'var(--color-ink)',
+        borderColor: 'color-mix(in srgb, var(--color-amber) 40%, var(--color-edge))',
+      }
+    case 'more-weak':
+      return {
+        background: 'color-mix(in srgb, var(--color-coral) 55%, var(--color-panel-muted))',
+        color: 'var(--color-on-strong)',
+        borderColor: 'color-mix(in srgb, var(--color-coral) 45%, var(--color-edge))',
+      }
+    default:
+      return {
+        background: 'var(--color-panel-muted)',
+        color: 'var(--color-pending)',
+        borderColor: 'var(--color-edge)',
+      }
+  }
 }
