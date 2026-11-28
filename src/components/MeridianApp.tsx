@@ -1,18 +1,21 @@
+'use client'
+
 import { useMemo, useState } from 'react'
-import { LEARN_LESSONS, type TextMode } from './data/texts'
-import { AnalysisPanel } from './components/AnalysisPanel'
-import { HistoryPanel } from './components/HistoryPanel'
-import { LiveKeyboard } from './components/LiveKeyboard'
-import { Results } from './components/Results'
-import { TypingArea } from './components/TypingArea'
-import { useTheme } from './hooks/useTheme'
-import { useTypingTest } from './hooks/useTypingTest'
-import { loadHistory } from './lib/storage'
-import type { TestResult } from './lib/stats'
+import { LEARN_LESSONS, type TextMode } from '../data/texts'
+import { AccountPanel } from './AccountPanel'
+import { AnalysisPanel } from './AnalysisPanel'
+import { HistoryPanel } from './HistoryPanel'
+import { LiveKeyboard } from './LiveKeyboard'
+import { Results } from './Results'
+import { TypingArea } from './TypingArea'
+import { useTheme } from '../hooks/useTheme'
+import { useTypingTest } from '../hooks/useTypingTest'
+import { loadHistory } from '../lib/storage'
+import type { TestResult } from '../lib/stats'
 
-type View = 'practice' | 'learn' | 'analysis'
+type View = 'practice' | 'learn' | 'analysis' | 'account'
 
-export default function App() {
+export default function MeridianApp() {
   const { theme, toggle } = useTheme()
   const [textMode, setTextMode] = useState<TextMode>('real')
   const [lessonId, setLessonId] = useState(LEARN_LESSONS[0].id)
@@ -52,6 +55,7 @@ export default function App() {
                 ['practice', 'Practice'],
                 ['learn', 'Learn'],
                 ['analysis', 'Analysis'],
+                ['account', 'Account'],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -79,7 +83,9 @@ export default function App() {
         </div>
       </header>
 
-      {view === 'analysis' ? (
+      {view === 'account' ? (
+        <AccountPanel />
+      ) : view === 'analysis' ? (
         <AnalysisPanel
           sessionKeyStats={test.sessionKeyStats}
           liveHistory={
@@ -170,10 +176,7 @@ export default function App() {
                   <LiveStat label="Lines" value={String(test.burstCount)} />
                 )}
                 {test.idleSecLeft != null && (
-                  <LiveStat
-                    label="Idle end"
-                    value={`${test.idleSecLeft}s`}
-                  />
+                  <LiveStat label="Idle end" value={`${test.idleSecLeft}s`} />
                 )}
                 {test.source && (
                   <span className="ml-auto text-xs text-pending">{test.source}</span>
