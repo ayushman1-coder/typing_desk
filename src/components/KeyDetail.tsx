@@ -1,29 +1,35 @@
+'use client'
+
 import { useMemo } from 'react'
 import { displayKey } from '../lib/keyLayout'
 import {
   fluctuationPct,
   keyAccuracy,
-  keySpeedCpm,
+  keySpeedWpm,
   mean,
+  MIN_KEY_HITS,
   sampleCpms,
   stdDev,
+  strengthTierLabel,
   type KeyPerf,
+  type StrengthTier,
 } from '../lib/keyStats'
 
 type Props = {
   keyId: string
   perf: KeyPerf
+  tier?: StrengthTier
   onClose: () => void
 }
 
-export function KeyDetail({ keyId, perf, onClose }: Props) {
-  const cpms = useMemo(() => sampleCpms(perf), [perf])
-  const avgCpm = keySpeedCpm(perf)
-  const avgSample = mean(cpms)
-  const sd = stdDev(cpms)
-  const fluct = fluctuationPct(cpms)
-  const minCpm = cpms.length ? Math.min(...cpms) : 0
-  const maxCpm = cpms.length ? Math.max(...cpms) : 0
+export function KeyDetail({ keyId, perf, tier = 'insufficient', onClose }: Props) {
+  const wpms = useMemo(() => sampleCpms(perf).map((c) => c / 5), [perf])
+  const avgWpm = keySpeedWpm(perf)
+  const avgSample = mean(wpms)
+  const sd = stdDev(wpms)
+  const fluct = fluctuationPct(wpms)
+  const minWpm = wpms.length ? Math.min(...wpms) : 0
+  const maxWpm = wpms.length ? Math.max(...wpms) : 0
   const accuracy = keyAccuracy(perf)
   const total = perf.correct + perf.incorrect
 
@@ -63,8 +69,14 @@ export function KeyDetail({ keyId, perf, onClose }: Props) {
             <p className="mt-1 text-sm text-pending">
               {total === 0
                 ? 'No hits recorded yet — type more to unlock trends.'
-                : `${total} hits · ${perf.correct} correct · ${perf.incorrect} miss`}
+                : `${total} hits · ${perf.correct} correct · ${perf.incorrect} miss · ${strengthTierLabel(tier)}`}
             </p>
+            {total > 0 && total < MIN_KEY_HITS && (
+              <p className="mt-2 text-sm text-amber">
+                Need {MIN_KEY_HITS - total} more hit{MIN_KEY_HITS - total === 1 ? '' : 's'} before this
+                key joins the ranked tiers.
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -77,38 +89,43 @@ export function KeyDetail({ keyId, perf, onClose }: Props) {
 
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat label="Accuracy" value={`${accuracy.toFixed(0)}%`} />
-          <Stat label="Avg speed" value={`${Math.round(avgCpm)} cpm`} />
-          <Stat label="Fluctuation" value={cpms.length > 1 ? `${fluct}%` : '—'} />
-          <Stat label="Consistency" value={cpms.length > 1 ? `${Math.max(0, Math.round(100 - fluct))}%` : '—'} />
+          <Stat label="Avg WPM" value={avgWpm ? avgWpm.toFixed(1) : '—'} />
+          <Stat label="Fluctuation" value={wpms.length > 1 ? `${fluct}%` : '—'} />
+          <Stat
+            label="Consistency"
+            value={wpms.length > 1 ? `${Math.max(0, Math.round(100 - fluct))}%` : '—'}
+          />
         </div>
 
         <section className="mt-6">
-          <h3 className="font-display text-lg font-bold text-ink">Speed fluctuation</h3>
+          <h3 className="font-display text-lg font-bold text-ink">Speed fluctuation (WPM)</h3>
           <p className="mt-1 text-sm text-pending">
-            Each bar is a recent correct hit. Taller = faster. Spread shows how steady this finger is.
+            Each bar is a recent correct hit on this key from your real typing. Taller = faster.
           </p>
-          {cpms.length === 0 ? (
+          {wpms.length === 0 ? (
             <p className="mt-4 text-sm text-pending">Need a few correct hits on this key first.</p>
           ) : (
             <>
-              <SparkBars values={cpms} accent="teal" />
+              <SparkBars values={wpms} accent="teal" />
               <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs text-pending">
                 <div>
                   <p className="uppercase tracking-wider">Min</p>
-                  <p className="mt-0.5 font-semibold text-ink">{Math.round(minCpm)}</p>
+                  <p className="mt-0.5 font-semibold text-ink">{minWpm.toFixed(1)}</p>
                 </div>
                 <div>
                   <p className="uppercase tracking-wider">Avg</p>
-                  <p className="mt-0.5 font-semibold text-ink">{Math.round(avgSample || avgCpm)}</p>
+                  <p className="mt-0.5 font-semibold text-ink">
+                    {(avgSample || avgWpm).toFixed(1)}
+                  </p>
                 </div>
                 <div>
                   <p className="uppercase tracking-wider">Max</p>
-                  <p className="mt-0.5 font-semibold text-ink">{Math.round(maxCpm)}</p>
+                  <p className="mt-0.5 font-semibold text-ink">{maxWpm.toFixed(1)}</p>
                 </div>
               </div>
-              {cpms.length > 1 && (
+              {wpms.length > 1 && (
                 <p className="mt-3 text-sm text-ink-soft">
-                  Std deviation {Math.round(sd)} cpm
+                  Std deviation {sd.toFixed(1)} wpm
                   {fluct > 35
                     ? ' — this key is jumpy; slow down slightly when it appears.'
                     : fluct > 18
@@ -163,7 +180,7 @@ function SparkBars({
           key={i}
           className={`min-w-0 flex-1 rounded-sm ${color} transition-all`}
           style={{ height: `${Math.max(6, (v / max) * 100)}%`, opacity: 0.45 + (v / max) * 0.55 }}
-          title={`${Math.round(v)}`}
+          title={`${v.toFixed(1)}`}
         />
       ))}
     </div>
