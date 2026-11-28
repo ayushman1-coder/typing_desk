@@ -4,9 +4,10 @@ A typing practice site:
 
 - **Net WPM by default** (errors deducted) — no vanity inflation
 - **Real English + punctuation** as the main mode (not a memorisable top-200 list)
-- **Learn** shows a few words at a time; the line refreshes while WPM / accuracy / raw keep rolling
+- **Practice & Learn** show a few words at a time; the line refreshes while WPM / accuracy / raw keep rolling
+- **15s idle auto-end** — stop typing and the session ends with results
 - **Live keyboard** highlights the next key and flashes presses while you type
-- **Analysis** maps each key darker for higher accuracy + speed
+- **Analysis** maps each key darker for higher accuracy + speed; click a key for speed fluctuation and accuracy trend
 - **Light / dark theme**
 - **Local progress** — no account required
 
