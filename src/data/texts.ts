@@ -34,43 +34,43 @@ export const REAL_WORDS = [
 
 export const QUOTES = [
   {
-    text: 'The only way to do great work is to love what you do. If you have not found it yet, keep looking. Do not settle.',
+    text: 'The only way to do great work is to love what you do.\nIf you have not found it yet, keep looking.\nDo not settle.',
     source: 'Steve Jobs',
   },
   {
-    text: 'It is not the strongest of the species that survives, nor the most intelligent, but the one most responsive to change.',
+    text: 'It is not the strongest of the species that survives,\nnor the most intelligent,\nbut the one most responsive to change.',
     source: 'Charles Darwin',
   },
   {
-    text: 'We are what we repeatedly do. Excellence, then, is not an act, but a habit that forms through careful practice each day.',
+    text: 'We are what we repeatedly do.\nExcellence, then, is not an act,\nbut a habit that forms through careful practice each day.',
     source: 'Aristotle (adapted)',
   },
   {
-    text: 'Clarity and simplicity are often the hardest things to achieve because they require you to understand the problem completely.',
+    text: 'Clarity and simplicity are often the hardest things to achieve\nbecause they require you to understand the problem completely.',
     source: 'Engineering proverb',
   },
   {
-    text: 'Type as if every sentence must earn its place. Speed without accuracy is noise; accuracy with rhythm becomes fluency.',
+    text: 'Type as if every sentence must earn its place.\nSpeed without accuracy is noise;\naccuracy with rhythm becomes fluency.',
     source: 'Meridian',
   },
   {
-    text: 'The difference between ordinary and extraordinary is that little extra attention you give to the keys you keep missing.',
+    text: 'The difference between ordinary and extraordinary\nis that little extra attention you give\nto the keys you keep missing.',
     source: 'Meridian',
   },
   {
-    text: 'Do not wait for perfect conditions to begin. Begin, and the conditions will slowly rearrange themselves around your effort.',
+    text: 'Do not wait for perfect conditions to begin.\nBegin, and the conditions will slowly rearrange themselves around your effort.',
     source: 'Practice note',
   },
   {
-    text: 'Reading aloud while typing teaches your fingers the music of language: commas pause, periods land, questions lift.',
+    text: 'Reading aloud while typing teaches your fingers the music of language:\ncommas pause, periods land, questions lift.',
     source: 'Meridian',
   },
   {
-    text: 'A calm mind types faster than a hurried one. Panic creates errors; steady breathing restores the home-row map.',
+    text: 'A calm mind types faster than a hurried one.\nPanic creates errors;\nsteady breathing restores the home-row map.',
     source: 'Meridian',
   },
   {
-    text: 'Real writing includes capitals, commas, and strange words. Practice the messy stuff if you want scores that transfer.',
+    text: 'Real writing includes capitals, commas, and strange words.\nPractice the messy stuff if you want scores that transfer.',
     source: 'Meridian',
   },
 ]
