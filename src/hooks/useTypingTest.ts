@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  generateLearnBurst,
   generateQuoteText,
   generateWordText,
   getLesson,
   type TextMode,
 } from '../data/texts'
+import { normalizeKey } from '../lib/keyLayout'
+import {
+  emptyPerf,
+  loadKeyStats,
+  mergeKeyStats,
+  saveKeyStats,
+  type KeyPerfMap,
+} from '../lib/keyStats'
 import {
   calcAccuracy,
   calcConsistency,
@@ -45,7 +54,7 @@ function maybePunctuate(text: string, on: boolean): string {
 function buildText(config: Config): { text: string; source?: string } {
   if (config.textMode === 'learn') {
     const lesson = getLesson(config.lessonId)
-    return { text: lesson.text, source: lesson.title }
+    return { text: generateLearnBurst(config.lessonId, 4), source: lesson.title }
   }
   if (config.textMode === 'quotes') {
     const q = generateQuoteText()
@@ -67,22 +76,30 @@ export function useTypingTest(config: Config) {
   const [correctChars, setCorrectChars] = useState(0)
   const [incorrectChars, setIncorrectChars] = useState(0)
   const [errors, setErrors] = useState<KeyErrorMap>({})
+  const [sessionKeyStats, setSessionKeyStats] = useState<KeyPerfMap>({})
   const [wpmSamples, setWpmSamples] = useState<number[]>([])
   const [result, setResult] = useState<TestResult | null>(null)
   const [liveRaw, setLiveRaw] = useState(0)
   const [liveNet, setLiveNet] = useState(0)
   const [liveAcc, setLiveAcc] = useState(100)
+  const [pressedKey, setPressedKey] = useState<string | null>(null)
+  const [targetKey, setTargetKey] = useState<string | null>(null)
+  const [burstCount, setBurstCount] = useState(0)
 
   const startRef = useRef<number | null>(null)
   const timerRef = useRef<number | null>(null)
   const correctRef = useRef(0)
   const incorrectRef = useRef(0)
   const errorsRef = useRef<KeyErrorMap>({})
+  const sessionStatsRef = useRef<KeyPerfMap>({})
   const samplesRef = useRef<number[]>([])
   const caretRef = useRef(0)
   const statusRef = useRef<Status>('idle')
   const textRef = useRef('')
   const configRef = useRef(config)
+  const lastStrokeAtRef = useRef<number | null>(null)
+  const pressClearRef = useRef<number | null>(null)
+  const burstCountRef = useRef(0)
 
   configRef.current = config
 
@@ -91,6 +108,42 @@ export function useTypingTest(config: Config) {
       window.clearInterval(timerRef.current)
       timerRef.current = null
     }
+  }
+
+  const syncTarget = (nextText: string, nextCaret: number) => {
+    const ch = nextText[nextCaret]
+    setTargetKey(ch != null ? normalizeKey(ch) : null)
+  }
+
+  const flashPressed = (key: string) => {
+    setPressedKey(normalizeKey(key))
+    if (pressClearRef.current != null) window.clearTimeout(pressClearRef.current)
+    pressClearRef.current = window.setTimeout(() => setPressedKey(null), 140)
+  }
+
+  const recordKey = (expected: string, ok: boolean, strokeMs: number) => {
+    const key = normalizeKey(expected)
+    const cur = sessionStatsRef.current[key] ?? emptyPerf()
+    const next: typeof cur = {
+      correct: cur.correct + (ok ? 1 : 0),
+      incorrect: cur.incorrect + (ok ? 0 : 1),
+      correctMs: cur.correctMs + (ok ? strokeMs : 0),
+    }
+    sessionStatsRef.current = { ...sessionStatsRef.current, [key]: next }
+    setSessionKeyStats(sessionStatsRef.current)
+
+    if (!ok) {
+      errorsRef.current = {
+        ...errorsRef.current,
+        [key]: (errorsRef.current[key] ?? 0) + 1,
+      }
+      setErrors({ ...errorsRef.current })
+    }
+  }
+
+  const persistSessionStats = () => {
+    const merged = mergeKeyStats(loadKeyStats(), sessionStatsRef.current)
+    saveKeyStats(merged)
   }
 
   const finish = useCallback(() => {
@@ -128,6 +181,7 @@ export function useTypingTest(config: Config) {
       tip: coachingTip(netWpm, accuracy, weakKeys),
     }
 
+    persistSessionStats()
     setResult(next)
     setStatus('finished')
     statusRef.current = 'finished'
@@ -137,10 +191,30 @@ export function useTypingTest(config: Config) {
     setLiveAcc(accuracy)
     setWpmSamples([...samplesRef.current])
     setErrors({ ...errorsRef.current })
+    setTargetKey(null)
     saveResult(next)
   }, [])
 
+  const refreshLearnBurst = () => {
+    const built = buildText(configRef.current)
+    setText(built.text)
+    textRef.current = built.text
+    setSource(built.source)
+    setCaret(0)
+    caretRef.current = 0
+    setTyped('')
+    burstCountRef.current += 1
+    setBurstCount(burstCountRef.current)
+    syncTarget(built.text, 0)
+  }
+
   const reset = useCallback(() => {
+    if (
+      Object.keys(sessionStatsRef.current).length > 0 &&
+      statusRef.current !== 'finished'
+    ) {
+      persistSessionStats()
+    }
     clearTimer()
     const built = buildText(configRef.current)
     setText(built.text)
@@ -153,6 +227,7 @@ export function useTypingTest(config: Config) {
     setCorrectChars(0)
     setIncorrectChars(0)
     setErrors({})
+    setSessionKeyStats({})
     setWpmSamples([])
     setResult(null)
     setLiveRaw(0)
@@ -164,7 +239,13 @@ export function useTypingTest(config: Config) {
     correctRef.current = 0
     incorrectRef.current = 0
     errorsRef.current = {}
+    sessionStatsRef.current = {}
     samplesRef.current = []
+    lastStrokeAtRef.current = null
+    burstCountRef.current = 0
+    setBurstCount(0)
+    setPressedKey(null)
+    syncTarget(built.text, 0)
   }, [])
 
   useEffect(() => {
@@ -172,7 +253,10 @@ export function useTypingTest(config: Config) {
   }, [config.textMode, config.duration, config.lessonId, config.punctuation, reset])
 
   useEffect(() => {
-    return () => clearTimer()
+    return () => {
+      clearTimer()
+      if (pressClearRef.current != null) window.clearTimeout(pressClearRef.current)
+    }
   }, [])
 
   const startIfNeeded = () => {
@@ -180,6 +264,7 @@ export function useTypingTest(config: Config) {
     statusRef.current = 'running'
     setStatus('running')
     startRef.current = Date.now()
+    lastStrokeAtRef.current = Date.now()
     timerRef.current = window.setInterval(() => {
       const started = startRef.current
       if (!started) return
@@ -224,41 +309,53 @@ export function useTypingTest(config: Config) {
         caretRef.current = nextCaret
         setCaret(nextCaret)
         setTyped((t) => t.slice(0, -1))
+        syncTarget(textRef.current, nextCaret)
         return
       }
 
       if (e.key.length !== 1) return
       e.preventDefault()
+      flashPressed(e.key)
       startIfNeeded()
 
       const expected = textRef.current[caretRef.current]
       if (expected == null) return
 
-      setTyped((t) => t + e.key)
+      const now = Date.now()
+      const strokeMs = Math.min(
+        2000,
+        Math.max(40, now - (lastStrokeAtRef.current ?? now)),
+      )
+      lastStrokeAtRef.current = now
 
-      if (e.key === expected) {
+      setTyped((t) => t + e.key)
+      const ok = e.key === expected
+      if (ok) {
         correctRef.current += 1
         setCorrectChars(correctRef.current)
       } else {
         incorrectRef.current += 1
         setIncorrectChars(incorrectRef.current)
-        const missKey = expected
-        errorsRef.current = {
-          ...errorsRef.current,
-          [missKey]: (errorsRef.current[missKey] ?? 0) + 1,
-        }
-        setErrors({ ...errorsRef.current })
       }
+      recordKey(expected, ok, strokeMs)
 
       const nextCaret = caretRef.current + 1
       caretRef.current = nextCaret
       setCaret(nextCaret)
 
-      const isPassageDone =
-        nextCaret >= textRef.current.length &&
-        (configRef.current.textMode === 'quotes' ||
-          configRef.current.textMode === 'learn')
-      if (isPassageDone) finish()
+      if (nextCaret >= textRef.current.length) {
+        if (configRef.current.textMode === 'learn') {
+          // Reset words only — keep WPM / accuracy / raw running.
+          refreshLearnBurst()
+          return
+        }
+        if (configRef.current.textMode === 'quotes') {
+          finish()
+          return
+        }
+      }
+
+      syncTarget(textRef.current, nextCaret)
     },
     [finish, reset],
   )
@@ -284,11 +381,16 @@ export function useTypingTest(config: Config) {
     correctChars,
     incorrectChars,
     errors,
+    sessionKeyStats,
     wpmSamples,
     result,
     liveRaw,
     liveNet,
     liveAcc,
+    pressedKey,
+    targetKey,
+    burstCount,
     reset,
+    finish,
   }
 }
