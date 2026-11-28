@@ -10,13 +10,11 @@ import { useTypingTest } from './hooks/useTypingTest'
 import { loadHistory } from './lib/storage'
 import type { TestResult } from './lib/stats'
 
-type Duration = 30 | 60 | 120
 type View = 'practice' | 'learn' | 'analysis'
 
 export default function App() {
   const { theme, toggle } = useTheme()
   const [textMode, setTextMode] = useState<TextMode>('real')
-  const [duration, setDuration] = useState<Duration>(60)
   const [lessonId, setLessonId] = useState(LEARN_LESSONS[0].id)
   const [punctuation, setPunctuation] = useState(true)
   const [history, setHistory] = useState<TestResult[]>(() => loadHistory())
@@ -25,11 +23,12 @@ export default function App() {
   const config = useMemo(
     () => ({
       textMode: view === 'learn' ? ('learn' as const) : textMode,
-      duration,
+      duration: 60 as const,
       lessonId,
       punctuation,
+      burstPractice: true,
     }),
-    [view, textMode, duration, lessonId, punctuation],
+    [view, textMode, lessonId, punctuation],
   )
 
   const test = useTypingTest(config)
@@ -110,22 +109,11 @@ export default function App() {
                   label="Quotes"
                 />
                 {textMode !== 'quotes' && (
-                  <>
-                    <span className="mx-1 hidden h-5 w-px bg-edge sm:inline-block" />
-                    {([30, 60, 120] as Duration[]).map((d) => (
-                      <ModeChip
-                        key={d}
-                        active={duration === d}
-                        onClick={() => setDuration(d)}
-                        label={`${d}s`}
-                      />
-                    ))}
-                    <ModeChip
-                      active={punctuation}
-                      onClick={() => setPunctuation((p) => !p)}
-                      label={punctuation ? 'Punctuation on' : 'Punctuation off'}
-                    />
-                  </>
+                  <ModeChip
+                    active={punctuation}
+                    onClick={() => setPunctuation((p) => !p)}
+                    label={punctuation ? 'Punctuation on' : 'Punctuation off'}
+                  />
                 )}
               </>
             )}
@@ -143,12 +131,21 @@ export default function App() {
           {view === 'learn' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
               {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} Line refreshes when you finish —
-              WPM, accuracy, and raw keep going.
+              WPM, accuracy, and raw keep going. Idle 15s auto-ends the session.
+            </p>
+          )}
+
+          {view === 'practice' && (
+            <p className="mt-3 text-sm text-ink-soft rise-in">
+              {textMode === 'quotes'
+                ? 'One quote at a time — next quote loads when you finish. Stats keep rolling.'
+                : '5–6 words at a time. When you finish them, new words appear — stats keep rolling.'}{' '}
+              Stop typing for 15s and the session ends automatically.
             </p>
           )}
 
           {view === 'practice' && textMode === 'common' && (
-            <p className="mt-3 text-sm text-amber rise-in">
+            <p className="mt-2 text-sm text-amber rise-in">
               Common-word mode inflates WPM. Prefer Real English for transferable scores.
             </p>
           )}
@@ -169,16 +166,25 @@ export default function App() {
                   label="Raw"
                   value={test.status === 'idle' ? '—' : String(test.liveRaw)}
                 />
-                {test.remainingSec != null && (
-                  <LiveStat label="Time" value={`${test.remainingSec}s`} />
-                )}
-                {view === 'learn' && test.burstCount > 0 && (
+                {test.burstCount > 0 && (
                   <LiveStat label="Lines" value={String(test.burstCount)} />
+                )}
+                {test.idleSecLeft != null && (
+                  <LiveStat
+                    label="Idle end"
+                    value={`${test.idleSecLeft}s`}
+                  />
                 )}
                 {test.source && (
                   <span className="ml-auto text-xs text-pending">{test.source}</span>
                 )}
               </div>
+
+              {test.idleSecLeft != null && test.status === 'running' && (
+                <p className="mb-4 rounded-xl border border-amber/40 bg-amber/15 px-3 py-2 text-sm text-ink">
+                  No typing detected — session ends in {test.idleSecLeft}s.
+                </p>
+              )}
 
               {test.status !== 'finished' ? (
                 <>
@@ -206,29 +212,29 @@ export default function App() {
               )}
 
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                {(test.status === 'running' || view === 'learn') && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      test.reset()
-                      refreshHistory()
-                    }}
-                    className="text-xs font-medium text-pending hover:text-ink"
-                  >
-                    Restart (Tab)
-                  </button>
-                )}
-                {view === 'learn' && test.status === 'running' && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      test.finish()
-                      refreshHistory()
-                    }}
-                    className="rounded-lg bg-teal px-3 py-1.5 text-xs font-semibold text-on-strong"
-                  >
-                    End session
-                  </button>
+                {test.status === 'running' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        test.reset()
+                        refreshHistory()
+                      }}
+                      className="text-xs font-medium text-pending hover:text-ink"
+                    >
+                      Restart (Tab)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        test.finish()
+                        refreshHistory()
+                      }}
+                      className="rounded-lg bg-teal px-3 py-1.5 text-xs font-semibold text-on-strong"
+                    >
+                      End session
+                    </button>
+                  </>
                 )}
               </div>
             </main>
@@ -248,7 +254,7 @@ export default function App() {
       )}
 
       <footer className="mt-auto pt-12 text-center text-xs text-pending">
-        Meridian · type what you&apos;ll actually write · Tab to restart
+        Meridian · idle 15s ends session · Tab to restart
       </footer>
     </div>
   )

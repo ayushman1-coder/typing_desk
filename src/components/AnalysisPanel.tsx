@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
+import { KeyDetail } from './KeyDetail'
 import { displayKey, KEYBOARD_ROWS } from '../lib/keyLayout'
 import {
   clearKeyStats,
+  emptyPerf,
   keyAccuracy,
   keySpeedCpm,
   keyStrength,
@@ -19,6 +21,7 @@ type Props = {
 export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
   const [stored, setStored] = useState<KeyPerfMap>(() => loadKeyStats())
   const [history, setHistory] = useState<TestResult[]>(() => liveHistory ?? loadHistory())
+  const [selectedKey, setSelectedKey] = useState<string | null>(null)
 
   useEffect(() => {
     setStored(loadKeyStats())
@@ -28,11 +31,13 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
   const merged = useMemo(() => {
     const base: KeyPerfMap = { ...stored }
     for (const [key, perf] of Object.entries(sessionKeyStats)) {
-      const cur = base[key] ?? { correct: 0, incorrect: 0, correctMs: 0 }
+      const cur = base[key] ?? emptyPerf()
       base[key] = {
         correct: cur.correct + perf.correct,
         incorrect: cur.incorrect + perf.incorrect,
         correctMs: cur.correctMs + perf.correctMs,
+        samples: [...(cur.samples ?? []), ...(perf.samples ?? [])].slice(-80),
+        outcomes: [...(cur.outcomes ?? []), ...(perf.outcomes ?? [])].slice(-80),
       }
     }
     return base
@@ -74,7 +79,10 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
   const refresh = () => {
     setStored(loadKeyStats())
     setHistory(loadHistory())
+    setSelectedKey(null)
   }
+
+  const selectedPerf = selectedKey ? (merged[selectedKey] ?? emptyPerf()) : null
 
   return (
     <div className="rise-in mt-6 space-y-6">
@@ -89,7 +97,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
           <div>
             <h2 className="font-display text-xl font-bold text-ink">Key strength map</h2>
             <p className="mt-1 text-sm text-pending">
-              Darker = higher accuracy and speed. Lighter = weaker relative performance.
+              Darker = higher accuracy and speed. Click any key for speed fluctuation and trends.
             </p>
           </div>
           <div className="flex items-center gap-2 text-[11px] text-pending">
@@ -115,8 +123,8 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
                 const strength = perf ? keyStrength(perf, maxCpm) : -1
                 const title =
                   total === 0
-                    ? `${displayKey(key)}: no data yet`
-                    : `${displayKey(key)} · ${keyAccuracy(perf!).toFixed(0)}% · ${Math.round(keySpeedCpm(perf!))} cpm`
+                    ? `${displayKey(key)}: no data yet — click for empty detail`
+                    : `${displayKey(key)} · ${keyAccuracy(perf!).toFixed(0)}% · ${Math.round(keySpeedCpm(perf!))} cpm · click for detail`
 
                 const style =
                   strength < 0
@@ -132,16 +140,18 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
                       }
 
                 return (
-                  <div
+                  <button
                     key={key}
+                    type="button"
                     title={title}
-                    className={`flex h-9 items-center justify-center rounded-lg border font-mono text-[11px] font-semibold uppercase sm:h-10 sm:text-xs ${
+                    onClick={() => setSelectedKey(key)}
+                    className={`flex h-9 items-center justify-center rounded-lg border font-mono text-[11px] font-semibold uppercase transition hover:scale-[1.04] focus:outline-none focus:ring-2 focus:ring-teal/50 sm:h-10 sm:text-xs ${
                       key === ' ' ? 'w-40 sm:w-52' : 'w-8 sm:w-9'
-                    }`}
+                    } ${selectedKey === key ? 'ring-2 ring-amber' : ''}`}
                     style={style}
                   >
                     {displayKey(key)}
-                  </div>
+                  </button>
                 )
               })}
             </div>
@@ -157,15 +167,18 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
           ) : (
             <ul className="mt-3 space-y-2">
               {ranked.slice(0, 6).map((r) => (
-                <li
-                  key={r.key}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-panel-muted px-3 py-2 text-sm"
-                >
-                  <span className="font-mono font-semibold uppercase text-ink">
-                    {displayKey(r.key)}
-                  </span>
-                  <span className="text-pending">{r.accuracy.toFixed(0)}% acc</span>
-                  <span className="text-pending">{Math.round(r.cpm)} cpm</span>
+                <li key={r.key}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedKey(r.key)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl bg-panel-muted px-3 py-2 text-left text-sm transition hover:ring-1 hover:ring-teal/40"
+                  >
+                    <span className="font-mono font-semibold uppercase text-ink">
+                      {displayKey(r.key)}
+                    </span>
+                    <span className="text-pending">{r.accuracy.toFixed(0)}% acc</span>
+                    <span className="text-pending">{Math.round(r.cpm)} cpm</span>
+                  </button>
                 </li>
               ))}
             </ul>
@@ -182,15 +195,18 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
                 .reverse()
                 .slice(0, 6)
                 .map((r) => (
-                  <li
-                    key={r.key}
-                    className="flex items-center justify-between gap-3 rounded-xl bg-panel-muted px-3 py-2 text-sm"
-                  >
-                    <span className="font-mono font-semibold uppercase text-ink">
-                      {displayKey(r.key)}
-                    </span>
-                    <span className="text-pending">{r.accuracy.toFixed(0)}% acc</span>
-                    <span className="text-pending">{Math.round(r.cpm)} cpm</span>
+                  <li key={r.key}>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedKey(r.key)}
+                      className="flex w-full items-center justify-between gap-3 rounded-xl bg-panel-muted px-3 py-2 text-left text-sm transition hover:ring-1 hover:ring-teal/40"
+                    >
+                      <span className="font-mono font-semibold uppercase text-ink">
+                        {displayKey(r.key)}
+                      </span>
+                      <span className="text-pending">{r.accuracy.toFixed(0)}% acc</span>
+                      <span className="text-pending">{Math.round(r.cpm)} cpm</span>
+                    </button>
                   </li>
                 ))}
             </ul>
@@ -231,6 +247,14 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
           </ul>
         )}
       </section>
+
+      {selectedKey && selectedPerf && (
+        <KeyDetail
+          keyId={selectedKey}
+          perf={selectedPerf}
+          onClose={() => setSelectedKey(null)}
+        />
+      )}
     </div>
   )
 }

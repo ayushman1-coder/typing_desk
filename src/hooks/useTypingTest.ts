@@ -33,7 +33,11 @@ export type Config = {
   duration: 30 | 60 | 120
   lessonId: string
   punctuation: boolean
+  /** When true, practice uses short word bursts (not timed wall of text). */
+  burstPractice: boolean
 }
+
+const IDLE_END_MS = 15_000
 
 function maybePunctuate(text: string, on: boolean): string {
   if (!on) return text.toLowerCase()
@@ -51,6 +55,10 @@ function maybePunctuate(text: string, on: boolean): string {
     .join(' ')
 }
 
+function burstWordCount(): number {
+  return 5 + Math.floor(Math.random() * 2) // 5 or 6
+}
+
 function buildText(config: Config): { text: string; source?: string } {
   if (config.textMode === 'learn') {
     const lesson = getLesson(config.lessonId)
@@ -60,10 +68,20 @@ function buildText(config: Config): { text: string; source?: string } {
     const q = generateQuoteText()
     return { text: q.text, source: q.source }
   }
-  const base = generateWordText(config.textMode === 'common' ? 'common' : 'real', 100)
+  const count = config.burstPractice ? burstWordCount() : 100
+  const base = generateWordText(config.textMode === 'common' ? 'common' : 'real', count)
   return {
-    text: maybePunctuate(base, config.punctuation || config.textMode === 'real'),
+    text: maybePunctuate(
+      base,
+      config.punctuation || config.textMode === 'real',
+    ),
   }
+}
+
+function usesBurstRefresh(config: Config): boolean {
+  if (config.textMode === 'learn') return true
+  if (config.textMode === 'quotes') return true
+  return config.burstPractice
 }
 
 export function useTypingTest(config: Config) {
@@ -85,6 +103,7 @@ export function useTypingTest(config: Config) {
   const [pressedKey, setPressedKey] = useState<string | null>(null)
   const [targetKey, setTargetKey] = useState<string | null>(null)
   const [burstCount, setBurstCount] = useState(0)
+  const [idleSecLeft, setIdleSecLeft] = useState<number | null>(null)
 
   const startRef = useRef<number | null>(null)
   const timerRef = useRef<number | null>(null)
@@ -100,6 +119,7 @@ export function useTypingTest(config: Config) {
   const lastStrokeAtRef = useRef<number | null>(null)
   const pressClearRef = useRef<number | null>(null)
   const burstCountRef = useRef(0)
+  const finishRef = useRef<() => void>(() => {})
 
   configRef.current = config
 
@@ -124,10 +144,12 @@ export function useTypingTest(config: Config) {
   const recordKey = (expected: string, ok: boolean, strokeMs: number) => {
     const key = normalizeKey(expected)
     const cur = sessionStatsRef.current[key] ?? emptyPerf()
-    const next: typeof cur = {
+    const next = {
       correct: cur.correct + (ok ? 1 : 0),
       incorrect: cur.incorrect + (ok ? 0 : 1),
       correctMs: cur.correctMs + (ok ? strokeMs : 0),
+      samples: ok ? [...cur.samples, strokeMs].slice(-80) : [...cur.samples],
+      outcomes: [...cur.outcomes, ok ? 1 : 0].slice(-80),
     }
     sessionStatsRef.current = { ...sessionStatsRef.current, [key]: next }
     setSessionKeyStats(sessionStatsRef.current)
@@ -147,6 +169,10 @@ export function useTypingTest(config: Config) {
   }
 
   const finish = useCallback(() => {
+    if (statusRef.current === 'finished' || statusRef.current === 'idle') return
+    // Only finish if the user actually typed something.
+    if (correctRef.current + incorrectRef.current === 0) return
+
     clearTimer()
     const ended = Date.now()
     const started = startRef.current ?? ended
@@ -192,10 +218,13 @@ export function useTypingTest(config: Config) {
     setWpmSamples([...samplesRef.current])
     setErrors({ ...errorsRef.current })
     setTargetKey(null)
+    setIdleSecLeft(null)
     saveResult(next)
   }, [])
 
-  const refreshLearnBurst = () => {
+  finishRef.current = finish
+
+  const refreshBurst = () => {
     const built = buildText(configRef.current)
     setText(built.text)
     textRef.current = built.text
@@ -245,12 +274,20 @@ export function useTypingTest(config: Config) {
     burstCountRef.current = 0
     setBurstCount(0)
     setPressedKey(null)
+    setIdleSecLeft(null)
     syncTarget(built.text, 0)
   }, [])
 
   useEffect(() => {
     reset()
-  }, [config.textMode, config.duration, config.lessonId, config.punctuation, reset])
+  }, [
+    config.textMode,
+    config.duration,
+    config.lessonId,
+    config.punctuation,
+    config.burstPractice,
+    reset,
+  ])
 
   useEffect(() => {
     return () => {
@@ -265,10 +302,12 @@ export function useTypingTest(config: Config) {
     setStatus('running')
     startRef.current = Date.now()
     lastStrokeAtRef.current = Date.now()
+    setIdleSecLeft(null)
     timerRef.current = window.setInterval(() => {
       const started = startRef.current
-      if (!started) return
-      const elapsed = Date.now() - started
+      if (!started || statusRef.current !== 'running') return
+      const now = Date.now()
+      const elapsed = now - started
       setElapsedMs(elapsed)
       const raw = calcRawWpm(correctRef.current + incorrectRef.current, elapsed)
       const net = calcNetWpm(correctRef.current, incorrectRef.current, elapsed)
@@ -279,11 +318,23 @@ export function useTypingTest(config: Config) {
       samplesRef.current = [...samplesRef.current, net].slice(-40)
       setWpmSamples([...samplesRef.current])
 
+      const last = lastStrokeAtRef.current ?? started
+      const idleMs = now - last
+      if (idleMs >= IDLE_END_MS) {
+        setIdleSecLeft(0)
+        finishRef.current()
+        return
+      }
+      if (idleMs >= 5000) {
+        setIdleSecLeft(Math.ceil((IDLE_END_MS - idleMs) / 1000))
+      } else {
+        setIdleSecLeft(null)
+      }
+
       const timed =
-        configRef.current.textMode !== 'quotes' &&
-        configRef.current.textMode !== 'learn' &&
+        !usesBurstRefresh(configRef.current) &&
         elapsed >= configRef.current.duration * 1000
-      if (timed) finish()
+      if (timed) finishRef.current()
     }, 100)
   }
 
@@ -305,6 +356,8 @@ export function useTypingTest(config: Config) {
       if (e.key === 'Backspace') {
         e.preventDefault()
         if (caretRef.current === 0) return
+        lastStrokeAtRef.current = Date.now()
+        setIdleSecLeft(null)
         const nextCaret = caretRef.current - 1
         caretRef.current = nextCaret
         setCaret(nextCaret)
@@ -327,6 +380,7 @@ export function useTypingTest(config: Config) {
         Math.max(40, now - (lastStrokeAtRef.current ?? now)),
       )
       lastStrokeAtRef.current = now
+      setIdleSecLeft(null)
 
       setTyped((t) => t + e.key)
       const ok = e.key === expected
@@ -344,15 +398,12 @@ export function useTypingTest(config: Config) {
       setCaret(nextCaret)
 
       if (nextCaret >= textRef.current.length) {
-        if (configRef.current.textMode === 'learn') {
-          // Reset words only — keep WPM / accuracy / raw running.
-          refreshLearnBurst()
+        if (usesBurstRefresh(configRef.current)) {
+          refreshBurst()
           return
         }
-        if (configRef.current.textMode === 'quotes') {
-          finish()
-          return
-        }
+        finish()
+        return
       }
 
       syncTarget(textRef.current, nextCaret)
@@ -365,10 +416,9 @@ export function useTypingTest(config: Config) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [onKeyDown])
 
-  const remainingSec =
-    config.textMode === 'quotes' || config.textMode === 'learn'
-      ? null
-      : Math.max(0, config.duration - Math.floor(elapsedMs / 1000))
+  const remainingSec = usesBurstRefresh(config)
+    ? null
+    : Math.max(0, config.duration - Math.floor(elapsedMs / 1000))
 
   return {
     status,
@@ -390,6 +440,7 @@ export function useTypingTest(config: Config) {
     pressedKey,
     targetKey,
     burstCount,
+    idleSecLeft,
     reset,
     finish,
   }
