@@ -40,7 +40,7 @@ function fillFrom(config: Config, random: boolean) {
     lessonId: config.lessonId,
     punctuation: config.punctuation,
     boxWidth: config.boxWidth > 0 ? config.boxWidth : 640,
-    targetLines: 3.5,
+    targetLines: 3,
   }
   return random ? buildFillText(base) : buildStarterFill(base)
 }
