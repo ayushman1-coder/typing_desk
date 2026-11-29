@@ -22,7 +22,7 @@ import {
 } from '../lib/stats'
 import { discardResult, loadHistory, personalBest, saveResult } from '../lib/storage'
 
-export type Status = 'idle' | 'running' | 'finished'
+export type Status = 'idle' | 'running' | 'paused' | 'finished'
 
 export type Config = {
   textMode: TextMode
@@ -34,9 +34,10 @@ export type Config = {
   examLang: ExamLang
 }
 
-/** Stop the run shortly after typing stops so idle time cannot drag WPM down. */
-const IDLE_END_MS = 6_000
-const IDLE_WARN_AFTER_MS = 2_000
+/** After this idle gap, pause and ask for Enter to continue. */
+const IDLE_PAUSE_MS = 10_000
+/** Show a countdown before the pause. */
+const IDLE_WARN_AFTER_MS = 5_000
 /** Any gap longer than this is not added to the scoring clock. */
 const GAP_CAP_MS = 1_500
 
@@ -113,6 +114,10 @@ export function useTypingTest(config: Config) {
   const composingRef = useRef(false)
   const ignoreKeyUntilRef = useRef(0)
   const imeModeRef = useRef(false)
+  /** Wall-clock ms already used on the exam timer before the current run/resume segment. */
+  const examUsedMsRef = useRef(0)
+  const pauseRef = useRef<(reason?: 'idle') => void>(() => {})
+  const resumeRef = useRef<() => void>(() => {})
 
   configRef.current = config
   textRef.current = text
@@ -203,12 +208,17 @@ export function useTypingTest(config: Config) {
   }
 
   const finish = useCallback((reason: TestResult['endedReason'] = 'manual') => {
-    if (statusRef.current === 'finished' || statusRef.current === 'idle') return
+    if (
+      statusRef.current === 'finished' ||
+      statusRef.current === 'idle'
+    ) {
+      return
+    }
     if (correctRef.current + incorrectRef.current === 0) return
 
     clearTimer()
     const started = startRef.current ?? Date.now()
-    const elapsed = Math.max(scoredMsRef.current, Date.now() - started > 0 ? 1 : 1)
+    const elapsed = Math.max(scoredMsRef.current, 1)
     const correct = correctRef.current
     const incorrect = incorrectRef.current
     const rawWpm = calcRawWpm(correct + incorrect, elapsed)
@@ -289,7 +299,7 @@ export function useTypingTest(config: Config) {
   }
 
   const applyChar = (inputChar: string) => {
-    if (statusRef.current === 'finished') return
+    if (statusRef.current === 'finished' || statusRef.current === 'paused') return
     if (!inputChar) return
     const expected = textRef.current[caretRef.current]
     if (inputChar !== '\n') flashPressed(inputChar)
@@ -365,6 +375,7 @@ export function useTypingTest(config: Config) {
     lastTickRef.current = null
     scoredMsRef.current = 0
     durationMsRef.current = 0
+    examUsedMsRef.current = 0
     burstCountRef.current = 0
     setBurstCount(0)
     setPressedKey(null)
@@ -396,7 +407,74 @@ export function useTypingTest(config: Config) {
     applyBuilt(built)
   }, [config.boxWidth, config])
 
+  const armTicker = () => {
+    clearTimer()
+    timerRef.current = window.setInterval(() => {
+      const started = startRef.current
+      if (!started || statusRef.current !== 'running') return
+      const nowTick = Date.now()
+      const segmentMs = nowTick - started
+      const durationMs = durationMsRef.current
+      if (durationMs > 0) {
+        const used = examUsedMsRef.current + segmentMs
+        if (used >= durationMs) {
+          finishRef.current('timer')
+          return
+        }
+        showRemaining(Math.max(0, Math.ceil((durationMs - used) / 1000)))
+      }
+      const last = lastStrokeAtRef.current ?? started
+      const idleMs = nowTick - last
+      if (idleMs >= IDLE_PAUSE_MS) {
+        showIdle(0)
+        pauseRef.current('idle')
+        return
+      }
+      if (idleMs >= IDLE_WARN_AFTER_MS) {
+        showIdle(Math.ceil((IDLE_PAUSE_MS - idleMs) / 1000))
+      } else {
+        showIdle(null)
+      }
+    }, 100)
+  }
+
+  const pause = useCallback((_reason: 'idle' = 'idle') => {
+    if (statusRef.current !== 'running') return
+    const started = startRef.current
+    if (started != null) {
+      examUsedMsRef.current += Math.max(0, Date.now() - started)
+    }
+    clearTimer()
+    statusRef.current = 'paused'
+    setStatus('paused')
+    startRef.current = null
+    lastTickRef.current = null
+    showIdle(null)
+  }, [])
+
+  pauseRef.current = pause
+
+  const resume = useCallback(() => {
+    if (statusRef.current !== 'paused') return
+    const now = Date.now()
+    statusRef.current = 'running'
+    setStatus('running')
+    startRef.current = now
+    lastStrokeAtRef.current = now
+    lastTickRef.current = null
+    showIdle(null)
+    if (durationMsRef.current > 0) {
+      showRemaining(
+        Math.max(0, Math.ceil((durationMsRef.current - examUsedMsRef.current) / 1000)),
+      )
+    }
+    armTicker()
+  }, [])
+
+  resumeRef.current = resume
+
   const startIfNeeded = () => {
+    if (statusRef.current === 'paused') return
     if (statusRef.current !== 'idle') return
     statusRef.current = 'running'
     setStatus('running')
@@ -405,37 +483,13 @@ export function useTypingTest(config: Config) {
     lastStrokeAtRef.current = now
     lastTickRef.current = null
     scoredMsRef.current = 0
+    examUsedMsRef.current = 0
     durationMsRef.current = Math.max(0, configRef.current.duration) * 1000
     showIdle(null)
     if (durationMsRef.current > 0) {
       showRemaining(Math.ceil(durationMsRef.current / 1000))
     }
-    timerRef.current = window.setInterval(() => {
-      const started = startRef.current
-      if (!started || statusRef.current !== 'running') return
-      const nowTick = Date.now()
-      const wall = nowTick - started
-      const durationMs = durationMsRef.current
-      if (durationMs > 0) {
-        if (wall >= durationMs) {
-          finishRef.current('timer')
-          return
-        }
-        showRemaining(Math.max(0, Math.ceil((durationMs - wall) / 1000)))
-      }
-      const last = lastStrokeAtRef.current ?? started
-      const idleMs = nowTick - last
-      if (idleMs >= IDLE_END_MS) {
-        showIdle(0)
-        finishRef.current('idle')
-        return
-      }
-      if (idleMs >= IDLE_WARN_AFTER_MS) {
-        showIdle(Math.ceil((IDLE_END_MS - idleMs) / 1000))
-      } else {
-        showIdle(null)
-      }
-    }, 100)
+    armTicker()
   }
 
   const onKeyDown = useCallback((e: KeyboardEvent) => {
@@ -447,6 +501,15 @@ export function useTypingTest(config: Config) {
       reset()
       return
     }
+
+    if (statusRef.current === 'paused') {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        resumeRef.current()
+      }
+      return
+    }
+
     if (statusRef.current === 'finished') {
       if (e.key === 'Enter') {
         e.preventDefault()
@@ -557,11 +620,12 @@ export function useTypingTest(config: Config) {
     targetKey,
     burstCount,
     idleSecLeft,
-    idleLimitSec: IDLE_END_MS / 1000,
+    idleLimitSec: IDLE_PAUSE_MS / 1000,
     composingText,
     inputRef,
     reset,
     finish: () => finish('manual'),
     discardRun,
+    resume: () => resumeRef.current(),
   }
 }

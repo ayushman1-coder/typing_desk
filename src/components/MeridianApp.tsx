@@ -54,6 +54,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
   const [punctuation, setPunctuation] = useState(true)
   const [examLang, setExamLang] = useState<ExamLang>('english')
   const [examMinutes, setExamMinutes] = useState(5)
+  const [examMinutesInput, setExamMinutesInput] = useState('5')
   const [history, setHistory] = useState<TestResult[]>([])
   const [view, setView] = useState<View>(initialView)
   const [focusMode, setFocusMode] = useState(false)
@@ -141,18 +142,36 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
 
   const enterFocus = () => setFocusMode(true)
 
+  const clampExamMinutes = (raw: string) => {
+    const n = Number.parseInt(raw, 10)
+    if (!Number.isFinite(n)) return null
+    return Math.min(60, Math.max(1, n))
+  }
+
+  const commitExamMinutes = (raw: string) => {
+    const n = clampExamMinutes(raw)
+    if (n == null) {
+      setExamMinutesInput(String(examMinutes))
+      return
+    }
+    setExamMinutes(n)
+    setExamMinutesInput(String(n))
+  }
+
   const liveStatus =
     test.status === 'idle'
       ? 'Ready — start typing'
-      : test.status === 'running'
-        ? `Net ${test.liveNet} WPM, accuracy ${test.liveAcc}%${
-            test.idleSecLeft != null
-              ? `, idle end in ${test.idleSecLeft} seconds`
-              : ''
-          }`
-        : test.result
-          ? `Session ended at ${test.result.netWpm} net WPM`
-          : 'Session ended'
+      : test.status === 'paused'
+        ? 'Paused after idle — press Enter to continue typing'
+        : test.status === 'running'
+          ? `Net ${test.liveNet} WPM, accuracy ${test.liveAcc}%${
+              test.idleSecLeft != null
+                ? `, pause in ${test.idleSecLeft} seconds`
+                : ''
+            }`
+          : test.result
+            ? `Session ended at ${test.result.netWpm} net WPM`
+            : 'Session ended'
 
   const typingPanel = (
     <div
@@ -191,15 +210,15 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
           <LiveStat
             label="Time"
             value={formatClock(
-              test.status === 'running'
+              test.status === 'running' || test.status === 'paused'
                 ? (test.remainingSec ?? examMinutes * 60)
                 : examMinutes * 60,
             )}
             emphasize
           />
         )}
-        {test.idleSecLeft != null && (
-          <LiveStat label="Locks in" value={`${test.idleSecLeft}s`} />
+        {test.idleSecLeft != null && test.status === 'running' && (
+          <LiveStat label="Pause in" value={`${test.idleSecLeft}s`} />
         )}
         {test.source && <span className="ml-auto text-xs text-pending">{test.source}</span>}
         {!focusMode && (view === 'practice' || view === 'learn' || view === 'exam') && (
@@ -227,7 +246,23 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
           role="status"
           className="mb-4 rounded-xl border border-amber/40 bg-amber/15 px-3 py-2 text-sm text-ink"
         >
-          Typing stopped — this run closes in {test.idleSecLeft}s and WPM locks. Type to keep going.
+          No typing for a bit — pausing in {test.idleSecLeft}s. Type to keep going.
+        </p>
+      )}
+
+      {test.status === 'paused' && (
+        <p
+          role="status"
+          className="mb-4 rounded-xl border border-teal/40 bg-teal/15 px-3 py-2 text-sm font-medium text-ink"
+        >
+          Stopped after {test.idleLimitSec}s idle. Press Enter to continue typing.
+          <button
+            type="button"
+            onClick={() => test.resume()}
+            className="ml-3 rounded-lg bg-teal px-3 py-1 text-xs font-semibold text-on-strong"
+          >
+            Continue
+          </button>
         </p>
       )}
 
@@ -237,7 +272,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
             text={test.text}
             caret={test.caret}
             typed={test.typed}
-            status={test.status}
+            status={test.status === 'paused' ? 'paused' : test.status}
             onBoxWidth={setBoxWidth}
             scrollable={view === 'exam'}
             dense={view === 'exam'}
@@ -268,7 +303,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        {test.status === 'running' && (
+        {(test.status === 'running' || test.status === 'paused') && (
           <>
             <button
               type="button"
@@ -400,17 +435,26 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
                 <label className="ml-1 flex items-center gap-2 rounded-full bg-panel px-3 py-1.5 text-sm text-ink-soft ring-1 ring-edge">
                   <span>Minutes</span>
                   <input
-                    type="range"
+                    type="number"
+                    inputMode="numeric"
                     min={1}
-                    max={10}
+                    max={60}
                     step={1}
-                    value={examMinutes}
-                    disabled={test.status === 'running'}
-                    aria-label="Exam length in minutes"
-                    onChange={(e) => setExamMinutes(Number(e.target.value))}
-                    className="w-24 accent-teal"
+                    value={examMinutesInput}
+                    disabled={test.status === 'running' || test.status === 'paused'}
+                    aria-label="Exam length in minutes — type a number from 1 to 60"
+                    onChange={(e) => setExamMinutesInput(e.target.value)}
+                    onBlur={(e) => commitExamMinutes(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        commitExamMinutes(examMinutesInput)
+                        ;(e.target as HTMLInputElement).blur()
+                      }
+                      e.stopPropagation()
+                    }}
+                    className="w-14 rounded-md border border-edge bg-panel-muted px-2 py-0.5 text-center font-semibold tabular-nums text-ink outline-none focus:border-teal"
                   />
-                  <span className="w-6 text-center font-semibold tabular-nums text-ink">{examMinutes}</span>
                 </label>
               </>
             )}
@@ -430,27 +474,24 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
               {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} There is no left-hand-only or
               right-hand-only lesson — those let students cheat with one hand. Upper / lower /
               mix keep both hands moving. Finish a set and it refills. Idle {test.idleLimitSec}s
-              locks WPM.
+              pauses the run — press Enter to continue.
             </p>
           )}
 
           {view === 'practice' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
               Words are shuffled from the pool and sized to fill this box. Finish a set and it
-              refills — stats keep rolling. After 2s without a key you&apos;ll see a countdown; at{' '}
-              {test.idleLimitSec}s the run closes and WPM locks. The pause is not subtracted from
-              your speed.
+              refills — stats keep rolling. After {test.idleLimitSec}s without typing the run
+              pauses; press Enter to continue. Long gaps are not counted toward WPM.
             </p>
           )}
 
           {view === 'exam' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              Book-style exam passages: dense continuous prose with capitals, clusters (th, str,
-              ght), numbers, and punctuation — little empty space between sentences. Set 1–10
-              minutes; the clock counts down from your first key and stops at zero with net WPM
-              + accuracy. Hindi and Mixed use your system Hindi keyboard. The finger map below
-              is the same in every section and both themes. Idle {test.idleLimitSec}s locks the
-              score.
+              Book-style exam passages with capitals, clusters, numbers, and punctuation. Type
+              minutes (1–60) above. The clock counts down from your first key. Idle{' '}
+              {test.idleLimitSec}s pauses typing — press Enter to continue (exam time freezes while
+              paused). Hindi and Mixed use your system Hindi keyboard.
             </p>
           )}
 
@@ -474,8 +515,8 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
       )}
 
       <footer className="mt-auto pt-12 text-center text-xs text-pending">
-        Meridian · {test.idleLimitSec}s idle locks WPM · Tab to restart · Full screen for focus ·
-        local progress only
+        Meridian · {test.idleLimitSec}s idle → Enter to continue · Tab to restart · local progress
+        only
       </footer>
     </div>
   )
