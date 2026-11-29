@@ -32,98 +32,58 @@ export const REAL_WORDS = [
   'honest', 'honestly', 'realistic', 'benchmark', 'metric',
 ]
 
-export const QUOTES = [
-  {
-    text: 'The only way to do great work is to love what you do.\nIf you have not found it yet, keep looking.\nDo not settle.',
-    source: 'Steve Jobs',
-  },
-  {
-    text: 'It is not the strongest of the species that survives,\nnor the most intelligent,\nbut the one most responsive to change.',
-    source: 'Charles Darwin',
-  },
-  {
-    text: 'We are what we repeatedly do.\nExcellence, then, is not an act,\nbut a habit that forms through careful practice each day.',
-    source: 'Aristotle (adapted)',
-  },
-  {
-    text: 'Clarity and simplicity are often the hardest things to achieve\nbecause they require you to understand the problem completely.',
-    source: 'Engineering proverb',
-  },
-  {
-    text: 'Type as if every sentence must earn its place.\nSpeed without accuracy is noise;\naccuracy with rhythm becomes fluency.',
-    source: 'Meridian',
-  },
-  {
-    text: 'The difference between ordinary and extraordinary\nis that little extra attention you give\nto the keys you keep missing.',
-    source: 'Meridian',
-  },
-  {
-    text: 'Do not wait for perfect conditions to begin.\nBegin, and the conditions will slowly rearrange themselves around your effort.',
-    source: 'Practice note',
-  },
-  {
-    text: 'Reading aloud while typing teaches your fingers the music of language:\ncommas pause, periods land, questions lift.',
-    source: 'Meridian',
-  },
-  {
-    text: 'A calm mind types faster than a hurried one.\nPanic creates errors;\nsteady breathing restores the home-row map.',
-    source: 'Meridian',
-  },
-  {
-    text: 'Real writing includes capitals, commas, and strange words.\nPractice the messy stuff if you want scores that transfer.',
-    source: 'Meridian',
-  },
-]
-
 export const LEARN_LESSONS = [
   {
-    id: 'home-row',
-    title: 'Home row',
-    tip: 'Few words at a time. Stats keep rolling when the line refreshes.',
+    id: 'both-up',
+    title: 'Both hands · up',
+    tip: 'Home row plus the row above, and every word uses both hands. You cannot park one hand on the wrong side.',
     words: [
-      'asdf', 'jkl', 'sad', 'fad', 'lad', 'ask', 'fall', 'all', 'salad', 'flask',
-      'dad', 'add', 'lass', 'falls', 'jak', 'ska', 'alfalfa', 'glass', 'hall', 'dash',
+      'they', 'your', 'power', 'quote', 'sight', 'light', 'other', 'their', 'right', 'story',
+      'type', 'upper', 'speak', 'quiet', 'wrote', 'people', 'theory', 'height', 'weight', 'thought',
+      'through', 'require', 'pretty', 'worry', 'youth', 'world',
     ],
   },
   {
-    id: 'left-hand',
-    title: 'Left hand',
-    tip: 'Reach up and down without lifting your wrist off the desk.',
+    id: 'both-down',
+    title: 'Both hands · down',
+    tip: 'Home row plus the row below, shared across both hands. A left-only or right-only reach is not this drill.',
     words: [
-      'was', 'saw', 'raw', 'fear', 'dear', 'care', 'race', 'face', 'wave', 'cave',
-      'safe', 'case', 'draw', 'ward', 'crew', 'few', 'dew', 'red', 'wed', 'axe',
+      'back', 'calm', 'name', 'zone', 'exam', 'bank', 'hand', 'many', 'next', 'black',
+      'move', 'dance', 'camel', 'snack', 'blend', 'magic', 'value', 'bench', 'number', 'column',
+      'bronze', 'vacuum', 'example',
     ],
   },
   {
-    id: 'right-hand',
-    title: 'Right hand',
-    tip: 'Pinky owns punctuation. Keep thumbs light on space.',
+    id: 'both-mix',
+    title: 'Both hands · mix',
+    tip: 'Upper and lower reaches in the same word, both hands working. This is the shape of real exam text.',
     words: [
-      'jump', 'milk', 'look', 'pool', 'oil', 'lip', 'kin', 'monk', 'join', 'lion',
-      'pink', 'plum', 'moon', 'loom', 'kiln', 'pump', 'lump', 'mink', 'poll', 'nil',
+      'example', 'complex', 'brown', 'quick', 'jumps', 'strong', 'bright', 'practice', 'keyboard',
+      'maximum', 'necessary', 'conscience', 'phenomenon', 'vocabulary', 'strength',
     ],
   },
   {
     id: 'capitals',
     title: 'Capitals',
-    tip: 'Opposite hand shifts. Left shift for right-side letters.',
+    tip: 'Opposite hand holds Shift. Every word still crosses the middle so both hands stay in the drill.',
     words: [
-      'The', 'Quick', 'Brown', 'Fox', 'Please', 'Type', 'Carefully', 'Accuracy',
-      'First', 'Home', 'Row', 'Shift', 'Left', 'Right', 'Calm', 'Steady',
+      'Both', 'Hands', 'Upper', 'Lower', 'Quick', 'Brown', 'Adjust', 'People', 'Story', 'Light',
+      'Power', 'Quote', 'Value', 'Number', 'Magic', 'Example', 'Practice', 'Necessary', 'Thought',
+      'Strength', 'Keyboard', 'Forward', 'Quiet', 'Youth', 'Zone',
     ],
   },
   {
     id: 'punctuation',
     title: 'Punctuation',
-    tip: 'Commas and periods belong in the rhythm — do not freeze before them.',
+    tip: 'Commas, stops, and question marks stay in the rhythm. Both hands still share each word.',
     words: [
-      'yes,', 'no,', 'wait.', 'go.', 'ready?', 'set;', 'go:', 'ok!', 'next,', 'then.',
-      'stop.', 'run,', 'focus.', 'again?', 'done!', 'now,', 'later.', 'sure;', 'type:', 'well!',
+      'yes,', 'ready?', 'light.', 'power,', 'next!', 'both:', 'type;', 'hands,', 'upper.', 'lower?',
+      'value!', 'magic,', 'story.', 'quiet?', 'youth.', 'number,', 'world!', 'sight;',
     ],
   },
 ]
 
-export type TextMode = 'common' | 'real' | 'quotes' | 'learn'
+export type TextMode = 'common' | 'real' | 'learn' | 'exam'
 
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr]
@@ -141,11 +101,6 @@ export function generateWordText(mode: 'common' | 'real', count = 80): string {
     words.push(...shuffle(pool))
   }
   return words.slice(0, count).join(' ')
-}
-
-export function generateQuoteText(): { text: string; source: string } {
-  const quote = QUOTES[Math.floor(Math.random() * QUOTES.length)]
-  return { ...quote }
 }
 
 export function getLesson(id: string) {

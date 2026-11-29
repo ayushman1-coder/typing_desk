@@ -21,6 +21,7 @@ export function Results({
   const vsBest =
     personalBest > 0 ? result.netWpm - personalBest : null
   const idleEnded = result.endedReason === 'idle'
+  const timerEnded = result.endedReason === 'timer'
 
   return (
     <motion.section
@@ -31,14 +32,17 @@ export function Results({
     >
       <div className="border-b border-edge bg-ink px-5 py-4 text-mist sm:px-8 dark:bg-panel-muted dark:text-ink">
         <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-teal-bright">
-          {idleEnded ? 'Session paused (idle)' : 'Session certificate'}
+          {idleEnded ? 'Score locked' : timerEnded ? "Time's up" : 'Session certificate'}
         </p>
         <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
           {result.netWpm} net WPM
         </h2>
         <p className="mt-1 text-sm text-fog dark:text-pending">
-          Net = speed from correct keystrokes. Raw was {result.rawWpm} WPM
-          {idleEnded ? ' · ended after idle timeout' : ''}.
+          {idleEnded
+            ? `You stopped typing, so the run closed and WPM locked at the last keystroke. Raw was ${result.rawWpm}.`
+            : timerEnded
+              ? `The exam clock hit zero. Net WPM is from your typing time, not empty waiting. Raw was ${result.rawWpm}.`
+              : `Net = speed from correct keystrokes. Raw was ${result.rawWpm} WPM.`}
         </p>
       </div>
 

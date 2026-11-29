@@ -1,0 +1,77 @@
+export type ExamLang = 'english' | 'hindi' | 'mixed'
+
+export type ExamPassage = {
+  id: string
+  title: string
+  text: string
+}
+
+const ENGLISH: ExamPassage[] = [
+  {
+    id: 'en-precision',
+    title: 'Precision paper',
+    text: 'Throughout the examination the candidate must show conscience as well as strength. A strange phenomenon appears when a typist rushes: the clusters th, str, and ght collapse, and words such as necessary, throughout, and conscience lose a letter. At 09:42 the invigilator wrote, "Start now!" The first sum was 42 + 58 = 100, then 3.14 x 10 = 31.4, and the note said x² ≥ 16 whenever x ≥ 4. Do not replace 8 ÷ 2 with a slash unless the paper prints one. Thought, thorough checking, and a steady rhythm matter more than a frantic sprint. The committee asked, "Is this your own work?" and the candidate answered, "Yes — I typed every line." Remember the hyphen in well-known, the apostrophe in the student\'s paper, and the ampersand in Smith & Jones. A straight posture keeps the wrists quiet while the fingers reach for capitals at the start of each sentence. Pause inside a word and the letters drift; pause with a purpose, then land the next stroke cleanly. The brightest scores belong to typists who can hold accuracy while the clock is still moving, not to those who sprint for ten seconds and then unravel. Read the punctuation before you strike it: the question mark lifts, the comma rests, and the full stop closes the idea.',
+  },
+  {
+    id: 'en-phenomenon',
+    title: 'Observation drill',
+    text: 'Scientists described the phenomenon with care, because a careless sentence can hide a necessary fact. Throughout the night the instruments recorded 42 samples, and the mean drifted from 3.14 to 3.18 after one faulty sensor was removed. The board wrote: "If x² ≥ 25, then x ≥ 5 or x is negative — check the sign!" Strength of evidence is not the same as strength of opinion. Conscience requires you to mark the outlier instead of forcing it into the story. They compared 100 ÷ 4 and 100 / 4 only to show that the symbol on the page is part of the answer. Mrs. Rao & Mr. Singh signed the sheet at 18:07, then added, "Do not round the intermediate step." Straight quotation marks, the apostrophe in it\'s versus its, and the hyphen in long-term all change the meaning a reader receives. The brightest students were not the fastest at the start; they were the ones who stayed accurate when the passage turned toward thought, throughout, and necessary. Keep your eyes one word ahead, but do not let your fingers invent a letter that was never printed.',
+  },
+  {
+    id: 'en-schedule',
+    title: 'Timed briefing',
+    text: 'The briefing began at 07:30 sharp. "You have a fixed window," said the proctor, "and the window will not stretch because you feel rushed." Each paragraph mixes capitals, clusters such as str and ght, and words that punish a sloppy hand: phenomenon, conscience, throughout, necessary, strength, and thought. Work the sums as printed: 19 + 23 = 42, 3.14 x 2 = 6.28, and 81 ÷ 9 = 9. The inequality x² ≥ 9 is true for x ≥ 3 and also for x ≤ -3, so do not drop the second branch. A well-known trap is the apostrophe in the candidates\' forms, sitting beside Smith & Co. on the letterhead. Type the exclamation when you see it — Ready! — and the question when you see it: "Shall we proceed?" The straight path is to trust the text. If a word looks odd, it is probably odd on purpose. Bright light, a quiet room, and a straight back will do more for your score than another hour of panicked repetition. Finish the line you can see, then let the page move; the next sentence is already waiting with its capitals, its commas, and its numbers intact.',
+  },
+]
+
+const HINDI: ExamPassage[] = [
+  {
+    id: 'hi-pariksha',
+    title: 'परीक्षा अनुच्छेद',
+    text: 'प्रतियोगी परीक्षा में केवल गति पर्याप्त नहीं है, सटीकता आवश्यक है। जब अभ्यर्थी बिना विवेक के उँगलियाँ चलाता है, तब एक अजीब घटना होती है: मात्रा गिर जाती है और पूरे वाक्य का अर्थ बदल जाता है। केंद्र में 42 विद्यार्थी उपस्थित थे। पहले प्रश्न में 3.14 को दस से गुणा करना था, और उत्तर 31.4 आया। दूसरे प्रश्न में लिखा था कि x² ≥ 16 होने पर x ≥ 4 होता है। 100 ÷ 4 = 25। निरीक्षक ने 09:42 बजे कहा, "समय शुरू!" अभ्यर्थी ने उत्तर दिया, "हाँ — मैं प्रत्येक पंक्ति ध्यान से लिखूँगा।" मज़बूत अभ्यास, शांत मन और लगातार परिश्रम ही वास्तविक तैयारी है। आवश्यक, विवेक, घटना और परिश्रम जैसे शब्द बार-बार आएँगे, इसलिए सही उँगली का स्थान न छोड़ें। अल्पविराम पर रुकें, पूर्ण विराम पर वाक्य समाप्त करें, और प्रश्नवाचक चिह्न को प्रश्न की तरह ही टाइप करें। बड़ी संख्या और चिह्न भी पाठ का हिस्सा हैं; उन्हें छोड़ना त्रुटि है। जो विद्यार्थी जल्दी करने के बजाय शुद्धता रखता है, वही समय समाप्त होने पर बेहतर परिणाम ले जाता है।',
+  },
+  {
+    id: 'hi-lekhan',
+    title: 'लेखन अभ्यास',
+    text: 'अच्छे लेखन की शुरुआत शांत बैठक से होती है। कंधे ढीले हों, कलाई सीधी हो, और दृष्टि पंक्ति पर टिकी हो। परीक्षा कक्ष में 18 अभ्यर्थियों ने एक ही अनुच्छेद दो बार लिखा। पहली बार औसत 3.14 मिनट प्रति परिच्छेद रहा, दूसरी बार सुधार हुआ। प्रश्नपत्र में यह वाक्य था: "यदि x² ≥ 9 हो, तो दोनों दिशाएँ जाँचें।" 64 ÷ 8 = 8, और 20 + 22 = 42। अध्यापक ने पूछा, "क्या आपने विराम-चिह्न देखे?" विद्यार्थी ने कहा, "हाँ, मैंने देखा।" घटना यह है कि जल्दी में लोग अर्धविराम, योजक और उद्धरण चिह्न छोड़ देते हैं। विवेक इसी बात में है कि जो छपा है वही उतरे, न कम और न अधिक। आवश्यक सूचना को अपने शब्दों में बदलना इस परीक्षा में अनुमति नहीं है। पूरे समय तक एक ही गति रखें। जब अनुच्छेद लंबा हो, तो पंक्ति अपने आप आगे बढ़ेगी; आपको केवल अगला अक्षर देखना है। परिश्रम दिखावटी गति से अधिक मूल्यवान है।',
+  },
+  {
+    id: 'hi-anushasan',
+    title: 'अनुशासन',
+    text: 'अनुशासन एक दिन में नहीं बनता। रोज़ थोड़ा अभ्यास, और हर अभ्यास में शुद्धता, यही मार्ग है। समिति ने लिखा: "42 अंक शुद्धता के लिए सुरक्षित हैं, गति अलग जोड़ी जाएगी।" एक प्रयोग में 3.14 और 22/7 को एक जैसा मानना गलती थी, क्योंकि प्रश्न में 3.14 ही छपा था। अगली पंक्ति में 144 ÷ 12 = 12 दिया गया था। पर्यवेक्षक ने 16:05 बजे चेतावनी दी, "अब पाँच मिनट शेष हैं!" कमरे में खामोशी थी। विवेक रखें, घटना को बहाना न बनाएँ, और आवश्यक शब्द को अधूरा न छोड़ें। उद्धरण के अंदर के शब्द भी उसी तरह टाइप हों जैसे बाहर के होते हैं। यदि कोई वाक्य प्रश्न है, तो अंत में प्रश्नवाचक चिह्न अवश्य आए। बड़ी शुरुआत वाले वाक्य को पहचानें और पहला अक्षर वैसा ही रखें जैसा पत्र पर है। लंबा अनुच्छेद डराने के लिए नहीं है; वह यह जाँचता है कि थकने पर भी उँगली सही कुंजी पर जाती है या नहीं।',
+  },
+]
+
+const MIXED: ExamPassage[] = [
+  {
+    id: 'mx-hall',
+    title: 'Hinglish paper',
+    text: 'The phenomenon of a mixed paper is now necessary throughout competitive halls. भारत में 42 candidates ने एक ही seating में English और हिंदी दोनों paragraphs type किए। Conscience says you should not skip the hard cluster: strength, thought, throughout, necessary. निरीक्षक ने 09:42 पर कहा, "Start now — और विराम मत छोड़ना!" The first sum was 3.14 x 10 = 31.4, then 100 ÷ 4 = 25, and the margin note read x² ≥ 16 when x ≥ 4. Smith & Jones की रिपोर्ट में लिखा था, "well-known traps include the apostrophe in the student\'s sheet." जो विद्यार्थी केवल speed चलाता है, वह th, str और ght पर टूटता है। Read the Hindi matra as carefully as you read a capital letter at the start of an English sentence. A straight back, a quiet room, and a thorough second look will beat a frantic sprint. जब clock शून्य के करीब हो, तब भी accuracy छोड़ना महँगा पड़ता है। Type the ampersand, the hyphen, the question mark, and the exclamation exactly: Ready? Yes!',
+  },
+  {
+    id: 'mx-lab',
+    title: 'Lab note',
+    text: 'Lab note 7 begins with a warning: "Do not round 3.14 into 3, and do not replace ÷ with a slash." The phenomenon was small, yet the conscience of the record keeper made it necessary to keep every digit throughout the log. सुबह 07:15 बजे 42 samples register हुए। If x² ≥ 4, the board accepts x ≥ 2 only after the negative branch is checked. Rao & Iyer wrote, "It\'s a long-term study, not a one-day sprint." विद्यार्थियों से कहा गया कि strength of the method matters more than a bright guess। Thoughtful typing means the comma in the English line and the दंड or पूर्ण विराम in the Hindi line both survive. Necessary words — phenomenon, conscience, throughout — are printed in full so you cannot abbreviate them. 81 ÷ 9 = 9, और 19 + 23 = 42। Ask yourself, "Did I type the capital, the cluster, and the number?" If the answer is no, the speed on the clock is not a real score. शांत रहें, पंक्ति पढ़ें, और अगला अक्षर उसी उँगली से दबाएँ जो उस कुंजी की है।',
+  },
+  {
+    id: 'mx-brief',
+    title: 'Desk brief',
+    text: 'Desk brief for the evening shift: capitals at every sentence, clusters inside the long words, and numbers left untouched. Throughout this passage you will meet thought, strength, necessary, conscience, and phenomenon — none of them optional. हिंदी पंक्ति भी उसी नियम से चलेगी: जो दिखे वही लिखें। At 18:42 the clerk stamped 42 files and noted 3.14 hours of overtime. The chalkboard said x² ≥ 9 and, beside it, 64 ÷ 8 = 8. "Shall we file Smith & Co. under the long-term drawer?" asked Mehta. The reply was short: "Yes — tonight!" A well-known mistake is to smooth an odd sentence into nicer English, or to drop a matra because the finger is tired. Do not. The straight instruction is the kindest one: type the ink, including the apostrophe in it\'s, the hyphen, the ampersand, and the question mark. जब अनुच्छेद स्क्रीन से लंबा हो, तो वह नीचे खिसकेगा; आप टाइप करते रहें। Accuracy held for the whole window is the only number this exam respects.',
+  },
+]
+
+const BANKS: Record<ExamLang, ExamPassage[]> = {
+  english: ENGLISH,
+  hindi: HINDI,
+  mixed: MIXED,
+}
+
+export function examCount(lang: ExamLang): number {
+  return BANKS[lang].length
+}
+
+export function examPassage(lang: ExamLang, index: number): ExamPassage {
+  const bank = BANKS[lang]
+  const i = ((index % bank.length) + bank.length) % bank.length
+  return bank[i]
+}
