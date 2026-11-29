@@ -1,4 +1,4 @@
-import { examCount, examPassage, type ExamLang } from '../data/exams'
+import { buildExamText, examCount, type ExamLang } from '../data/exams'
 import {
   COMMON_WORDS,
   getLesson,
@@ -16,6 +16,8 @@ export type FillConfig = {
   targetLines?: number
   examLang?: ExamLang
   passageIndex?: number
+  /** Exam: how many words to stitch into the paragraph. */
+  examWords?: number
 }
 
 function maybePunctuate(text: string, on: boolean): string {
@@ -85,15 +87,13 @@ function cycleWords(pool: string[], count: number): string[] {
   return words
 }
 
-function examFill(lang: ExamLang, index: number) {
-  const passage = examPassage(lang, index)
-  const wordCount = passage.text.split(/\s+/).filter(Boolean).length
-  return { text: passage.text, source: passage.title, wordCount }
+function examFill(lang: ExamLang, index: number, targetWords: number) {
+  return buildExamText(lang, index, targetWords)
 }
 
 /**
  * Build practice/learn text that fills the typing box.
- * Exam mode returns a full passage (long enough to scroll).
+ * Exam mode stitches passages to the requested word count.
  */
 export function buildFillText(config: FillConfig): {
   text: string
@@ -104,7 +104,8 @@ export function buildFillText(config: FillConfig): {
     const lang = config.examLang ?? 'english'
     const index =
       config.passageIndex ?? Math.floor(Math.random() * examCount(lang))
-    return examFill(lang, index)
+    const words = config.examWords && config.examWords > 0 ? config.examWords : 200
+    return examFill(lang, index, words)
   }
 
   const width = config.boxWidth > 0 ? config.boxWidth : 640
@@ -139,9 +140,14 @@ export function buildStarterFill(config: {
   targetLines?: number
   examLang?: ExamLang
   passageIndex?: number
+  examWords?: number
 }): { text: string; source?: string; wordCount: number } {
   if (config.textMode === 'exam') {
-    return examFill(config.examLang ?? 'english', config.passageIndex ?? 0)
+    return examFill(
+      config.examLang ?? 'english',
+      config.passageIndex ?? 0,
+      config.examWords && config.examWords > 0 ? config.examWords : 200,
+    )
   }
 
   const width = config.boxWidth && config.boxWidth > 0 ? config.boxWidth : 640

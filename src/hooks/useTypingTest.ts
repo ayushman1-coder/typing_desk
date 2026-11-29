@@ -32,6 +32,8 @@ export type Config = {
   punctuation: boolean
   boxWidth: number
   examLang: ExamLang
+  /** Exam paragraph length in words (scales with time / user choice). */
+  examWords: number
 }
 
 /** After this idle gap, pause and ask for Enter to continue. */
@@ -55,6 +57,7 @@ function fillFrom(config: Config, random: boolean, passageIndex?: number) {
     targetLines: 3,
     examLang: config.examLang,
     passageIndex: index,
+    examWords: config.examWords,
   }
   if (!random && passageIndex == null) return buildStarterFill(shared)
   return buildFillText(shared)
@@ -232,7 +235,7 @@ export function useTypingTest(config: Config) {
       cfg.textMode === 'learn'
         ? `learn:${cfg.lessonId}`
         : cfg.textMode === 'exam'
-          ? `exam:${cfg.examLang}:${Math.max(1, Math.round(cfg.duration / 60))}m`
+          ? `exam:${cfg.examLang}:${Math.max(1, Math.round(cfg.duration / 60))}m:${cfg.examWords}w`
           : `${cfg.textMode}${cfg.punctuation ? '+punct' : ''}`
 
     const next: TestResult = {
@@ -394,7 +397,15 @@ export function useTypingTest(config: Config) {
   useEffect(() => {
     reset()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.textMode, config.lessonId, config.punctuation, config.examLang, reset])
+  }, [
+    config.textMode,
+    config.lessonId,
+    config.punctuation,
+    config.examLang,
+    config.examWords,
+    config.duration,
+    reset,
+  ])
 
   useEffect(() => {
     if (config.textMode === 'exam') return
