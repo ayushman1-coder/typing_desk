@@ -97,7 +97,7 @@ export function coachingTip(
     return `Drill the "${weakKeys[0].key}" key in Learn mode. Weak fingers cap your ceiling.`
   }
   if (netWpm < 40) {
-    return 'Solid foundation. Stay on home row and use Learn → Capitals before racing the clock.'
+    return 'Solid foundation. Use Learn → Both · upper / lower so both hands stay honest before racing the clock.'
   }
   if (netWpm < 70) {
     return 'Good pace. Switch to Real English mode — punctuation is where transferable speed is built.'
