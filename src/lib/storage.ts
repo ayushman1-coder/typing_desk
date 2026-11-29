@@ -4,7 +4,7 @@ import type { TestResult } from './stats'
 const HISTORY_KEY = 'meridian-history-v1'
 const MAX_HISTORY = 50
 
-export type ModeBucket = 'real' | 'common' | 'learn' | 'exam' | 'other'
+export type ModeBucket = 'practice' | 'real' | 'common' | 'learn' | 'exam' | 'other'
 
 export function loadHistory(): TestResult[] {
   try {
@@ -57,6 +57,7 @@ export function averageAccuracy(history: TestResult[], n = 10): number {
 }
 
 export function modeBucket(mode: string): ModeBucket {
+  if (mode.startsWith('practice') || mode.startsWith('ch')) return 'practice'
   if (mode.startsWith('learn')) return 'learn'
   if (mode.startsWith('exam')) return 'exam'
   if (mode.startsWith('common')) return 'common'
@@ -76,6 +77,7 @@ export type ModeStats = {
 }
 
 const LABELS: Record<ModeBucket, string> = {
+  practice: 'Practice chapters',
   real: 'Real English',
   common: 'Common words',
   learn: 'Learn',
@@ -92,7 +94,7 @@ export function statsByMode(history: TestResult[]): ModeStats[] {
     groups.set(b, list)
   }
 
-  const order: ModeBucket[] = ['real', 'common', 'exam', 'learn', 'other']
+  const order: ModeBucket[] = ['practice', 'real', 'common', 'exam', 'learn', 'other']
   return order
     .filter((b) => (groups.get(b)?.length ?? 0) > 0)
     .map((bucket) => {

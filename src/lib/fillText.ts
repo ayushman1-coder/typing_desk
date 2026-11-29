@@ -1,3 +1,4 @@
+import { getLevel } from '../data/chapters'
 import { buildExamText, examCount, type ExamLang } from '../data/exams'
 import {
   COMMON_WORDS,
@@ -18,6 +19,8 @@ export type FillConfig = {
   passageIndex?: number
   /** Exam: how many words to stitch into the paragraph. */
   examWords?: number
+  chapterId?: number
+  levelId?: number
 }
 
 function maybePunctuate(text: string, on: boolean): string {
@@ -91,6 +94,23 @@ function examFill(lang: ExamLang, index: number, targetWords: number) {
   return buildExamText(lang, index, targetWords)
 }
 
+function practiceFill(
+  chapterId: number,
+  levelId: number,
+  count: number,
+  random: boolean,
+): { text: string; source: string; wordCount: number } {
+  const level = getLevel(chapterId, levelId)
+  const words = random
+    ? takeWords(level.words, count)
+    : cycleWords(level.words, count)
+  return {
+    text: words.join(' '),
+    source: `Ch ${chapterId} · ${level.title}`,
+    wordCount: words.length,
+  }
+}
+
 /**
  * Build practice/learn text that fills the typing box.
  * Exam mode stitches passages to the requested word count.
@@ -110,9 +130,24 @@ export function buildFillText(config: FillConfig): {
 
   const width = config.boxWidth > 0 ? config.boxWidth : 640
   const targetLines = config.targetLines ?? 3.5
-  const fontSize = width < 480 ? 18.4 : width < 720 ? 21.6 : 24
+  const isPractice = config.textMode === 'practice'
+  const fontSize = isPractice
+    ? width < 480
+      ? 22
+      : width < 720
+        ? 26
+        : 30
+    : width < 480
+      ? 18.4
+      : width < 720
+        ? 21.6
+        : 24
 
   const count = estimateWordCountForBox(width, targetLines, fontSize)
+
+  if (config.textMode === 'practice') {
+    return practiceFill(config.chapterId ?? 1, config.levelId ?? 1, count, true)
+  }
 
   if (config.textMode === 'learn') {
     const lesson = getLesson(config.lessonId)
@@ -141,6 +176,8 @@ export function buildStarterFill(config: {
   examLang?: ExamLang
   passageIndex?: number
   examWords?: number
+  chapterId?: number
+  levelId?: number
 }): { text: string; source?: string; wordCount: number } {
   if (config.textMode === 'exam') {
     return examFill(
@@ -151,7 +188,17 @@ export function buildStarterFill(config: {
   }
 
   const width = config.boxWidth && config.boxWidth > 0 ? config.boxWidth : 640
-  const count = estimateWordCountForBox(width, config.targetLines ?? 3.5)
+  const isPractice = config.textMode === 'practice'
+  const fontSize = isPractice ? 28 : 22
+  const count = estimateWordCountForBox(
+    width,
+    config.targetLines ?? (isPractice ? 4 : 3.5),
+    fontSize,
+  )
+
+  if (config.textMode === 'practice') {
+    return practiceFill(config.chapterId ?? 1, config.levelId ?? 1, count, false)
+  }
 
   if (config.textMode === 'learn') {
     const lesson = getLesson(config.lessonId)

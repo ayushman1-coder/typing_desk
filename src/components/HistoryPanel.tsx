@@ -15,13 +15,21 @@ type Props = {
   history: TestResult[]
   onCleared: () => void
   onImported?: () => void
+  /** Horizontal layout under the typing lane (practice). */
+  layout?: 'sidebar' | 'horizontal'
 }
 
-export function HistoryPanel({ history, onCleared, onImported }: Props) {
+export function HistoryPanel({
+  history,
+  onCleared,
+  onImported,
+  layout = 'sidebar',
+}: Props) {
   const best = personalBest(history)
   const avg = averageWpm(history)
   const fileRef = useRef<HTMLInputElement>(null)
   const [msg, setMsg] = useState<string | null>(null)
+  const horizontal = layout === 'horizontal'
 
   const downloadExport = () => {
     const data = exportProgress()
@@ -55,8 +63,18 @@ export function HistoryPanel({ history, onCleared, onImported }: Props) {
   }
 
   return (
-    <div className="rounded-2xl border border-edge bg-panel p-5 backdrop-blur-sm">
-      <div className="flex items-end justify-between gap-3">
+    <div
+      className={`rounded-2xl border border-edge bg-panel backdrop-blur-sm ${
+        horizontal ? 'p-4 sm:p-5' : 'p-5'
+      }`}
+    >
+      <div
+        className={`flex gap-3 ${
+          horizontal
+            ? 'flex-col sm:flex-row sm:items-end sm:justify-between'
+            : 'items-end justify-between'
+        }`}
+      >
         <div>
           <p className="font-display text-lg font-bold text-ink">Your lane</p>
           <p className="text-sm text-pending">Saved on this device only</p>
@@ -69,7 +87,7 @@ export function HistoryPanel({ history, onCleared, onImported }: Props) {
               onCleared()
               setMsg(null)
             }}
-            className="text-xs font-medium text-pending underline-offset-2 hover:text-coral hover:underline"
+            className="self-start text-xs font-medium text-pending underline-offset-2 hover:text-coral hover:underline sm:self-auto"
           >
             Clear
           </button>
@@ -80,6 +98,31 @@ export function HistoryPanel({ history, onCleared, onImported }: Props) {
         <p className="mt-4 text-sm text-pending">
           Finish a run to unlock local progress — no account required.
         </p>
+      ) : horizontal ? (
+        <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-stretch">
+          <div className="flex shrink-0 gap-3">
+            <div className="min-w-[5.5rem] rounded-xl bg-panel-muted px-3 py-2">
+              <p className="text-[11px] uppercase tracking-wider text-pending">Best net</p>
+              <p className="font-display text-xl font-bold text-ink">{best}</p>
+            </div>
+            <div className="min-w-[5.5rem] rounded-xl bg-panel-muted px-3 py-2">
+              <p className="text-[11px] uppercase tracking-wider text-pending">Avg (10)</p>
+              <p className="font-display text-xl font-bold text-ink">{avg}</p>
+            </div>
+          </div>
+          <ul className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1">
+            {history.slice(0, 10).map((h) => (
+              <li
+                key={h.id}
+                className="flex min-w-[9.5rem] shrink-0 flex-col gap-1 rounded-lg bg-panel-muted px-3 py-2 text-sm"
+              >
+                <span className="font-semibold text-ink">{h.netWpm} wpm</span>
+                <span className="text-pending">{h.accuracy}%</span>
+                <span className="truncate text-xs text-pending">{h.mode}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : (
         <>
           <div className="mt-4 grid grid-cols-2 gap-3">
@@ -108,7 +151,11 @@ export function HistoryPanel({ history, onCleared, onImported }: Props) {
         </>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2 border-t border-edge pt-4">
+      <div
+        className={`mt-4 flex flex-wrap gap-2 border-t border-edge pt-4 ${
+          horizontal ? 'items-center' : ''
+        }`}
+      >
         <button
           type="button"
           onClick={downloadExport}
@@ -133,8 +180,8 @@ export function HistoryPanel({ history, onCleared, onImported }: Props) {
             e.target.value = ''
           }}
         />
+        {msg && <p className="text-xs text-pending">{msg}</p>}
       </div>
-      {msg && <p className="mt-2 text-xs text-pending">{msg}</p>}
     </div>
   )
 }

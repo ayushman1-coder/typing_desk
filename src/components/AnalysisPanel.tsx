@@ -106,6 +106,16 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
   const best = personalBest(history)
   const avg = averageWpm(history)
   const avgAcc = averageAccuracy(history)
+  const totalCorrectWords = history.reduce((s, h) => s + (h.correctWords ?? 0), 0)
+  const totalIncorrectWords = history.reduce(
+    (s, h) => s + (h.incorrectWords ?? 0),
+    0,
+  )
+  const wordTotal = totalCorrectWords + totalIncorrectWords
+  const wordAccuracy =
+    wordTotal === 0
+      ? 0
+      : Math.round((totalCorrectWords / wordTotal) * 1000) / 10
   const bestRaw =
     history.length === 0 ? 0 : Math.max(...history.map((h) => h.rawWpm))
   const avgRaw =
@@ -130,12 +140,24 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
 
   return (
     <div className="rise-in mt-6 space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
         <Metric label="Best net WPM" value={best ? String(best) : '—'} />
         <Metric label="Avg net (10)" value={avg ? String(avg) : '—'} />
         <Metric label="Best raw WPM" value={bestRaw ? String(bestRaw) : '—'} />
         <Metric label="Avg raw (10)" value={avgRaw ? String(avgRaw) : '—'} />
         <Metric label="Avg accuracy" value={avgAcc ? `${avgAcc}%` : '—'} />
+        <Metric
+          label="Correct words"
+          value={wordTotal ? String(totalCorrectWords) : '—'}
+        />
+        <Metric
+          label="Incorrect words"
+          value={wordTotal ? String(totalIncorrectWords) : '—'}
+        />
+        <Metric
+          label="Word accuracy"
+          value={wordTotal ? `${wordAccuracy}%` : '—'}
+        />
       </div>
 
       <section className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
@@ -275,13 +297,20 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
             {history.slice(0, 12).map((h) => (
               <li
                 key={h.id}
-                className="grid grid-cols-[auto_auto_auto_1fr_auto] items-center gap-3 rounded-xl bg-panel-muted px-3 py-2 text-sm"
+                className="grid grid-cols-[auto_auto_auto_1fr_auto_auto] items-center gap-3 rounded-xl bg-panel-muted px-3 py-2 text-sm"
               >
                 <span className="font-semibold text-ink">{h.netWpm} net</span>
                 <span className="text-pending">{h.rawWpm} raw</span>
                 <span className="text-pending">{h.accuracy}%</span>
                 <span className="truncate text-xs text-pending">{h.mode}</span>
-                <span className="text-xs text-pending">{h.durationSec}s</span>
+                <span className="text-xs text-pending">
+                  {h.durationSec >= 60
+                    ? `${Math.floor(h.durationSec / 60)}m`
+                    : `${h.durationSec}s`}
+                </span>
+                <span className="text-xs text-pending">
+                  {(h.correctWords ?? 0)}✓/{(h.incorrectWords ?? 0)}✗
+                </span>
               </li>
             ))}
           </ul>

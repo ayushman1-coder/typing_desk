@@ -16,10 +16,38 @@ export type TestResult = {
   correctChars: number
   incorrectChars: number
   totalChars: number
+  /** Whole words typed with no wrong characters. */
+  correctWords: number
+  /** Whole words that contained at least one wrong character. */
+  incorrectWords: number
   consistency: number
   weakKeys: { key: string; misses: number }[]
   tip: string
   endedReason?: 'idle' | 'manual' | 'complete' | 'timer'
+}
+
+/** Count finished words as correct/incorrect from typed vs expected text. */
+export function countWordOutcomes(
+  expected: string,
+  typed: string,
+): { correctWords: number; incorrectWords: number } {
+  const expWords = expected.split(/(\s+)/)
+  let correctWords = 0
+  let incorrectWords = 0
+  let offset = 0
+  for (const part of expWords) {
+    if (!part || /^\s+$/.test(part)) {
+      offset += part.length
+      continue
+    }
+    const end = offset + part.length
+    if (typed.length < end) break
+    const slice = typed.slice(offset, end)
+    if (slice === part) correctWords += 1
+    else incorrectWords += 1
+    offset = end
+  }
+  return { correctWords, incorrectWords }
 }
 
 /** Standard: 1 word = 5 characters including spaces. */
@@ -100,9 +128,9 @@ export function coachingTip(
     return 'Solid foundation. Use Learn → Both · upper / lower so both hands stay honest before racing the clock.'
   }
   if (netWpm < 70) {
-    return 'Good pace. Switch to Real English mode — punctuation is where transferable speed is built.'
+    return 'Good pace. Push Practice into higher chapters — longer words are where transferable speed is built.'
   }
-  return 'Strong score. Try Exam Practice to prove it on a timed passage.'
+  return 'Strong score. Try Exam to prove it on a timed passage.'
 }
 
 export function formatKeyLabel(key: string): string {

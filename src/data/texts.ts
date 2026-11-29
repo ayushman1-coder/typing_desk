@@ -129,7 +129,7 @@ export const LEARN_LESSONS = [
   },
 ]
 
-export type TextMode = 'common' | 'real' | 'learn' | 'exam'
+export type TextMode = 'practice' | 'common' | 'real' | 'learn' | 'exam'
 
 function shuffle<T>(arr: T[]): T[] {
   const copy = [...arr]
