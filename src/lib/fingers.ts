@@ -1,4 +1,4 @@
-/** Finger groups for the exam legend. Each key belongs to one finger. */
+/** Finger groups for the typing legend. Matches the Exam Practice finger map. */
 
 export type FingerId =
   | 'thumb'
@@ -15,7 +15,10 @@ export type FingerInfo = {
   short: string
   hand: 'left' | 'right' | 'thumb'
   keys: string[]
+  /** Solid fill used on keys and hand tips — readable on light and dark. */
   color: string
+  /** Softer surface for cards in light mode */
+  soft: string
 }
 
 export const FINGERS: FingerInfo[] = [
@@ -24,8 +27,10 @@ export const FINGERS: FingerInfo[] = [
     name: 'Left ring (side)',
     short: 'L ring',
     hand: 'left',
+    // User map: A Q Z X C V (+ digits that sit under that reach)
     keys: ['1', 'q', 'a', 'z', 'x', 'c', 'v'],
     color: '#7c3aed',
+    soft: 'rgba(124, 58, 237, 0.14)',
   },
   {
     id: 'left-middle',
@@ -34,6 +39,7 @@ export const FINGERS: FingerInfo[] = [
     hand: 'left',
     keys: ['s', 'd', 'f', 'b'],
     color: '#0284c7',
+    soft: 'rgba(2, 132, 199, 0.14)',
   },
   {
     id: 'left-index',
@@ -42,6 +48,7 @@ export const FINGERS: FingerInfo[] = [
     hand: 'left',
     keys: ['2', '3', '4', '5', 'w', 'e', 'r', 't', 'g', 'h'],
     color: '#0f766e',
+    soft: 'rgba(15, 118, 110, 0.14)',
   },
   {
     id: 'right-index',
@@ -50,6 +57,7 @@ export const FINGERS: FingerInfo[] = [
     hand: 'right',
     keys: ['6', '7', '8', 'y', 'u', 'i', 'j', 'k', 'l'],
     color: '#059669',
+    soft: 'rgba(5, 150, 105, 0.14)',
   },
   {
     id: 'right-inner',
@@ -58,14 +66,17 @@ export const FINGERS: FingerInfo[] = [
     hand: 'right',
     keys: ['n', 'm', ',', ';', "'"],
     color: '#e11d48',
+    soft: 'rgba(225, 29, 72, 0.14)',
   },
   {
     id: 'right-side',
     name: 'Right side',
     short: 'R side',
     hand: 'right',
+    // User map: O P ] ' / . — apostrophe stays on inner; side keeps punctuation cluster
     keys: ['9', '0', 'o', 'p', '[', ']', '-', '=', '/', '.'],
     color: '#ea580c',
+    soft: 'rgba(234, 88, 12, 0.14)',
   },
   {
     id: 'thumb',
@@ -74,6 +85,7 @@ export const FINGERS: FingerInfo[] = [
     hand: 'thumb',
     keys: [' '],
     color: '#d97706',
+    soft: 'rgba(217, 119, 6, 0.14)',
   },
 ]
 

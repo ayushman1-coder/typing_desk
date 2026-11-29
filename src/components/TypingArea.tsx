@@ -12,6 +12,8 @@ type Props = {
   onBoxWidth?: (width: number) => void
   /** Long exam passages scroll and the caret stays in view. */
   scrollable?: boolean
+  /** Book-like dense paragraph (tight leading, little tracking). */
+  dense?: boolean
   inputRef?: RefObject<HTMLTextAreaElement | null>
   imeLang?: string
   composingText?: string
@@ -60,6 +62,7 @@ export function TypingArea({
   onFocusRequest,
   onBoxWidth,
   scrollable = false,
+  dense = false,
   inputRef,
   imeLang = 'en',
   composingText = '',
@@ -102,6 +105,14 @@ export function TypingArea({
     return () => ro.disconnect()
   }, [onBoxWidth])
 
+  const typeScale = dense
+    ? 'text-[1.05rem] leading-[1.55] tracking-normal sm:text-[1.12rem] sm:leading-[1.58]'
+    : 'text-[1.15rem] leading-[2.05] tracking-wide sm:text-[1.35rem] sm:leading-[2.15] md:text-[1.5rem]'
+
+  const heightClass = scrollable
+    ? 'max-h-[18rem] overflow-y-auto pr-1 sm:max-h-[22rem] md:max-h-[26rem]'
+    : 'min-h-[7.5rem] sm:min-h-[8.5rem] md:min-h-[9.5rem]'
+
   return (
     <div
       ref={containerRef}
@@ -122,85 +133,90 @@ export function TypingArea({
         </p>
       )}
       <div className="relative">
-      <div
-        ref={measureRef}
-        className={`w-full max-w-full break-words text-[1.15rem] leading-[2.05] tracking-wide sm:text-[1.35rem] sm:leading-[2.15] md:text-[1.5rem] ${
-          scrollable
-            ? 'max-h-40 overflow-y-auto pr-1 sm:max-h-48'
-            : 'min-h-[7.5rem] sm:min-h-[8.5rem] md:min-h-[9.5rem]'
-        } ${
-          devanagari
-            ? "font-['Noto_Sans_Devanagari',var(--font-sans),sans-serif]"
-            : 'font-mono'
-        }`}
-        aria-hidden="true"
-      >
-        {tokens.map((token, ti) => {
-          if (token.kind === 'newline') {
-            return <br key={`nl-${token.index}`} />
-          }
-
-          if (token.kind === 'space') {
-            const i = token.index
-            const typedChar = typed[i]
-            const isCaret = i === caret && status !== 'finished'
-            let className = 'text-pending'
-            if (typedChar != null) {
-              className =
-                typedChar === ' ' || typedChar === text[i]
-                  ? 'text-correct'
-                  : 'text-wrong bg-coral/15 rounded-sm'
+        <div
+          ref={measureRef}
+          className={`w-full max-w-full break-words ${typeScale} ${heightClass} ${
+            dense ? 'text-justify hyphens-none' : ''
+          } ${
+            devanagari
+              ? "font-['Noto_Sans_Devanagari',var(--font-sans),sans-serif]"
+              : dense
+                ? 'font-sans'
+                : 'font-mono'
+          }`}
+          aria-hidden="true"
+        >
+          {tokens.map((token, ti) => {
+            if (token.kind === 'newline') {
+              return <br key={`nl-${token.index}`} />
             }
+
+            if (token.kind === 'space') {
+              const i = token.index
+              const typedChar = typed[i]
+              const isCaret = i === caret && status !== 'finished'
+              let className = 'text-pending'
+              if (typedChar != null) {
+                className =
+                  typedChar === ' ' || typedChar === text[i]
+                    ? 'text-correct'
+                    : 'text-wrong bg-coral/15 rounded-sm'
+              }
+              return (
+                <span key={`sp-${i}`} className={`relative inline ${className}`}>
+                  {isCaret && (
+                    <span
+                      data-caret="true"
+                      className="caret-blink absolute left-0 top-[0.15em] h-[1.05em] w-[2px] rounded-full bg-amber"
+                      aria-hidden
+                    />
+                  )}{' '}
+                </span>
+              )
+            }
+
+            // Dense book mode: wrap mid-flow like print; practice keeps whole words together.
+            const wordClass = dense
+              ? 'inline'
+              : 'inline-block whitespace-nowrap'
+
             return (
-              <span key={`sp-${i}`} className={`relative inline ${className}`}>
-                {isCaret && (
-                  <span
-                    data-caret="true"
-                    className="caret-blink absolute left-0 top-[0.15em] h-[1.15em] w-[2.5px] rounded-full bg-amber"
-                    aria-hidden
-                  />
-                )}{' '}
+              <span key={`w-${token.start}-${ti}`} className={wordClass}>
+                {token.chars.split('').map((char, offset) => {
+                  const i = token.start + offset
+                  const typedChar = typed[i]
+                  let className = 'text-pending transition-colors duration-75'
+                  if (typedChar != null) {
+                    className =
+                      typedChar === char
+                        ? 'text-correct'
+                        : 'text-wrong bg-coral/15 rounded-sm'
+                  }
+                  const isCaret = i === caret && status !== 'finished'
+                  return (
+                    <span key={i} className={`relative ${className}`}>
+                      {isCaret && (
+                        <span
+                          data-caret="true"
+                          className="caret-blink absolute -left-[1px] top-[0.15em] h-[1.05em] w-[2px] rounded-full bg-amber"
+                          aria-hidden
+                        />
+                      )}
+                      {char}
+                    </span>
+                  )
+                })}
               </span>
             )
-          }
-
-          return (
-            <span key={`w-${token.start}-${ti}`} className="inline-block whitespace-nowrap">
-              {token.chars.split('').map((char, offset) => {
-                const i = token.start + offset
-                const typedChar = typed[i]
-                let className = 'text-pending transition-colors duration-75'
-                if (typedChar != null) {
-                  className =
-                    typedChar === char
-                      ? 'text-correct'
-                      : 'text-wrong bg-coral/15 rounded-sm'
-                }
-                const isCaret = i === caret && status !== 'finished'
-                return (
-                  <span key={i} className={`relative ${className}`}>
-                    {isCaret && (
-                      <span
-                        data-caret="true"
-                        className="caret-blink absolute -left-[1px] top-[0.15em] h-[1.15em] w-[2.5px] rounded-full bg-amber"
-                        aria-hidden
-                      />
-                    )}
-                    {char}
-                  </span>
-                )
-              })}
-            </span>
-          )
-        })}
-        {caret >= text.length && status !== 'finished' && (
-          <span
-            data-caret="true"
-            className="caret-blink inline-block h-[1.15em] w-[2.5px] translate-y-[0.2em] rounded-full bg-amber align-middle"
-            aria-hidden
-          />
-        )}
-      </div>
+          })}
+          {caret >= text.length && status !== 'finished' && (
+            <span
+              data-caret="true"
+              className="caret-blink inline-block h-[1.05em] w-[2px] translate-y-[0.2em] rounded-full bg-amber align-middle"
+              aria-hidden
+            />
+          )}
+        </div>
         <textarea
           ref={inputRef}
           lang={imeLang}
