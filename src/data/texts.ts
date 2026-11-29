@@ -1,3 +1,10 @@
+import {
+  assertBothHands,
+  usesBothHands,
+  usesLower,
+  usesUpper,
+} from '../lib/learnHands'
+
 /** Common-word drills (useful for speed, not a real-world benchmark). */
 export const COMMON_WORDS = [
   'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'I',
@@ -32,54 +39,93 @@ export const REAL_WORDS = [
   'honest', 'honestly', 'realistic', 'benchmark', 'metric',
 ]
 
+/**
+ * Learn lessons never train one hand alone.
+ * Left-only / right-only / pure home-row pools let a student cheat with one hand
+ * on the wrong side. Every word here crosses left + right; upper/lower mix the rows.
+ */
+const BOTH_UPPER = assertBothHands(
+  [
+    'they', 'your', 'power', 'quote', 'sight', 'light', 'other', 'their', 'right', 'story',
+    'type', 'upper', 'speak', 'quiet', 'wrote', 'people', 'theory', 'height', 'weight', 'thought',
+    'through', 'require', 'pretty', 'worry', 'youth', 'world', 'policy', 'report', 'query', 'poem',
+    'tower', 'write', 'proud', 'quite', 'solid', 'tire', 'true', 'pair', 'trip', 'white',
+    'while', 'where', 'those', 'these', 'three', 'eight', 'forty', 'fruit', 'group', 'guide',
+  ].filter((w) => usesBothHands(w) && usesUpper(w)),
+  'both-up',
+)
+
+const BOTH_LOWER = assertBothHands(
+  [
+    'back', 'calm', 'name', 'zone', 'exam', 'bank', 'hand', 'many', 'next', 'black',
+    'move', 'dance', 'camel', 'snack', 'blend', 'magic', 'value', 'bench', 'number', 'column',
+    'bronze', 'vacuum', 'example', 'combine', 'symbol', 'noble', 'amber', 'cabin', 'volume',
+    'expand', 'mix', 'index', 'complex', 'bounce', 'balance', 'manual', 'mental', 'candle',
+    'bundle', 'myself', 'matrix', 'vitamin', 'zinc', 'banjo', 'jamb', 'navel', 'novel',
+  ].filter((w) => usesBothHands(w) && usesLower(w)),
+  'both-down',
+)
+
+const BOTH_MIX = assertBothHands(
+  [
+    'example', 'complex', 'brown', 'quick', 'jumps', 'strong', 'bright', 'practice', 'keyboard',
+    'maximum', 'necessary', 'conscience', 'phenomenon', 'vocabulary', 'strength', 'problem',
+    'network', 'symbol', 'expand', 'mixture', 'bounce', 'bronze', 'vacuum', 'project',
+    'journey', 'explore', 'combine', 'product', 'volume', 'next', 'zone', 'quiz', 'proxy',
+    'worry', 'youth', 'thought', 'through', 'weight', 'height', 'wrote', 'power',
+  ].filter((w) => usesBothHands(w) && usesUpper(w) && usesLower(w)),
+  'both-mix',
+)
+
+const BOTH_CAPS = assertBothHands(
+  [
+    'Both', 'Hands', 'Upper', 'Lower', 'Quick', 'Brown', 'People', 'Story', 'Light',
+    'Power', 'Quote', 'Value', 'Number', 'Magic', 'Example', 'Practice', 'Necessary', 'Thought',
+    'Strength', 'Keyboard', 'Forward', 'Quiet', 'Youth', 'Zone', 'Theory', 'Report', 'Policy',
+    'World', 'Write', 'Proud', 'Solid', 'White', 'Three', 'Group', 'Guide', 'Expand',
+  ].filter((w) => usesBothHands(w)),
+  'capitals',
+)
+
+const BOTH_PUNCT = assertBothHands(
+  [
+    'yes,', 'ready?', 'light.', 'power,', 'next!', 'both:', 'type;', 'hands,', 'upper.', 'lower?',
+    'value!', 'magic,', 'story.', 'quiet?', 'youth.', 'number,', 'world!', 'sight;', 'quick,',
+    'brown.', 'zone?', 'write!', 'people;', 'thought,', 'through.', 'example?', 'strength!',
+  ].filter((w) => usesBothHands(w)),
+  'punctuation',
+)
+
 export const LEARN_LESSONS = [
   {
     id: 'both-up',
-    title: 'Both hands · up',
-    tip: 'Home row plus the row above, and every word uses both hands. You cannot park one hand on the wrong side.',
-    words: [
-      'they', 'your', 'power', 'quote', 'sight', 'light', 'other', 'their', 'right', 'story',
-      'type', 'upper', 'speak', 'quiet', 'wrote', 'people', 'theory', 'height', 'weight', 'thought',
-      'through', 'require', 'pretty', 'worry', 'youth', 'world',
-    ],
+    title: 'Both · upper',
+    tip: 'Home row plus keys above it — and every word needs left and right. No left-hand-only or right-hand-only pool, so one hand cannot cover the drill.',
+    words: BOTH_UPPER,
   },
   {
     id: 'both-down',
-    title: 'Both hands · down',
-    tip: 'Home row plus the row below, shared across both hands. A left-only or right-only reach is not this drill.',
-    words: [
-      'back', 'calm', 'name', 'zone', 'exam', 'bank', 'hand', 'many', 'next', 'black',
-      'move', 'dance', 'camel', 'snack', 'blend', 'magic', 'value', 'bench', 'number', 'column',
-      'bronze', 'vacuum', 'example',
-    ],
+    title: 'Both · lower',
+    tip: 'Home row plus keys below it, shared across both hands. Reaches down while left and right stay busy together.',
+    words: BOTH_LOWER,
   },
   {
     id: 'both-mix',
-    title: 'Both hands · mix',
-    tip: 'Upper and lower reaches in the same word, both hands working. This is the shape of real exam text.',
-    words: [
-      'example', 'complex', 'brown', 'quick', 'jumps', 'strong', 'bright', 'practice', 'keyboard',
-      'maximum', 'necessary', 'conscience', 'phenomenon', 'vocabulary', 'strength',
-    ],
+    title: 'Both · up+down',
+    tip: 'Upper and lower reaches in the same word, both hands working. This is the shape of real exam text — not one-sided drills.',
+    words: BOTH_MIX,
   },
   {
     id: 'capitals',
     title: 'Capitals',
     tip: 'Opposite hand holds Shift. Every word still crosses the middle so both hands stay in the drill.',
-    words: [
-      'Both', 'Hands', 'Upper', 'Lower', 'Quick', 'Brown', 'Adjust', 'People', 'Story', 'Light',
-      'Power', 'Quote', 'Value', 'Number', 'Magic', 'Example', 'Practice', 'Necessary', 'Thought',
-      'Strength', 'Keyboard', 'Forward', 'Quiet', 'Youth', 'Zone',
-    ],
+    words: BOTH_CAPS,
   },
   {
     id: 'punctuation',
     title: 'Punctuation',
-    tip: 'Commas, stops, and question marks stay in the rhythm. Both hands still share each word.',
-    words: [
-      'yes,', 'ready?', 'light.', 'power,', 'next!', 'both:', 'type;', 'hands,', 'upper.', 'lower?',
-      'value!', 'magic,', 'story.', 'quiet?', 'youth.', 'number,', 'world!', 'sight;',
-    ],
+    tip: 'Commas, stops, and question marks stay in the rhythm. Both hands still share each word — never a single-hand lesson.',
+    words: BOTH_PUNCT,
   },
 ]
 

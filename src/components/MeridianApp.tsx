@@ -427,9 +427,10 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
 
           {view === 'learn' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} Words use both hands, so one hand
-              cannot cover the drill. Finish a set and it refills. Stop for {test.idleLimitSec}s
-              and the run closes with WPM locked at the last keystroke.
+              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} There is no left-hand-only or
+              right-hand-only lesson — those let students cheat with one hand. Upper / lower /
+              mix keep both hands moving. Finish a set and it refills. Idle {test.idleLimitSec}s
+              locks WPM.
             </p>
           )}
 
