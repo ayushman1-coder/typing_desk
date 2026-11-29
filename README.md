@@ -6,9 +6,10 @@ Open the site and type immediately — no login. Progress is stored in this brow
 
 - **Practice** — Real English or common words; optional punctuation
 - **Learn** — Both-hand drills that keep rolling until you stop
-- **Exam** (`/exam`) — Timed bilingual passages (English / Hindi / Mixed), 1–10 min timer, dense book-like scrollable paragraphs, exam scoring
+- **Exam** (`/exam`) — Timed bilingual passages (English / Hindi / Mixed), typed minutes, dense book-like scrollable paragraphs, exam scoring
+- **Guide** (`/guide`) — Personal coaching from this device’s mistakes and weak keys
 - **Analysis** — Keyboard heatmap and per-key detail (`/analysis`)
-- **Finger map** — Color-coded finger assignments on every typing section (light & dark)
+- **Finger map** — Compact color legend per finger on every typing section (light & dark)
 - **Results** — Net WPM, accuracy, coaching tip, vs your best/avg, discard run
 - **Local progress** — History, export/import JSON (no cloud account)
 

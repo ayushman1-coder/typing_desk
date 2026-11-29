@@ -6,6 +6,7 @@ import { type ExamLang } from '../data/exams'
 import { LEARN_LESSONS, type TextMode } from '../data/texts'
 import { AnalysisPanel } from './AnalysisPanel'
 import { FingerMap } from './FingerMap'
+import { GuidePanel } from './GuidePanel'
 import { HistoryPanel } from './HistoryPanel'
 import { Results } from './Results'
 import { TypingArea } from './TypingArea'
@@ -18,17 +19,19 @@ import {
 } from '../lib/storage'
 import type { TestResult } from '../lib/stats'
 
-type View = 'practice' | 'learn' | 'exam' | 'analysis'
+type View = 'practice' | 'learn' | 'exam' | 'analysis' | 'guide'
 
 const VIEW_PATH: Record<View, string> = {
   practice: '/',
   learn: '/learn',
   exam: '/exam',
   analysis: '/analysis',
+  guide: '/guide',
 }
 
 function viewFromPath(pathname: string | null): View {
   if (pathname === '/analysis') return 'analysis'
+  if (pathname === '/guide') return 'guide'
   if (pathname === '/learn') return 'learn'
   if (pathname === '/exam') return 'exam'
   return 'practice'
@@ -360,6 +363,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
                 ['practice', 'Practice'],
                 ['learn', 'Learn'],
                 ['exam', 'Exam'],
+                ['guide', 'Guide'],
                 ['analysis', 'Analysis'],
               ] as const
             ).map(([id, label]) => (
@@ -392,6 +396,14 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
         <AnalysisPanel
           sessionKeyStats={test.sessionKeyStats}
           liveHistory={displayHistory}
+        />
+      ) : view === 'guide' ? (
+        <GuidePanel
+          sessionKeyStats={test.sessionKeyStats}
+          liveHistory={displayHistory}
+          onOpenLesson={(id) => {
+            setLessonId(id)
+          }}
         />
       ) : (
         <>
