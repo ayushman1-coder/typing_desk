@@ -3,52 +3,67 @@
 import {
   baseKey,
   FINGER_KEYBOARD,
+  FINGER_LEGEND_ORDER,
   FINGERS,
   fingerFor,
   fingerKeyLabel,
 } from '../lib/fingers'
+import { INSCRIPT_BY_KEY, isDevanagari, physicalKeyForChar } from '../lib/inscript'
+
+export type KeyboardLayout = 'english' | 'hindi'
 
 type Props = {
   targetKey: string | null
   pressedKey: string | null
+  /** English QWERTY labels, or Hindi InScript labels on the same physical keys. */
+  layout?: KeyboardLayout
+}
+
+function resolvePhysical(char: string | null): string | null {
+  if (char == null) return null
+  if (char === '\n') return null
+  const fromInscript = physicalKeyForChar(char)
+  if (fromInscript) return fromInscript
+  return baseKey(char)
 }
 
 /**
- * Finger color legend + live keyboard.
- * Each key is tinted by its finger; the next key and the key you press light up.
+ * Finger-colored live keyboard (English diagram colors).
+ * Hindi/Mixed exam uses the InScript glyph overlay on the same keys.
  */
-export function FingerMap({ targetKey, pressedKey }: Props) {
-  const targetFinger = targetKey ? fingerFor(targetKey) : null
-  const pressedFinger = pressedKey ? fingerFor(pressedKey) : null
-  const targetBase = targetKey ? baseKey(targetKey) : null
-  const pressedBase = pressedKey ? baseKey(pressedKey) : null
-  const symbol = targetKey != null && targetKey !== '\n' && !targetFinger
+export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) {
+  const hindi = layout === 'hindi'
+  const targetBase = resolvePhysical(targetKey)
+  const pressedBase = resolvePhysical(pressedKey)
+  const targetFinger = targetBase ? fingerFor(targetBase) : null
+  const pressedFinger = pressedBase ? fingerFor(pressedBase) : null
+  const symbol =
+    targetKey != null &&
+    targetKey !== '\n' &&
+    !targetFinger &&
+    !(hindi && isDevanagari(targetKey) && physicalKeyForChar(targetKey))
 
   const spoken = symbol
     ? `Next character ${targetKey} is a symbol. Type it exactly.`
     : targetFinger
-      ? `Next ${fingerKeyLabel(targetBase || '')} with ${targetFinger.name}${
+      ? `Next ${
+          hindi && targetBase && INSCRIPT_BY_KEY[targetBase]
+            ? INSCRIPT_BY_KEY[targetBase].primary
+            : fingerKeyLabel(targetBase || '')
+        } with ${targetFinger.name}${
           pressedBase ? `. Pressed ${fingerKeyLabel(pressedBase)}` : ''
         }.`
       : pressedBase
         ? `Pressed ${fingerKeyLabel(pressedBase)}.`
-        : 'Finger keyboard ready.'
-
-  const order = [
-    'left-side',
-    'left-middle',
-    'left-index',
-    'thumb',
-    'right-index',
-    'right-inner',
-    'right-side',
-  ] as const
+        : hindi
+          ? 'Hindi InScript keyboard ready.'
+          : 'English finger keyboard ready.'
 
   return (
     <div className="mt-4 w-full min-w-0">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs font-medium uppercase tracking-wider text-pending">
-          Finger keyboard
+          {hindi ? 'Hindi InScript keyboard' : 'English finger keyboard'}
         </p>
         <p className="text-xs text-ink-soft" aria-live="polite">
           {spoken}
@@ -56,7 +71,7 @@ export function FingerMap({ targetKey, pressedKey }: Props) {
       </div>
 
       <ul className="mb-3 flex flex-wrap gap-1.5" aria-label="Finger color legend">
-        {order.map((id) => {
+        {FINGER_LEGEND_ORDER.map((id) => {
           const finger = FINGERS.find((f) => f.id === id)!
           const active = targetFinger?.id === finger.id
           const pressed = pressedFinger?.id === finger.id
@@ -85,31 +100,33 @@ export function FingerMap({ targetKey, pressedKey }: Props) {
       </ul>
 
       <div
-        className="w-full min-w-0 max-w-full overflow-x-auto"
+        className="w-full min-w-0 max-w-full overflow-x-auto pb-1"
         role="img"
         aria-label={spoken}
       >
-        <div className="mx-auto flex w-full max-w-[40rem] flex-col items-center gap-1">
+        <div className="mx-auto flex w-full max-w-[44rem] flex-col items-center gap-1">
           {FINGER_KEYBOARD.map((row, ri) => (
             <div
               key={ri}
               className="flex w-full justify-center gap-0.5 sm:gap-1"
               style={{
-                paddingLeft: ri === 1 ? '1.5%' : ri === 2 ? '3%' : ri === 3 ? '6%' : 0,
+                paddingLeft: ri === 1 ? '2%' : ri === 2 ? '5%' : ri === 3 ? '8%' : 0,
               }}
             >
               {row.map((key) => {
                 const info = fingerFor(key)
                 const isTarget = targetBase === key
                 const isPressed = pressedBase === key
+                const inscript = INSCRIPT_BY_KEY[key]
                 return (
                   <div
                     key={`${ri}-${key}`}
                     className={[
-                      'flex h-7 min-w-0 flex-1 items-center justify-center rounded-md border font-mono text-[9px] font-semibold uppercase transition-all duration-75 sm:h-9 sm:text-xs',
+                      'relative flex min-w-0 flex-1 flex-col items-center justify-center rounded-md border transition-all duration-75',
+                      hindi ? 'h-10 sm:h-12' : 'h-7 sm:h-9',
                       key === ' '
-                        ? 'basis-[42%] sm:w-48 sm:flex-none sm:basis-auto'
-                        : 'sm:w-8 sm:flex-none sm:basis-auto',
+                        ? 'basis-[42%] sm:w-52 sm:flex-none sm:basis-auto'
+                        : 'sm:w-9 sm:flex-none sm:basis-auto',
                       isPressed ? 'translate-y-[1px] scale-95 brightness-125' : '',
                       isTarget
                         ? 'ring-2 ring-ink ring-offset-1 ring-offset-[var(--panel)]'
@@ -122,10 +139,26 @@ export function FingerMap({ targetKey, pressedKey }: Props) {
                         : 'color-mix(in srgb, var(--ink) 16%, transparent)',
                       color: '#fff',
                       textShadow: '0 1px 1px rgba(0,0,0,0.35)',
-                      opacity: isTarget || isPressed ? 1 : 0.88,
+                      opacity: isTarget || isPressed ? 1 : 0.9,
                     }}
                   >
-                    {fingerKeyLabel(key)}
+                    {hindi && inscript && key !== ' ' ? (
+                      <>
+                        <span className="absolute left-0.5 top-0.5 font-mono text-[8px] uppercase opacity-80 sm:text-[9px]">
+                          {fingerKeyLabel(key)}
+                        </span>
+                        <span className="absolute right-0.5 top-0.5 font-['Noto_Sans_Devanagari',sans-serif] text-[9px] leading-none opacity-90 sm:text-[10px]">
+                          {inscript.shift}
+                        </span>
+                        <span className="mt-1 font-['Noto_Sans_Devanagari',sans-serif] text-[13px] font-semibold leading-none sm:text-[15px]">
+                          {inscript.primary}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="font-mono text-[9px] font-semibold uppercase sm:text-xs">
+                        {fingerKeyLabel(key)}
+                      </span>
+                    )}
                   </div>
                 )
               })}
@@ -141,7 +174,9 @@ export function FingerMap({ targetKey, pressedKey }: Props) {
         </p>
       )}
       <p className="mt-2 text-center text-[11px] text-pending">
-        Key color = finger. Ring = next key. Bright press = what you just hit.
+        {hindi
+          ? 'InScript layout · key color = finger · ring = next · bright = pressed'
+          : 'Key color = finger · ring = next key · bright press = what you just hit'}
       </p>
     </div>
   )

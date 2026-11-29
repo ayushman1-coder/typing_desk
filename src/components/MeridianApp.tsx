@@ -310,7 +310,13 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
             imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
             composingText={test.composingText}
           />
-          <FingerMap targetKey={test.targetKey} pressedKey={test.pressedKey} />
+          <FingerMap
+            targetKey={test.targetKey}
+            pressedKey={test.pressedKey}
+            layout={
+              view === 'exam' && examLang !== 'english' ? 'hindi' : 'english'
+            }
+          />
         </>
       ) : (
         test.result && (
