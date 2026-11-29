@@ -1,3 +1,4 @@
+import { clearKeyStats, loadKeyStats, saveKeyStats, type KeyPerfMap } from './keyStats'
 import type { TestResult } from './stats'
 
 const HISTORY_KEY = 'meridian-history-v1'
@@ -22,6 +23,12 @@ export function saveResult(result: TestResult): TestResult[] {
   return history
 }
 
+export function discardResult(id: string): TestResult[] {
+  const history = loadHistory().filter((h) => h.id !== id)
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history))
+  return history
+}
+
 export function clearHistory(): void {
   localStorage.removeItem(HISTORY_KEY)
 }
@@ -29,6 +36,12 @@ export function clearHistory(): void {
 export function personalBest(history: TestResult[]): number {
   if (history.length === 0) return 0
   return Math.max(...history.map((h) => h.netWpm))
+}
+
+/** Best excluding a specific run (for fair comparison after this run saved). */
+export function personalBestExcluding(history: TestResult[], id: string): number {
+  const rest = history.filter((h) => h.id !== id)
+  return personalBest(rest)
 }
 
 export function averageWpm(history: TestResult[], n = 10): number {
@@ -97,4 +110,36 @@ export function statsByMode(history: TestResult[]): ModeStats[] {
           Math.round((list.reduce((s, h) => s + h.accuracy, 0) / n) * 10) / 10,
       }
     })
+}
+
+export type ProgressExport = {
+  version: 1
+  exportedAt: number
+  history: TestResult[]
+  keyStats: KeyPerfMap
+}
+
+export function exportProgress(): ProgressExport {
+  return {
+    version: 1,
+    exportedAt: Date.now(),
+    history: loadHistory(),
+    keyStats: loadKeyStats(),
+  }
+}
+
+export function importProgress(data: ProgressExport): { ok: true } | { ok: false; error: string } {
+  if (!data || data.version !== 1) return { ok: false, error: 'Unsupported file version' }
+  if (!Array.isArray(data.history)) return { ok: false, error: 'Invalid history' }
+  if (!data.keyStats || typeof data.keyStats !== 'object') {
+    return { ok: false, error: 'Invalid key stats' }
+  }
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(data.history.slice(0, MAX_HISTORY)))
+  saveKeyStats(data.keyStats)
+  return { ok: true }
+}
+
+export function clearAllProgress(): void {
+  clearHistory()
+  clearKeyStats()
 }

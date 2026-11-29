@@ -19,7 +19,7 @@ import {
   type KeyErrorMap,
   type TestResult,
 } from '../lib/stats'
-import { saveResult } from '../lib/storage'
+import { discardResult, loadHistory, personalBest, saveResult } from '../lib/storage'
 
 export type Status = 'idle' | 'running' | 'finished'
 
@@ -28,11 +28,13 @@ export type Config = {
   duration: 30 | 60 | 120
   lessonId: string
   punctuation: boolean
-  /** Measured typing box width — drives how many words fit. */
   boxWidth: number
 }
 
-const IDLE_END_MS = 15_000
+/** Softer idle end — reading ahead is common. */
+const IDLE_END_MS = 45_000
+/** Show countdown once this much idle time has passed. */
+const IDLE_WARN_AFTER_MS = 20_000
 
 function fillFrom(config: Config, random: boolean) {
   const base = {
@@ -84,7 +86,7 @@ export function useTypingTest(config: Config) {
   const lastStrokeAtRef = useRef<number | null>(null)
   const pressClearRef = useRef<number | null>(null)
   const burstCountRef = useRef(0)
-  const finishRef = useRef<() => void>(() => {})
+  const finishRef = useRef<(reason?: TestResult['endedReason']) => void>(() => {})
   const lastWidthRef = useRef(config.boxWidth)
 
   configRef.current = config
@@ -106,6 +108,18 @@ export function useTypingTest(config: Config) {
     setPressedKey(normalizeKey(key))
     if (pressClearRef.current != null) window.clearTimeout(pressClearRef.current)
     pressClearRef.current = window.setTimeout(() => setPressedKey(null), 140)
+  }
+
+  const updateLive = (elapsed: number) => {
+    const raw = calcRawWpm(correctRef.current + incorrectRef.current, elapsed)
+    const net = calcNetWpm(correctRef.current, incorrectRef.current, elapsed)
+    const acc = calcAccuracy(correctRef.current, incorrectRef.current)
+    setLiveRaw(raw)
+    setLiveNet(net)
+    setLiveAcc(acc)
+    setElapsedMs(elapsed)
+    samplesRef.current = [...samplesRef.current, net].slice(-40)
+    setWpmSamples([...samplesRef.current])
   }
 
   const recordKey = (expected: string, ok: boolean, strokeMs: number) => {
@@ -135,7 +149,7 @@ export function useTypingTest(config: Config) {
     saveKeyStats(merged)
   }
 
-  const finish = useCallback(() => {
+  const finish = useCallback((reason: TestResult['endedReason'] = 'manual') => {
     if (statusRef.current === 'finished' || statusRef.current === 'idle') return
     if (correctRef.current + incorrectRef.current === 0) return
 
@@ -150,6 +164,7 @@ export function useTypingTest(config: Config) {
     const accuracy = calcAccuracy(correct, incorrect)
     const weakKeys = topWeakKeys(errorsRef.current)
     const consistency = calcConsistency(samplesRef.current)
+    const priorBest = personalBest(loadHistory())
     const modeLabel =
       configRef.current.textMode === 'learn'
         ? `learn:${configRef.current.lessonId}`
@@ -158,7 +173,7 @@ export function useTypingTest(config: Config) {
           : `${configRef.current.textMode}${configRef.current.punctuation ? '+punct' : ''}`
 
     const next: TestResult = {
-      id: `${ended}`,
+      id: `${ended}-${Math.random().toString(36).slice(2, 8)}`,
       at: ended,
       mode: modeLabel,
       durationSec: Math.round(elapsed / 1000),
@@ -170,7 +185,8 @@ export function useTypingTest(config: Config) {
       totalChars: correct + incorrect,
       consistency,
       weakKeys,
-      tip: coachingTip(netWpm, accuracy, weakKeys),
+      tip: coachingTip(netWpm, accuracy, weakKeys, priorBest),
+      endedReason: reason,
     }
 
     persistSessionStats()
@@ -243,13 +259,18 @@ export function useTypingTest(config: Config) {
     setIdleSecLeft(null)
   }, [])
 
-  // Mode / lesson / punctuation changes fully reset.
+  /** Drop the finished run from history and start fresh. */
+  const discardRun = useCallback(() => {
+    if (result) discardResult(result.id)
+    setResult(null)
+    reset()
+  }, [result, reset])
+
   useEffect(() => {
     reset()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.textMode, config.lessonId, config.punctuation, reset])
 
-  // When the box width becomes known / changes a lot while idle, refill to fit.
   useEffect(() => {
     if (config.boxWidth <= 0) return
     const prev = lastWidthRef.current
@@ -279,24 +300,16 @@ export function useTypingTest(config: Config) {
       if (!started || statusRef.current !== 'running') return
       const now = Date.now()
       const elapsed = now - started
-      setElapsedMs(elapsed)
-      const raw = calcRawWpm(correctRef.current + incorrectRef.current, elapsed)
-      const net = calcNetWpm(correctRef.current, incorrectRef.current, elapsed)
-      const acc = calcAccuracy(correctRef.current, incorrectRef.current)
-      setLiveRaw(raw)
-      setLiveNet(net)
-      setLiveAcc(acc)
-      samplesRef.current = [...samplesRef.current, net].slice(-40)
-      setWpmSamples([...samplesRef.current])
+      updateLive(elapsed)
 
       const last = lastStrokeAtRef.current ?? started
       const idleMs = now - last
       if (idleMs >= IDLE_END_MS) {
         setIdleSecLeft(0)
-        finishRef.current()
+        finishRef.current('idle')
         return
       }
-      if (idleMs >= 5000) {
+      if (idleMs >= IDLE_WARN_AFTER_MS) {
         setIdleSecLeft(Math.ceil((IDLE_END_MS - idleMs) / 1000))
       } else {
         setIdleSecLeft(null)
@@ -365,19 +378,21 @@ export function useTypingTest(config: Config) {
       }
       recordKey(expected, ok, strokeMs)
 
+      const started = startRef.current ?? now
+      updateLive(Math.max(now - started, 1))
+
       const nextCaret = caretRef.current + 1
       caretRef.current = nextCaret
       setCaret(nextCaret)
 
       if (nextCaret >= textRef.current.length) {
-        // Refill the box with a fresh set that fits — keep WPM / accuracy / raw.
         refreshBurst()
         return
       }
 
       syncTarget(textRef.current, nextCaret)
     },
-    [finish, reset],
+    [reset],
   )
 
   useEffect(() => {
@@ -407,7 +422,9 @@ export function useTypingTest(config: Config) {
     targetKey,
     burstCount,
     idleSecLeft,
+    idleLimitSec: IDLE_END_MS / 1000,
     reset,
-    finish,
+    finish: () => finish('manual'),
+    discardRun,
   }
 }

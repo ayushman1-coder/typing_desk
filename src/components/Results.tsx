@@ -1,12 +1,27 @@
+'use client'
+
 import { motion } from 'framer-motion'
 import { formatKeyLabel, type TestResult } from '../lib/stats'
 
 type Props = {
   result: TestResult
+  personalBest?: number
+  averageNet?: number
   onAgain: () => void
+  onDiscard: () => void
 }
 
-export function Results({ result, onAgain }: Props) {
+export function Results({
+  result,
+  personalBest = 0,
+  averageNet = 0,
+  onAgain,
+  onDiscard,
+}: Props) {
+  const vsBest =
+    personalBest > 0 ? result.netWpm - personalBest : null
+  const idleEnded = result.endedReason === 'idle'
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 16 }}
@@ -16,13 +31,14 @@ export function Results({ result, onAgain }: Props) {
     >
       <div className="border-b border-edge bg-ink px-5 py-4 text-mist sm:px-8 dark:bg-panel-muted dark:text-ink">
         <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-teal-bright">
-          Session certificate
+          {idleEnded ? 'Session paused (idle)' : 'Session certificate'}
         </p>
         <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
           {result.netWpm} net WPM
         </h2>
         <p className="mt-1 text-sm text-fog dark:text-pending">
-          Honest score — errors deducted. Raw was {result.rawWpm} WPM.
+          Net = speed from correct keystrokes. Raw was {result.rawWpm} WPM
+          {idleEnded ? ' · ended after idle timeout' : ''}.
         </p>
       </div>
 
@@ -31,6 +47,31 @@ export function Results({ result, onAgain }: Props) {
         <Stat label="Consistency" value={`${result.consistency}%`} />
         <Stat label="Duration" value={`${result.durationSec}s`} />
       </div>
+
+      {(personalBest > 0 || averageNet > 0) && (
+        <div className="grid gap-3 px-5 pb-2 sm:grid-cols-2 sm:px-8">
+          {personalBest > 0 && (
+            <div className="rounded-xl bg-panel-muted px-4 py-3 text-sm">
+              <p className="text-xs uppercase tracking-wider text-pending">Your best (prior)</p>
+              <p className="mt-1 font-display text-xl font-bold text-ink">
+                {personalBest} net
+                {vsBest != null && (
+                  <span className={`ml-2 text-sm font-semibold ${vsBest >= 0 ? 'text-teal' : 'text-coral'}`}>
+                    {vsBest >= 0 ? '+' : ''}
+                    {vsBest}
+                  </span>
+                )}
+              </p>
+            </div>
+          )}
+          {averageNet > 0 && (
+            <div className="rounded-xl bg-panel-muted px-4 py-3 text-sm">
+              <p className="text-xs uppercase tracking-wider text-pending">Your avg (10)</p>
+              <p className="mt-1 font-display text-xl font-bold text-ink">{averageNet} net</p>
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="px-5 pb-6 sm:px-8">
         <p className="text-sm font-medium text-ink-soft">Coaching</p>
@@ -62,6 +103,13 @@ export function Results({ result, onAgain }: Props) {
             className="pulse-cta rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong transition hover:opacity-90"
           >
             Practice again
+          </button>
+          <button
+            type="button"
+            onClick={onDiscard}
+            className="rounded-xl border border-edge px-5 py-2.5 text-sm font-semibold text-ink-soft hover:border-coral hover:text-coral"
+          >
+            Discard this run
           </button>
           <p className="self-center text-xs text-pending">or press Enter / Tab</p>
         </div>

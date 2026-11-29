@@ -19,6 +19,7 @@ export type TestResult = {
   consistency: number
   weakKeys: { key: string; misses: number }[]
   tip: string
+  endedReason?: 'idle' | 'manual' | 'complete'
 }
 
 /** Standard: 1 word = 5 characters including spaces. */
@@ -28,15 +29,19 @@ export function calcRawWpm(charsTyped: number, elapsedMs: number): number {
   return Math.round((charsTyped / 5) / minutes)
 }
 
+/**
+ * Net WPM from correct characters only (real transferable speed).
+ * Accuracy is reported separately — do not subtract full error counts again
+ * (that old formula zeroed net WPM after a few mistakes).
+ */
 export function calcNetWpm(
   correctChars: number,
-  incorrectChars: number,
+  _incorrectChars: number,
   elapsedMs: number,
 ): number {
   if (elapsedMs <= 0) return 0
   const minutes = elapsedMs / 60000
-  const net = (correctChars / 5 - incorrectChars) / minutes
-  return Math.max(0, Math.round(net))
+  return Math.max(0, Math.round(correctChars / 5 / minutes))
 }
 
 export function calcAccuracy(correct: number, incorrect: number): number {
@@ -71,7 +76,17 @@ export function coachingTip(
   netWpm: number,
   accuracy: number,
   weakKeys: { key: string; misses: number }[],
+  personalBest?: number,
 ): string {
+  if (personalBest && personalBest > 0 && netWpm > 0) {
+    const delta = netWpm - personalBest
+    if (delta >= 5) {
+      return `New personal best territory — ${netWpm} net vs your best ${personalBest}. Keep this rhythm.`
+    }
+    if (delta < -15 && accuracy >= 92) {
+      return `You're ${Math.abs(delta)} WPM under your best (${personalBest}). Accuracy is fine — ease into speed.`
+    }
+  }
   if (accuracy < 92) {
     const key = weakKeys[0]?.key
     return key
@@ -87,7 +102,7 @@ export function coachingTip(
   if (netWpm < 70) {
     return 'Good pace. Switch to Real English mode — punctuation is where transferable speed is built.'
   }
-  return 'Strong score. Try Quotes mode for 2 minutes to prove the number under real prose.'
+  return 'Strong score. Try Quotes mode to prove the number under real prose.'
 }
 
 export function formatKeyLabel(key: string): string {
