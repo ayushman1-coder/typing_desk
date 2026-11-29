@@ -500,10 +500,10 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
 
           {view === 'exam' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              Book-style exam passages with capitals, clusters, numbers, and punctuation. Type
-              minutes (1–60) above. The clock counts down from your first key. Idle{' '}
-              {test.idleLimitSec}s pauses typing — press Enter to continue (exam time freezes while
-              paused). Hindi and Mixed use your system Hindi keyboard.
+              Book-style exam passages with capitals, clusters, plain numbers (no maths symbols),
+              and punctuation. Type minutes (1–60) above. The clock counts down from your first
+              key. Idle {test.idleLimitSec}s pauses typing — press Enter to continue (exam time
+              freezes while paused). Hindi and Mixed use your system Hindi keyboard.
             </p>
           )}
 
