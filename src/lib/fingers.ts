@@ -1,13 +1,19 @@
-/** Finger groups for the typing legend. Matches the Exam Practice finger map. */
+/**
+ * Standard touch-typing finger map (reference: proper finger placement).
+ * Colors match the usual diagram: pinky pink, ring orange, middle lime,
+ * index green, thumb sky blue.
+ */
 
 export type FingerId =
   | 'thumb'
-  | 'left-side'
+  | 'left-pinky'
+  | 'left-ring'
   | 'left-middle'
   | 'left-index'
   | 'right-index'
-  | 'right-inner'
-  | 'right-side'
+  | 'right-middle'
+  | 'right-ring'
+  | 'right-pinky'
 
 export type FingerInfo = {
   id: FingerId
@@ -15,68 +21,82 @@ export type FingerInfo = {
   short: string
   hand: 'left' | 'right' | 'thumb'
   keys: string[]
-  /** Solid fill used on keys and hand tips — readable on light and dark. */
   color: string
-  /** Softer surface for cards in light mode */
   soft: string
 }
 
 export const FINGERS: FingerInfo[] = [
   {
-    id: 'left-side',
-    name: 'Left ring (side)',
+    id: 'left-pinky',
+    name: 'Left pinky',
+    short: 'L pinky',
+    hand: 'left',
+    keys: ['`', '1', 'q', 'a', 'z'],
+    color: '#ec4899',
+    soft: 'rgba(236, 72, 153, 0.16)',
+  },
+  {
+    id: 'left-ring',
+    name: 'Left ring',
     short: 'L ring',
     hand: 'left',
-    // User map: A Q Z X C V (+ digits that sit under that reach)
-    keys: ['1', 'q', 'a', 'z', 'x', 'c', 'v'],
-    color: '#7c3aed',
-    soft: 'rgba(124, 58, 237, 0.14)',
+    keys: ['2', 'w', 's', 'x'],
+    color: '#f59e0b',
+    soft: 'rgba(245, 158, 11, 0.16)',
   },
   {
     id: 'left-middle',
     name: 'Left middle',
     short: 'L middle',
     hand: 'left',
-    keys: ['s', 'd', 'f', 'b'],
-    color: '#0284c7',
-    soft: 'rgba(2, 132, 199, 0.14)',
+    keys: ['3', 'e', 'd', 'c'],
+    color: '#a3e635',
+    soft: 'rgba(163, 230, 53, 0.18)',
   },
   {
     id: 'left-index',
     name: 'Left index',
     short: 'L index',
     hand: 'left',
-    keys: ['2', '3', '4', '5', 'w', 'e', 'r', 't', 'g', 'h'],
-    color: '#0f766e',
-    soft: 'rgba(15, 118, 110, 0.14)',
+    keys: ['4', '5', 'r', 't', 'f', 'g', 'v', 'b'],
+    color: '#16a34a',
+    soft: 'rgba(22, 163, 74, 0.16)',
   },
   {
     id: 'right-index',
     name: 'Right index',
     short: 'R index',
     hand: 'right',
-    keys: ['6', '7', '8', 'y', 'u', 'i', 'j', 'k', 'l'],
-    color: '#059669',
-    soft: 'rgba(5, 150, 105, 0.14)',
+    keys: ['6', '7', 'y', 'u', 'h', 'j', 'n', 'm'],
+    color: '#15803d',
+    soft: 'rgba(21, 128, 61, 0.16)',
   },
   {
-    id: 'right-inner',
-    name: 'Right index (inner)',
-    short: 'R inner',
+    id: 'right-middle',
+    name: 'Right middle',
+    short: 'R middle',
     hand: 'right',
-    keys: ['n', 'm', ',', ';', "'"],
-    color: '#e11d48',
-    soft: 'rgba(225, 29, 72, 0.14)',
+    keys: ['8', 'i', 'k', ','],
+    color: '#a3e635',
+    soft: 'rgba(163, 230, 53, 0.18)',
   },
   {
-    id: 'right-side',
-    name: 'Right side',
-    short: 'R side',
+    id: 'right-ring',
+    name: 'Right ring',
+    short: 'R ring',
     hand: 'right',
-    // User map: O P ] ' / . — apostrophe stays on inner; side keeps punctuation cluster
-    keys: ['9', '0', 'o', 'p', '[', ']', '-', '=', '/', '.'],
-    color: '#ea580c',
-    soft: 'rgba(234, 88, 12, 0.14)',
+    keys: ['9', 'o', 'l', '.'],
+    color: '#f59e0b',
+    soft: 'rgba(245, 158, 11, 0.16)',
+  },
+  {
+    id: 'right-pinky',
+    name: 'Right pinky',
+    short: 'R pinky',
+    hand: 'right',
+    keys: ['0', '-', '=', 'p', '[', ']', '\\', ';', "'", '/'],
+    color: '#ec4899',
+    soft: 'rgba(236, 72, 153, 0.16)',
   },
   {
     id: 'thumb',
@@ -84,8 +104,8 @@ export const FINGERS: FingerInfo[] = [
     short: 'Thumb',
     hand: 'thumb',
     keys: [' '],
-    color: '#d97706',
-    soft: 'rgba(217, 119, 6, 0.14)',
+    color: '#38bdf8',
+    soft: 'rgba(56, 189, 248, 0.18)',
   },
 ]
 
@@ -94,8 +114,9 @@ for (const finger of FINGERS) {
   for (const key of finger.keys) KEY_TO_FINGER.set(key, finger)
 }
 
-/** Shifted glyphs → the physical key that types them on a US/UK QWERTY board. */
+/** Shifted glyphs → the physical key that types them on a US QWERTY board. */
 const SHIFT_TO_BASE: Record<string, string> = {
+  '~': '`',
   '!': '1',
   '@': '2',
   '#': '3',
@@ -116,7 +137,6 @@ const SHIFT_TO_BASE: Record<string, string> = {
   '<': ',',
   '>': '.',
   '?': '/',
-  '~': '`',
 }
 
 export function baseKey(char: string): string {
@@ -131,8 +151,8 @@ export function fingerFor(char: string): FingerInfo | null {
 }
 
 export const FINGER_KEYBOARD: string[][] = [
-  ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='],
-  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']'],
+  ['`', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='],
+  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']', '\\'],
   ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', "'"],
   ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/'],
   [' '],
@@ -140,6 +160,21 @@ export const FINGER_KEYBOARD: string[][] = [
 
 export function fingerKeyLabel(key: string): string {
   if (key === ' ') return 'space'
+  if (key === '`') return '`'
   if (key === "'") return "'"
+  if (key === '\\') return '\\'
   return key
 }
+
+/** Finger order for the compact legend (left → right). */
+export const FINGER_LEGEND_ORDER: FingerId[] = [
+  'left-pinky',
+  'left-ring',
+  'left-middle',
+  'left-index',
+  'thumb',
+  'right-index',
+  'right-middle',
+  'right-ring',
+  'right-pinky',
+]

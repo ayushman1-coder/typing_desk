@@ -1,12 +1,12 @@
 /**
- * Learn drills must force both hands. One-sided lessons (home-row / left /
- * right only) let a student cheat with a single hand on the wrong side.
+ * Learn drills must force both hands. One-sided lessons let a student cheat
+ * with a single hand on the wrong side.
  *
- * Hand map matches the FingerMap legend (not classic home-row H-on-right).
+ * Hand map matches the standard finger diagram (H on right, B on left).
  */
 
-const LEFT = new Set('qazxcv sdfb wer tgh'.replace(/\s/g, '').split(''))
-const RIGHT = new Set('yui jkl nm op'.replace(/\s/g, '').split(''))
+const LEFT = new Set('`12345qwertasdfgzxcvb'.split(''))
+const RIGHT = new Set('67890yuiophjklnm-=[];\'\\,./'.split(''))
 const UPPER = new Set('qwertyuiop'.split(''))
 const LOWER = new Set('zxcvbnm'.split(''))
 const HOME = new Set('asdfghjkl'.split(''))
