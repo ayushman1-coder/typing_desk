@@ -6,7 +6,7 @@ type Props = {
   text: string
   caret: number
   typed: string
-  status: 'idle' | 'running' | 'finished'
+  status: 'idle' | 'running' | 'paused' | 'finished'
   onFocusRequest?: () => void
   /** Reports the usable text width so word count can fill the box. */
   onBoxWidth?: (width: number) => void
@@ -125,6 +125,11 @@ export function TypingArea({
       {status === 'idle' && (
         <p className="mb-4 text-center text-sm text-ink-soft/70 rise-in">
           Start typing — no click needed. Tab restarts.
+        </p>
+      )}
+      {status === 'paused' && (
+        <p className="mb-4 text-center text-sm font-medium text-teal rise-in">
+          Press Enter to continue typing.
         </p>
       )}
       {composingText && (
