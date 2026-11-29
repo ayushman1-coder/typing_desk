@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
 import { LEARN_LESSONS, type TextMode } from '../data/texts'
 import { AnalysisPanel } from './AnalysisPanel'
 import { HistoryPanel } from './HistoryPanel'
@@ -9,21 +10,58 @@ import { Results } from './Results'
 import { TypingArea } from './TypingArea'
 import { useTheme } from '../hooks/useTheme'
 import { useTypingTest } from '../hooks/useTypingTest'
-import { loadHistory } from '../lib/storage'
+import {
+  averageWpm,
+  loadHistory,
+  personalBestExcluding,
+} from '../lib/storage'
 import type { TestResult } from '../lib/stats'
 
 type View = 'practice' | 'learn' | 'analysis'
 
-export default function MeridianApp() {
+const VIEW_PATH: Record<View, string> = {
+  practice: '/',
+  learn: '/learn',
+  analysis: '/analysis',
+}
+
+function viewFromPath(pathname: string | null): View {
+  if (pathname === '/analysis') return 'analysis'
+  if (pathname === '/learn') return 'learn'
+  return 'practice'
+}
+
+type Props = {
+  initialView?: View
+}
+
+export default function MeridianApp({ initialView = 'practice' }: Props) {
+  const pathname = usePathname()
+  const router = useRouter()
   const { theme, toggle } = useTheme()
   const [textMode, setTextMode] = useState<TextMode>('real')
   const [lessonId, setLessonId] = useState(LEARN_LESSONS[0].id)
   const [punctuation, setPunctuation] = useState(true)
-  const [history, setHistory] = useState<TestResult[]>(() => loadHistory())
-  const [view, setView] = useState<View>('practice')
+  const [history, setHistory] = useState<TestResult[]>([])
+  const [view, setView] = useState<View>(initialView)
   const [focusMode, setFocusMode] = useState(false)
   const [boxWidth, setBoxWidth] = useState(0)
   const focusRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    setHistory(loadHistory())
+  }, [])
+
+  useEffect(() => {
+    const next = viewFromPath(pathname)
+    setView(next)
+  }, [pathname])
+
+  const goView = (id: View) => {
+    setView(id)
+    const path = VIEW_PATH[id]
+    if (pathname !== path) router.push(path)
+  }
 
   const config = useMemo(
     () => ({
@@ -38,6 +76,18 @@ export default function MeridianApp() {
 
   const test = useTypingTest(config)
   const refreshHistory = () => setHistory(loadHistory())
+
+  const displayHistory =
+    test.result && !history.some((h) => h.id === test.result?.id)
+      ? [test.result, ...history]
+      : history
+
+  const priorBest = test.result
+    ? personalBestExcluding(displayHistory, test.result.id)
+    : 0
+  const avgNet = averageWpm(
+    displayHistory.filter((h) => h.id !== test.result?.id),
+  )
 
   const exitFocus = async () => {
     setFocusMode(false)
@@ -77,6 +127,19 @@ export default function MeridianApp() {
 
   const enterFocus = () => setFocusMode(true)
 
+  const liveStatus =
+    test.status === 'idle'
+      ? 'Ready — start typing'
+      : test.status === 'running'
+        ? `Net ${test.liveNet} WPM, accuracy ${test.liveAcc}%${
+            test.idleSecLeft != null
+              ? `, idle end in ${test.idleSecLeft} seconds`
+              : ''
+          }`
+        : test.result
+          ? `Session ended at ${test.result.netWpm} net WPM`
+          : 'Session ended'
+
   const typingPanel = (
     <div
       ref={focusRef}
@@ -86,6 +149,14 @@ export default function MeridianApp() {
           : ''
       }`}
     >
+      <div
+        className="sr-only"
+        aria-live="polite"
+        aria-atomic="true"
+      >
+        {liveStatus}
+      </div>
+
       <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
         <LiveStat
           label="Net WPM"
@@ -127,8 +198,11 @@ export default function MeridianApp() {
       </div>
 
       {test.idleSecLeft != null && test.status === 'running' && (
-        <p className="mb-4 rounded-xl border border-amber/40 bg-amber/15 px-3 py-2 text-sm text-ink">
-          No typing detected — session ends in {test.idleSecLeft}s.
+        <p
+          role="status"
+          className="mb-4 rounded-xl border border-amber/40 bg-amber/15 px-3 py-2 text-sm text-ink"
+        >
+          No typing detected — session ends in {test.idleSecLeft}s. Type any key to continue.
         </p>
       )}
 
@@ -147,8 +221,15 @@ export default function MeridianApp() {
         test.result && (
           <Results
             result={test.result}
+            personalBest={priorBest}
+            averageNet={avgNet}
             onAgain={() => {
               test.reset()
+              refreshHistory()
+              if (focusMode) void exitFocus()
+            }}
+            onDiscard={() => {
+              test.discardRun()
               refreshHistory()
               if (focusMode) void exitFocus()
             }}
@@ -204,6 +285,7 @@ export default function MeridianApp() {
           </p>
           <p className="mt-2 max-w-md text-base text-ink-soft/90 sm:text-lg">
             Honest typing practice — real prose, net WPM, and coaching for the keys you miss.
+            Progress stays on this device; export anytime.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -218,7 +300,7 @@ export default function MeridianApp() {
               <button
                 key={id}
                 type="button"
-                onClick={() => setView(id)}
+                onClick={() => goView(id)}
                 className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
                   view === id
                     ? 'bg-ink text-mist'
@@ -243,11 +325,7 @@ export default function MeridianApp() {
       {view === 'analysis' ? (
         <AnalysisPanel
           sessionKeyStats={test.sessionKeyStats}
-          liveHistory={
-            test.result && !history.some((h) => h.id === test.result?.id)
-              ? [test.result, ...history]
-              : history
-          }
+          liveHistory={displayHistory}
         />
       ) : (
         <>
@@ -293,16 +371,17 @@ export default function MeridianApp() {
             <p className="mt-3 text-sm text-ink-soft rise-in">
               {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} Words fill the box (not a fixed
               count). When you finish the line set, it refills — WPM, accuracy, and raw keep going.
-              Idle 15s auto-ends the session.
+              Idle {test.idleLimitSec}s ends the session with a recoverable result.
             </p>
           )}
 
           {view === 'practice' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
               {textMode === 'quotes'
-                ? 'One quote at a time — next quote loads when you finish. Stats keep rolling.'
-                : 'Words are shuffled from the pool and sized to fill this box (as many as fit, not a fixed 4). Finish a set and it refills — stats keep rolling.'}{' '}
-              Stop typing for 15s and the session ends automatically.
+                ? 'One quote at a time — next quote loads when you finish. Stats keep rolling until you end or go idle.'
+                : 'Words are shuffled from the pool and sized to fill this box. Finish a set and it refills — stats keep rolling.'}{' '}
+              After 20s of no typing you&apos;ll see a countdown; at {test.idleLimitSec}s the run
+              ends and you can keep or discard it.
             </p>
           )}
 
@@ -316,12 +395,9 @@ export default function MeridianApp() {
             <main className="rise-in-delay-1">{typingPanel}</main>
             <aside className="rise-in-delay-2 space-y-4">
               <HistoryPanel
-                history={
-                  test.result && !history.some((h) => h.id === test.result?.id)
-                    ? [test.result, ...history]
-                    : history
-                }
+                history={displayHistory}
                 onCleared={() => setHistory([])}
+                onImported={() => setHistory(loadHistory())}
               />
             </aside>
           </div>
@@ -329,7 +405,8 @@ export default function MeridianApp() {
       )}
 
       <footer className="mt-auto pt-12 text-center text-xs text-pending">
-        Meridian · idle 15s ends session · Tab to restart · Full screen for focus
+        Meridian · idle {test.idleLimitSec}s ends session · Tab to restart · Full screen for focus ·
+        local progress only
       </footer>
     </div>
   )

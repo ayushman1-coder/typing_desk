@@ -9,6 +9,98 @@ import {
 
 export const dynamic = 'force-dynamic'
 
+const MAX_SESSIONS = 50
+const MAX_KEYS = 80
+const MAX_ID_LEN = 64
+const MAX_MODE_LEN = 64
+const MAX_TIP_LEN = 400
+const MAX_SAMPLES = 80
+
+function sanitizeSession(raw: unknown): SessionInput | null {
+  if (!raw || typeof raw !== 'object') return null
+  const s = raw as Record<string, unknown>
+  const id = typeof s.id === 'string' ? s.id.slice(0, MAX_ID_LEN) : ''
+  if (!id || !/^[\w.-]+$/.test(id)) return null
+
+  const at = Number(s.at)
+  const durationSec = Number(s.durationSec)
+  const rawWpm = Number(s.rawWpm)
+  const netWpm = Number(s.netWpm)
+  const accuracy = Number(s.accuracy)
+  const correctChars = Number(s.correctChars)
+  const incorrectChars = Number(s.incorrectChars)
+  const totalChars = Number(s.totalChars)
+  const consistency = Number(s.consistency)
+  if (
+    ![at, durationSec, rawWpm, netWpm, accuracy, correctChars, incorrectChars, totalChars, consistency].every(
+      (n) => Number.isFinite(n),
+    )
+  ) {
+    return null
+  }
+
+  const mode = typeof s.mode === 'string' ? s.mode.slice(0, MAX_MODE_LEN) : 'unknown'
+  const tip = typeof s.tip === 'string' ? s.tip.slice(0, MAX_TIP_LEN) : ''
+  const weakKeys = Array.isArray(s.weakKeys)
+    ? s.weakKeys
+        .slice(0, 10)
+        .map((w) => {
+          if (!w || typeof w !== 'object') return null
+          const row = w as Record<string, unknown>
+          const key = typeof row.key === 'string' ? row.key.slice(0, 8) : ''
+          const misses = Number(row.misses)
+          if (!key || !Number.isFinite(misses)) return null
+          return { key, misses: Math.max(0, Math.min(10_000, Math.round(misses))) }
+        })
+        .filter((w): w is { key: string; misses: number } => w != null)
+    : []
+
+  return {
+    id,
+    at: Math.max(0, Math.round(at)),
+    mode,
+    durationSec: Math.max(0, Math.min(3600, Math.round(durationSec))),
+    rawWpm: Math.max(0, Math.min(500, Math.round(rawWpm))),
+    netWpm: Math.max(0, Math.min(500, Math.round(netWpm))),
+    accuracy: Math.max(0, Math.min(100, accuracy)),
+    correctChars: Math.max(0, Math.min(100_000, Math.round(correctChars))),
+    incorrectChars: Math.max(0, Math.min(100_000, Math.round(incorrectChars))),
+    totalChars: Math.max(0, Math.min(100_000, Math.round(totalChars))),
+    consistency: Math.max(0, Math.min(100, Math.round(consistency))),
+    tip,
+    weakKeys,
+  }
+}
+
+function sanitizeKeyStat(raw: unknown): KeyStatInput | null {
+  if (!raw || typeof raw !== 'object') return null
+  const k = raw as Record<string, unknown>
+  const key = typeof k.key === 'string' ? k.key.slice(0, 8) : ''
+  if (!key) return null
+  const correct = Number(k.correct)
+  const incorrect = Number(k.incorrect)
+  const correctMs = Number(k.correctMs)
+  if (![correct, incorrect, correctMs].every((n) => Number.isFinite(n))) return null
+  const samples = Array.isArray(k.samples)
+    ? k.samples
+        .filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
+        .slice(-MAX_SAMPLES)
+    : []
+  const outcomes = Array.isArray(k.outcomes)
+    ? k.outcomes
+        .filter((n): n is number => typeof n === 'number' && (n === 0 || n === 1))
+        .slice(-MAX_SAMPLES)
+    : []
+  return {
+    key,
+    correct: Math.max(0, Math.min(1_000_000, Math.round(correct))),
+    incorrect: Math.max(0, Math.min(1_000_000, Math.round(incorrect))),
+    correctMs: Math.max(0, Math.min(1_000_000_000, Math.round(correctMs))),
+    samples,
+    outcomes,
+  }
+}
+
 export async function POST(request: Request) {
   const identity = await requireIdentity(request)
   if (identity instanceof Response) return identity
@@ -23,12 +115,19 @@ export async function POST(request: Request) {
   })
 
   const body = (await request.json().catch(() => ({}))) as {
-    sessions?: SessionInput[]
-    keyStats?: KeyStatInput[]
+    sessions?: unknown[]
+    keyStats?: unknown[]
   }
 
-  const sessions = Array.isArray(body.sessions) ? body.sessions.slice(0, 50) : []
-  const keyStats = Array.isArray(body.keyStats) ? body.keyStats.slice(0, 80) : []
+  const sessions = (Array.isArray(body.sessions) ? body.sessions : [])
+    .slice(0, MAX_SESSIONS)
+    .map(sanitizeSession)
+    .filter((s): s is SessionInput => s != null)
+
+  const keyStats = (Array.isArray(body.keyStats) ? body.keyStats : [])
+    .slice(0, MAX_KEYS)
+    .map(sanitizeKeyStat)
+    .filter((k): k is KeyStatInput => k != null)
 
   if (sessions.length) await saveSessions(identity.sub, sessions)
   if (keyStats.length) await mergeKeyStats(identity.sub, keyStats)

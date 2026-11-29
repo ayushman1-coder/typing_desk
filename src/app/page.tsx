@@ -1,5 +1,5 @@
 import MeridianApp from '../components/MeridianApp'
 
 export default function HomePage() {
-  return <MeridianApp />
+  return <MeridianApp initialView="practice" />
 }

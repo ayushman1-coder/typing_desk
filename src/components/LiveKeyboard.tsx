@@ -8,10 +8,23 @@ type Props = {
 }
 
 export function LiveKeyboard({ targetKey, pressedKey }: Props) {
+  const status =
+    targetKey != null
+      ? `Next key: ${displayKey(targetKey)}${
+          pressedKey != null ? `. Just pressed: ${displayKey(pressedKey)}` : ''
+        }`
+      : 'No target key'
+
   return (
-    <div className="mt-8 w-full min-w-0 overflow-x-auto">
+    <div className="mt-8 w-full min-w-0 overflow-x-auto" role="img" aria-label={status}>
       <p className="mb-3 text-sm font-medium text-ink-soft">Live keyboard</p>
-      <div className="mx-auto flex w-full max-w-full flex-col items-center gap-1 sm:gap-1.5">
+      <div className="sr-only" aria-live="polite">
+        {status}
+      </div>
+      <div
+        className="mx-auto flex w-full max-w-full flex-col items-center gap-1 sm:gap-1.5"
+        aria-hidden="true"
+      >
         {KEYBOARD_ROWS.map((row, ri) => (
           <div
             key={ri}
