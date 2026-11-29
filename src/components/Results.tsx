@@ -46,10 +46,19 @@ export function Results({
         </p>
       </div>
 
-      <div className="grid gap-4 px-5 py-6 sm:grid-cols-3 sm:px-8">
+      <div className="grid gap-4 px-5 py-6 sm:grid-cols-2 lg:grid-cols-3 sm:px-8">
         <Stat label="Accuracy" value={`${result.accuracy}%`} />
+        <Stat label="Correct words" value={String(result.correctWords ?? 0)} />
+        <Stat label="Incorrect words" value={String(result.incorrectWords ?? 0)} />
         <Stat label="Consistency" value={`${result.consistency}%`} />
-        <Stat label="Duration" value={`${result.durationSec}s`} />
+        <Stat
+          label="Duration"
+          value={
+            result.durationSec >= 60
+              ? `${Math.floor(result.durationSec / 60)}m ${result.durationSec % 60}s`
+              : `${result.durationSec}s`
+          }
+        />
       </div>
 
       {(personalBest > 0 || averageNet > 0) && (

@@ -112,7 +112,7 @@ export function buildPersonalGuide(
           id: 'start',
           priority: 'high',
           title: 'Start with a short Practice run',
-          body: 'Type for a minute on Real English. After a few runs, this page ranks your weak keys and picks drills for you.',
+          body: 'Type for a minute in Practice chapters. After a few runs, this page ranks your weak keys and picks drills for you.',
           action: { label: 'Go to Practice', href: '/' },
         },
       ],
@@ -228,7 +228,7 @@ export function buildPersonalGuide(
       id: 'keep-going',
       priority: 'low',
       title: 'Keep building volume',
-      body: 'No sharp weak spot yet. Alternate Practice (Real English) with a short Exam so your guide has more mistake data to work with.',
+      body: 'No sharp weak spot yet. Alternate Practice chapters with a short Exam so your guide has more mistake data to work with.',
       action: { label: 'Open Practice', href: '/' },
     })
   }

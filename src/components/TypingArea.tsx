@@ -14,6 +14,8 @@ type Props = {
   scrollable?: boolean
   /** Book-like dense paragraph (tight leading, little tracking). */
   dense?: boolean
+  /** Practice: larger type, dull past words, colored current, highlight upcoming. */
+  emphasize?: boolean
   inputRef?: RefObject<HTMLTextAreaElement | null>
   imeLang?: string
   composingText?: string
@@ -54,6 +56,17 @@ function hasDevanagari(text: string): boolean {
   return /[\u0900-\u097F]/.test(text)
 }
 
+function wordZone(
+  start: number,
+  length: number,
+  caret: number,
+): 'past' | 'current' | 'upcoming' {
+  const end = start + length
+  if (caret >= end) return 'past'
+  if (caret >= start && caret < end) return 'current'
+  return 'upcoming'
+}
+
 export function TypingArea({
   text,
   caret,
@@ -63,6 +76,7 @@ export function TypingArea({
   onBoxWidth,
   scrollable = false,
   dense = false,
+  emphasize = false,
   inputRef,
   imeLang = 'en',
   composingText = '',
@@ -107,11 +121,15 @@ export function TypingArea({
 
   const typeScale = dense
     ? 'text-[1.05rem] leading-[1.55] tracking-normal sm:text-[1.12rem] sm:leading-[1.58]'
-    : 'text-[1.15rem] leading-[2.05] tracking-wide sm:text-[1.35rem] sm:leading-[2.15] md:text-[1.5rem]'
+    : emphasize
+      ? 'text-[1.35rem] leading-[2.15] tracking-wide sm:text-[1.55rem] sm:leading-[2.25] md:text-[1.75rem]'
+      : 'text-[1.15rem] leading-[2.05] tracking-wide sm:text-[1.35rem] sm:leading-[2.15] md:text-[1.5rem]'
 
   const heightClass = scrollable
     ? 'max-h-[18rem] overflow-y-auto pr-1 sm:max-h-[22rem] md:max-h-[26rem]'
-    : 'min-h-[7.5rem] sm:min-h-[8.5rem] md:min-h-[9.5rem]'
+    : emphasize
+      ? 'min-h-[10rem] sm:min-h-[12rem] md:min-h-[13.5rem]'
+      : 'min-h-[7.5rem] sm:min-h-[8.5rem] md:min-h-[9.5rem]'
 
   return (
     <div
@@ -143,6 +161,10 @@ export function TypingArea({
           className={`w-full max-w-full break-words ${typeScale} ${heightClass} ${
             dense ? 'text-justify hyphens-none' : ''
           } ${
+            emphasize
+              ? 'rounded-2xl border border-edge/80 bg-panel-muted/40 px-4 py-5 sm:px-6 sm:py-6'
+              : ''
+          } ${
             devanagari
               ? "font-['Noto_Sans_Devanagari',var(--font-sans),sans-serif]"
               : dense
@@ -160,11 +182,13 @@ export function TypingArea({
               const i = token.index
               const typedChar = typed[i]
               const isCaret = i === caret && status !== 'finished'
-              let className = 'text-pending'
+              let className = emphasize ? 'text-ink/35' : 'text-pending'
               if (typedChar != null) {
                 className =
                   typedChar === ' ' || typedChar === text[i]
-                    ? 'text-correct'
+                    ? emphasize
+                      ? 'text-correct/45'
+                      : 'text-correct'
                     : 'text-wrong bg-coral/15 rounded-sm'
               }
               return (
@@ -180,21 +204,42 @@ export function TypingArea({
               )
             }
 
-            // Dense book mode: wrap mid-flow like print; practice keeps whole words together.
+            const zone = emphasize
+              ? wordZone(token.start, token.chars.length, caret)
+              : null
+
             const wordClass = dense
               ? 'inline'
-              : 'inline-block whitespace-nowrap'
+              : emphasize
+                ? `inline-block whitespace-nowrap rounded-md px-0.5 transition-colors duration-150 ${
+                    zone === 'current'
+                      ? 'bg-teal/20 ring-1 ring-teal/35'
+                      : zone === 'upcoming'
+                        ? 'bg-ink/[0.04] dark:bg-mist/[0.06]'
+                        : ''
+                  }`
+                : 'inline-block whitespace-nowrap'
 
             return (
               <span key={`w-${token.start}-${ti}`} className={wordClass}>
                 {token.chars.split('').map((char, offset) => {
                   const i = token.start + offset
                   const typedChar = typed[i]
-                  let className = 'text-pending transition-colors duration-75'
+                  let className = emphasize
+                    ? zone === 'upcoming'
+                      ? 'text-ink/80'
+                      : zone === 'current'
+                        ? 'text-teal'
+                        : 'text-pending/50'
+                    : 'text-pending transition-colors duration-75'
                   if (typedChar != null) {
                     className =
                       typedChar === char
-                        ? 'text-correct'
+                        ? emphasize
+                          ? zone === 'past'
+                            ? 'text-correct/40'
+                            : 'text-correct font-semibold'
+                          : 'text-correct'
                         : 'text-wrong bg-coral/15 rounded-sm'
                   }
                   const isCaret = i === caret && status !== 'finished'

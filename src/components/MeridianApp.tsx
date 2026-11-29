@@ -2,8 +2,13 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import {
+  getChapter,
+  PRACTICE_CHAPTERS,
+  suggestedPracticeMinutes,
+} from '../data/chapters'
 import { suggestedExamWords, type ExamLang } from '../data/exams'
-import { LEARN_LESSONS, type TextMode } from '../data/texts'
+import { LEARN_LESSONS } from '../data/texts'
 import { AnalysisPanel } from './AnalysisPanel'
 import { FingerMap } from './FingerMap'
 import { GuidePanel } from './GuidePanel'
@@ -52,21 +57,33 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const { theme, toggle } = useTheme()
-  const [textMode, setTextMode] = useState<TextMode>('real')
+  const [chapterId, setChapterId] = useState(1)
+  const [levelId, setLevelId] = useState(1)
   const [lessonId, setLessonId] = useState(LEARN_LESSONS[0].id)
-  const [punctuation, setPunctuation] = useState(true)
+  const [punctuation] = useState(true)
   const [examLang, setExamLang] = useState<ExamLang>('english')
   const [examMinutes, setExamMinutes] = useState(5)
   const [examMinutesInput, setExamMinutesInput] = useState('5')
   const [examWords, setExamWords] = useState(() => suggestedExamWords(5))
-  const [examWordsInput, setExamWordsInput] = useState(() => String(suggestedExamWords(5)))
+  const [examWordsInput, setExamWordsInput] = useState(() =>
+    String(suggestedExamWords(5)),
+  )
   /** When true, changing minutes also updates the word target. */
   const [wordsFollowMinutes, setWordsFollowMinutes] = useState(true)
+  const [practiceMinutes, setPracticeMinutes] = useState(() =>
+    suggestedPracticeMinutes(1),
+  )
+  const [practiceMinutesInput, setPracticeMinutesInput] = useState(() =>
+    String(suggestedPracticeMinutes(1)),
+  )
   const [history, setHistory] = useState<TestResult[]>([])
   const [view, setView] = useState<View>(initialView)
   const [focusMode, setFocusMode] = useState(false)
   const [boxWidth, setBoxWidth] = useState(0)
   const focusRef = useRef<HTMLDivElement>(null)
+
+  const chapter = getChapter(chapterId)
+  const level = chapter.levels.find((l) => l.id === levelId) ?? chapter.levels[0]
 
   useEffect(() => {
     setHistory(loadHistory())
@@ -86,15 +103,37 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
   const config = useMemo(
     () => ({
       textMode:
-        view === 'learn' ? ('learn' as const) : view === 'exam' ? ('exam' as const) : textMode,
-      duration: view === 'exam' ? examMinutes * 60 : 0,
+        view === 'learn'
+          ? ('learn' as const)
+          : view === 'exam'
+            ? ('exam' as const)
+            : ('practice' as const),
+      duration:
+        view === 'exam'
+          ? examMinutes * 60
+          : view === 'practice'
+            ? practiceMinutes * 60
+            : 0,
       lessonId,
       punctuation,
       boxWidth,
       examLang,
       examWords: view === 'exam' ? examWords : 0,
+      chapterId,
+      levelId,
     }),
-    [view, textMode, lessonId, punctuation, boxWidth, examLang, examMinutes, examWords],
+    [
+      view,
+      lessonId,
+      punctuation,
+      boxWidth,
+      examLang,
+      examMinutes,
+      examWords,
+      practiceMinutes,
+      chapterId,
+      levelId,
+    ],
   )
 
   const test = useTypingTest(config)
@@ -150,10 +189,10 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
 
   const enterFocus = () => setFocusMode(true)
 
-  const clampExamMinutes = (raw: string) => {
+  const clampMinutes = (raw: string, max = 60) => {
     const n = Number.parseInt(raw, 10)
     if (!Number.isFinite(n)) return null
-    return Math.min(60, Math.max(1, n))
+    return Math.min(max, Math.max(1, n))
   }
 
   const clampExamWords = (raw: string) => {
@@ -163,7 +202,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
   }
 
   const commitExamMinutes = (raw: string) => {
-    const n = clampExamMinutes(raw)
+    const n = clampMinutes(raw)
     if (n == null) {
       setExamMinutesInput(String(examMinutes))
       return
@@ -177,6 +216,16 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
     }
   }
 
+  const commitPracticeMinutes = (raw: string) => {
+    const n = clampMinutes(raw, 30)
+    if (n == null) {
+      setPracticeMinutesInput(String(practiceMinutes))
+      return
+    }
+    setPracticeMinutes(n)
+    setPracticeMinutesInput(String(n))
+  }
+
   const commitExamWords = (raw: string) => {
     const n = clampExamWords(raw)
     if (n == null) {
@@ -187,6 +236,17 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
     setExamWordsInput(String(n))
     setWordsFollowMinutes(false)
   }
+
+  const selectChapter = (id: number) => {
+    setChapterId(id)
+    setLevelId(1)
+    const mins = suggestedPracticeMinutes(id)
+    setPracticeMinutes(mins)
+    setPracticeMinutesInput(String(mins))
+  }
+
+  const timedView = view === 'exam' || view === 'practice'
+  const timerMinutes = view === 'exam' ? examMinutes : practiceMinutes
 
   const liveStatus =
     test.status === 'idle'
@@ -212,11 +272,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
           : ''
       }`}
     >
-      <div
-        className="sr-only"
-        aria-live="polite"
-        aria-atomic="true"
-      >
+      <div className="sr-only" aria-live="polite" aria-atomic="true">
         {liveStatus}
       </div>
 
@@ -234,15 +290,27 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
           label="Raw"
           value={test.status === 'idle' ? '—' : String(test.liveRaw)}
         />
-        {test.burstCount > 0 && <LiveStat label="Lines" value={String(test.burstCount)} />}
-        {test.wordCount > 0 && <LiveStat label="Words" value={String(test.wordCount)} />}
-        {view === 'exam' && test.status !== 'finished' && (
+        <LiveStat
+          label="Correct words"
+          value={test.status === 'idle' ? '—' : String(test.correctWords)}
+        />
+        <LiveStat
+          label="Incorrect words"
+          value={test.status === 'idle' ? '—' : String(test.incorrectWords)}
+        />
+        {test.burstCount > 0 && (
+          <LiveStat label="Lines" value={String(test.burstCount)} />
+        )}
+        {test.wordCount > 0 && (
+          <LiveStat label="Words" value={String(test.wordCount)} />
+        )}
+        {timedView && test.status !== 'finished' && (
           <LiveStat
             label="Time"
             value={formatClock(
               test.status === 'running' || test.status === 'paused'
-                ? (test.remainingSec ?? examMinutes * 60)
-                : examMinutes * 60,
+                ? (test.remainingSec ?? timerMinutes * 60)
+                : timerMinutes * 60,
             )}
             emphasize
           />
@@ -250,16 +318,19 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
         {test.idleSecLeft != null && test.status === 'running' && (
           <LiveStat label="Pause in" value={`${test.idleSecLeft}s`} />
         )}
-        {test.source && <span className="ml-auto text-xs text-pending">{test.source}</span>}
-        {!focusMode && (view === 'practice' || view === 'learn' || view === 'exam') && (
-          <button
-            type="button"
-            onClick={() => void enterFocus()}
-            className="ml-auto rounded-lg border border-edge px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-panel-muted"
-          >
-            Full screen
-          </button>
+        {test.source && (
+          <span className="ml-auto text-xs text-pending">{test.source}</span>
         )}
+        {!focusMode &&
+          (view === 'practice' || view === 'learn' || view === 'exam') && (
+            <button
+              type="button"
+              onClick={() => void enterFocus()}
+              className="ml-auto rounded-lg border border-edge px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-panel-muted"
+            >
+              Full screen
+            </button>
+          )}
         {focusMode && (
           <button
             type="button"
@@ -306,17 +377,20 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
             onBoxWidth={setBoxWidth}
             scrollable={view === 'exam'}
             dense={view === 'exam'}
+            emphasize={view === 'practice'}
             inputRef={test.inputRef}
             imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
             composingText={test.composingText}
           />
-          <FingerMap
-            targetKey={test.targetKey}
-            pressedKey={test.pressedKey}
-            layout={
-              view === 'exam' && examLang !== 'english' ? 'hindi' : 'english'
-            }
-          />
+          {view !== 'practice' && (
+            <FingerMap
+              targetKey={test.targetKey}
+              pressedKey={test.pressedKey}
+              layout={
+                view === 'exam' && examLang !== 'english' ? 'hindi' : 'english'
+              }
+            />
+          )}
         </>
       ) : (
         test.result && (
@@ -385,8 +459,8 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
             Meridian
           </p>
           <p className="mt-2 max-w-md text-base text-ink-soft/90 sm:text-lg">
-            Honest typing practice — real prose, net WPM, and coaching for the keys you miss.
-            Progress stays on this device; export anytime.
+            Honest typing practice — real prose, net WPM, and coaching for the keys
+            you miss. Progress stays on this device; export anytime.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -417,7 +491,9 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
           <button
             type="button"
             onClick={toggle}
-            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            aria-label={
+              theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+            }
             className="rounded-xl border border-edge bg-panel px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-panel-muted"
           >
             {theme === 'dark' ? 'Light' : 'Dark'}
@@ -443,21 +519,32 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
           <div className="rise-in-delay-1 mt-8 flex flex-wrap items-center gap-2">
             {view === 'practice' && (
               <>
-                <ModeChip
-                  active={textMode === 'real'}
-                  onClick={() => setTextMode('real')}
-                  label="Real English"
-                />
-                <ModeChip
-                  active={textMode === 'common'}
-                  onClick={() => setTextMode('common')}
-                  label="Common words"
-                />
-                <ModeChip
-                  active={punctuation}
-                  onClick={() => setPunctuation((p) => !p)}
-                  label={punctuation ? 'Punctuation on' : 'Punctuation off'}
-                />
+                <label className="flex items-center gap-2 rounded-full bg-panel px-3 py-1.5 text-sm text-ink-soft ring-1 ring-edge">
+                  <span>Minutes</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={30}
+                    step={1}
+                    value={practiceMinutesInput}
+                    disabled={
+                      test.status === 'running' || test.status === 'paused'
+                    }
+                    aria-label="Practice length in minutes — type a number from 1 to 30"
+                    onChange={(e) => setPracticeMinutesInput(e.target.value)}
+                    onBlur={(e) => commitPracticeMinutes(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        commitPracticeMinutes(practiceMinutesInput)
+                        ;(e.target as HTMLInputElement).blur()
+                      }
+                      e.stopPropagation()
+                    }}
+                    className="w-14 rounded-md border border-edge bg-panel-muted px-2 py-0.5 text-center font-semibold tabular-nums text-ink outline-none focus:border-teal"
+                  />
+                </label>
               </>
             )}
             {view === 'exam' && (
@@ -486,7 +573,9 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
                     max={60}
                     step={1}
                     value={examMinutesInput}
-                    disabled={test.status === 'running' || test.status === 'paused'}
+                    disabled={
+                      test.status === 'running' || test.status === 'paused'
+                    }
                     aria-label="Exam length in minutes — type a number from 1 to 60"
                     onChange={(e) => setExamMinutesInput(e.target.value)}
                     onBlur={(e) => commitExamMinutes(e.target.value)}
@@ -510,7 +599,9 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
                     max={2500}
                     step={10}
                     value={examWordsInput}
-                    disabled={test.status === 'running' || test.status === 'paused'}
+                    disabled={
+                      test.status === 'running' || test.status === 'paused'
+                    }
                     aria-label="How many words in the exam paragraph — 20 to 2500"
                     onChange={(e) => setExamWordsInput(e.target.value)}
                     onBlur={(e) => commitExamWords(e.target.value)}
@@ -528,7 +619,9 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
                 {!wordsFollowMinutes && (
                   <button
                     type="button"
-                    disabled={test.status === 'running' || test.status === 'paused'}
+                    disabled={
+                      test.status === 'running' || test.status === 'paused'
+                    }
                     onClick={() => {
                       const w = suggestedExamWords(examMinutes)
                       setExamWords(w)
@@ -553,54 +646,89 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
               ))}
           </div>
 
-          {view === 'learn' && (
-            <p className="mt-3 text-sm text-ink-soft rise-in">
-              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} There is no left-hand-only or
-              right-hand-only lesson — those let students cheat with one hand. Upper / lower /
-              mix keep both hands moving. Finish a set and it refills. Idle {test.idleLimitSec}s
-              pauses the run — press Enter to continue.
-            </p>
+          {view === 'practice' && (
+            <div className="rise-in mt-4 space-y-3">
+              <div className="flex flex-wrap gap-2">
+                {PRACTICE_CHAPTERS.map((ch) => (
+                  <ModeChip
+                    key={ch.id}
+                    active={chapterId === ch.id}
+                    onClick={() => selectChapter(ch.id)}
+                    label={`Ch ${ch.id}`}
+                  />
+                ))}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {chapter.levels.map((lv) => (
+                  <ModeChip
+                    key={lv.id}
+                    active={levelId === lv.id}
+                    onClick={() => setLevelId(lv.id)}
+                    label={lv.title}
+                  />
+                ))}
+              </div>
+              <p className="text-sm text-ink-soft">
+                <span className="font-semibold text-ink">{chapter.title}</span>
+                {' — '}
+                {chapter.blurb} Level tip: {level.tip} Set minutes for the
+                countdown. Words never repeat across chapters; difficulty rises
+                through L1→L5 and across chapters. Idle {test.idleLimitSec}s pauses
+                — press Enter to continue.
+              </p>
+            </div>
           )}
 
-          {view === 'practice' && (
+          {view === 'learn' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              Words are shuffled from the pool and sized to fill this box. Finish a set and it
-              refills — stats keep rolling. After {test.idleLimitSec}s without typing the run
-              pauses; press Enter to continue. Long gaps are not counted toward WPM.
+              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} There is no
+              left-hand-only or right-hand-only lesson — those let students cheat
+              with one hand. Upper / lower / mix keep both hands moving. Finish a
+              set and it refills. Idle {test.idleLimitSec}s pauses the run —
+              press Enter to continue.
             </p>
           )}
 
           {view === 'exam' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              Set minutes and how many words you want — longer time suggests more words (~40 per
-              minute); you can type any word count. The paragraph grows to match. Plain numbers
-              only (no maths symbols). Idle {test.idleLimitSec}s pauses — press Enter to continue.
-              Hindi and Mixed use your system Hindi keyboard.
+              Set minutes and how many words you want — longer time suggests more
+              words (~40 per minute); you can type any word count. The paragraph
+              grows to match. Plain numbers only (no maths symbols). Idle{' '}
+              {test.idleLimitSec}s pauses — press Enter to continue. Hindi and
+              Mixed use your system Hindi keyboard.
             </p>
           )}
 
-          {view === 'practice' && textMode === 'common' && (
-            <p className="mt-2 text-sm text-amber rise-in">
-              Common-word mode inflates WPM. Prefer Real English for transferable scores.
-            </p>
+          {view === 'practice' ? (
+            <div className="mt-6 space-y-4">
+              <main className="rise-in-delay-1 min-w-0">{typingPanel}</main>
+              <aside className="rise-in-delay-2">
+                <HistoryPanel
+                  layout="horizontal"
+                  history={displayHistory}
+                  onCleared={() => setHistory([])}
+                  onImported={() => setHistory(loadHistory())}
+                />
+              </aside>
+            </div>
+          ) : (
+            <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+              <main className="rise-in-delay-1 min-w-0">{typingPanel}</main>
+              <aside className="rise-in-delay-2 space-y-4">
+                <HistoryPanel
+                  history={displayHistory}
+                  onCleared={() => setHistory([])}
+                  onImported={() => setHistory(loadHistory())}
+                />
+              </aside>
+            </div>
           )}
-
-          <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
-            <main className="rise-in-delay-1 min-w-0">{typingPanel}</main>
-            <aside className="rise-in-delay-2 space-y-4">
-              <HistoryPanel
-                history={displayHistory}
-                onCleared={() => setHistory([])}
-                onImported={() => setHistory(loadHistory())}
-              />
-            </aside>
-          </div>
         </>
       )}
 
       <footer className="mt-auto pt-12 text-center text-xs text-pending">
-        Meridian · {test.idleLimitSec}s idle → Enter to continue · Tab to restart · local progress
-        only
+        Meridian · {test.idleLimitSec}s idle → Enter to continue · Tab to restart
+        · local progress only
       </footer>
     </div>
   )

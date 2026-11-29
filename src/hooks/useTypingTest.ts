@@ -16,6 +16,7 @@ import {
   calcNetWpm,
   calcRawWpm,
   coachingTip,
+  countWordOutcomes,
   topWeakKeys,
   type KeyErrorMap,
   type TestResult,
@@ -26,7 +27,7 @@ export type Status = 'idle' | 'running' | 'paused' | 'finished'
 
 export type Config = {
   textMode: TextMode
-  /** Exam length in seconds. 0 means no countdown (practice and learn). */
+  /** Timed length in seconds. 0 means no countdown (learn). */
   duration: number
   lessonId: string
   punctuation: boolean
@@ -34,6 +35,8 @@ export type Config = {
   examLang: ExamLang
   /** Exam paragraph length in words (scales with time / user choice). */
   examWords: number
+  chapterId: number
+  levelId: number
 }
 
 /** After this idle gap, pause and ask for Enter to continue. */
@@ -54,10 +57,12 @@ function fillFrom(config: Config, random: boolean, passageIndex?: number) {
     lessonId: config.lessonId,
     punctuation: config.punctuation,
     boxWidth: config.boxWidth > 0 ? config.boxWidth : 640,
-    targetLines: 3,
+    targetLines: config.textMode === 'practice' ? 4 : 3,
     examLang: config.examLang,
     passageIndex: index,
     examWords: config.examWords,
+    chapterId: config.chapterId,
+    levelId: config.levelId,
   }
   if (!random && passageIndex == null) return buildStarterFill(shared)
   return buildFillText(shared)
@@ -74,6 +79,8 @@ export function useTypingTest(config: Config) {
   const [elapsedMs, setElapsedMs] = useState(0)
   const [correctChars, setCorrectChars] = useState(0)
   const [incorrectChars, setIncorrectChars] = useState(0)
+  const [correctWords, setCorrectWords] = useState(0)
+  const [incorrectWords, setIncorrectWords] = useState(0)
   const [errors, setErrors] = useState<KeyErrorMap>({})
   const [sessionKeyStats, setSessionKeyStats] = useState<KeyPerfMap>({})
   const [wpmSamples, setWpmSamples] = useState<number[]>([])
@@ -95,6 +102,9 @@ export function useTypingTest(config: Config) {
   const timerRef = useRef<number | null>(null)
   const correctRef = useRef(0)
   const incorrectRef = useRef(0)
+  const typedRef = useRef('')
+  const correctWordsRef = useRef(0)
+  const incorrectWordsRef = useRef(0)
   const errorsRef = useRef<KeyErrorMap>({})
   const sessionStatsRef = useRef<KeyPerfMap>({})
   const samplesRef = useRef<number[]>([])
@@ -231,12 +241,20 @@ export function useTypingTest(config: Config) {
     const consistency = calcConsistency(samplesRef.current)
     const priorBest = personalBest(loadHistory())
     const cfg = configRef.current
+    const liveWords = countWordOutcomes(textRef.current, typedRef.current)
+    const totalCorrectWords = correctWordsRef.current + liveWords.correctWords
+    const totalIncorrectWords = incorrectWordsRef.current + liveWords.incorrectWords
+    setCorrectWords(totalCorrectWords)
+    setIncorrectWords(totalIncorrectWords)
+
     const modeLabel =
       cfg.textMode === 'learn'
         ? `learn:${cfg.lessonId}`
         : cfg.textMode === 'exam'
           ? `exam:${cfg.examLang}:${Math.max(1, Math.round(cfg.duration / 60))}m:${cfg.examWords}w`
-          : `${cfg.textMode}${cfg.punctuation ? '+punct' : ''}`
+          : cfg.textMode === 'practice'
+            ? `practice:ch${cfg.chapterId}:L${cfg.levelId}:${Math.max(1, Math.round(cfg.duration / 60))}m`
+            : `${cfg.textMode}${cfg.punctuation ? '+punct' : ''}`
 
     const next: TestResult = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -249,6 +267,8 @@ export function useTypingTest(config: Config) {
       correctChars: correct,
       incorrectChars: incorrect,
       totalChars: correct + incorrect,
+      correctWords: totalCorrectWords,
+      incorrectWords: totalIncorrectWords,
       consistency,
       weakKeys,
       tip: coachingTip(netWpm, accuracy, weakKeys, priorBest),
@@ -282,10 +302,20 @@ export function useTypingTest(config: Config) {
     setCaret(0)
     caretRef.current = 0
     setTyped('')
+    typedRef.current = ''
     syncTarget(built.text, 0)
   }
 
+  const bankFinishedWords = () => {
+    const words = countWordOutcomes(textRef.current, typedRef.current)
+    correctWordsRef.current += words.correctWords
+    incorrectWordsRef.current += words.incorrectWords
+    setCorrectWords(correctWordsRef.current)
+    setIncorrectWords(incorrectWordsRef.current)
+  }
+
   const refreshBurst = () => {
+    bankFinishedWords()
     const cfg = configRef.current
     if (cfg.textMode === 'exam') {
       passageIndexRef.current += 1
@@ -313,7 +343,9 @@ export function useTypingTest(config: Config) {
     const strokeMs = noteStroke(now)
     showIdle(null)
 
-    setTyped((t) => t + inputChar)
+    const nextTyped = typedRef.current + inputChar
+    typedRef.current = nextTyped
+    setTyped(nextTyped)
     const ok = inputChar === expected
     if (ok) {
       correctRef.current += 1
@@ -328,6 +360,10 @@ export function useTypingTest(config: Config) {
     const nextCaret = caretRef.current + 1
     caretRef.current = nextCaret
     setCaret(nextCaret)
+
+    const liveWords = countWordOutcomes(textRef.current, nextTyped)
+    setCorrectWords(correctWordsRef.current + liveWords.correctWords)
+    setIncorrectWords(incorrectWordsRef.current + liveWords.incorrectWords)
 
     if (nextCaret >= textRef.current.length) {
       refreshBurst()
@@ -359,7 +395,12 @@ export function useTypingTest(config: Config) {
     setElapsedMs(0)
     setCorrectChars(0)
     setIncorrectChars(0)
+    setCorrectWords(0)
+    setIncorrectWords(0)
     setErrors({})
+    typedRef.current = ''
+    correctWordsRef.current = 0
+    incorrectWordsRef.current = 0
     setSessionKeyStats({})
     setWpmSamples([])
     setResult(null)
@@ -404,6 +445,8 @@ export function useTypingTest(config: Config) {
     config.examLang,
     config.examWords,
     config.duration,
+    config.chapterId,
+    config.levelId,
     reset,
   ])
 
@@ -537,7 +580,12 @@ export function useTypingTest(config: Config) {
       const nextCaret = caretRef.current - 1
       caretRef.current = nextCaret
       setCaret(nextCaret)
-      setTyped((t) => t.slice(0, -1))
+      const nextTyped = typedRef.current.slice(0, -1)
+      typedRef.current = nextTyped
+      setTyped(nextTyped)
+      const liveWords = countWordOutcomes(textRef.current, nextTyped)
+      setCorrectWords(correctWordsRef.current + liveWords.correctWords)
+      setIncorrectWords(incorrectWordsRef.current + liveWords.incorrectWords)
       syncTarget(textRef.current, nextCaret)
       return
     }
@@ -620,6 +668,8 @@ export function useTypingTest(config: Config) {
     remainingSec,
     correctChars,
     incorrectChars,
+    correctWords,
+    incorrectWords,
     errors,
     sessionKeyStats,
     wpmSamples,
