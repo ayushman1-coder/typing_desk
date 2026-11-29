@@ -7,7 +7,6 @@ import { LEARN_LESSONS, type TextMode } from '../data/texts'
 import { AnalysisPanel } from './AnalysisPanel'
 import { FingerMap } from './FingerMap'
 import { HistoryPanel } from './HistoryPanel'
-import { LiveKeyboard } from './LiveKeyboard'
 import { Results } from './Results'
 import { TypingArea } from './TypingArea'
 import { useTheme } from '../hooks/useTheme'
@@ -203,7 +202,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
           <LiveStat label="Locks in" value={`${test.idleSecLeft}s`} />
         )}
         {test.source && <span className="ml-auto text-xs text-pending">{test.source}</span>}
-        {!focusMode && (view === 'practice' || view === 'learn') && (
+        {!focusMode && (view === 'practice' || view === 'learn' || view === 'exam') && (
           <button
             type="button"
             onClick={() => void enterFocus()}
@@ -241,15 +240,12 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
             status={test.status}
             onBoxWidth={setBoxWidth}
             scrollable={view === 'exam'}
+            dense={view === 'exam'}
             inputRef={test.inputRef}
             imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
             composingText={test.composingText}
           />
-          {view === 'exam' ? (
-            <FingerMap targetKey={test.targetKey} pressedKey={test.pressedKey} />
-          ) : (
-            <LiveKeyboard targetKey={test.targetKey} pressedKey={test.pressedKey} />
-          )}
+          <FingerMap targetKey={test.targetKey} pressedKey={test.pressedKey} />
         </>
       ) : (
         test.result && (
@@ -448,11 +444,12 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
 
           {view === 'exam' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              Exam passages are long on purpose: capitals, clusters like th and str, numbers,
-              ≥ ÷ x², and punctuation. Set 1–10 minutes. The clock counts down from your first
-              key and stops the run at zero. Hindi and Mixed use your system Hindi keyboard —
-              click the passage if the script does not appear. Stop for {test.idleLimitSec}s and
-              the run closes with WPM locked, so waiting cannot water the score down.
+              Book-style exam passages: dense continuous prose with capitals, clusters (th, str,
+              ght), numbers, and punctuation — little empty space between sentences. Set 1–10
+              minutes; the clock counts down from your first key and stops at zero with net WPM
+              + accuracy. Hindi and Mixed use your system Hindi keyboard. The finger map below
+              is the same in every section and both themes. Idle {test.idleLimitSec}s locks the
+              score.
             </p>
           )}
 
