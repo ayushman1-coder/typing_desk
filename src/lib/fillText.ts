@@ -1,7 +1,7 @@
+import { examCount, examPassage, type ExamLang } from '../data/exams'
 import {
   COMMON_WORDS,
   getLesson,
-  QUOTES,
   REAL_WORDS,
   type TextMode,
 } from '../data/texts'
@@ -14,6 +14,8 @@ export type FillConfig = {
   boxWidth: number
   /** Target visual lines to fill (soft). */
   targetLines?: number
+  examLang?: ExamLang
+  passageIndex?: number
 }
 
 function maybePunctuate(text: string, on: boolean): string {
@@ -83,27 +85,31 @@ function cycleWords(pool: string[], count: number): string[] {
   return words
 }
 
+function examFill(lang: ExamLang, index: number) {
+  const passage = examPassage(lang, index)
+  const wordCount = passage.text.split(/\s+/).filter(Boolean).length
+  return { text: passage.text, source: passage.title, wordCount }
+}
+
 /**
  * Build practice/learn text that fills the typing box.
- * Quotes stay as whole passages (they already span multiple lines).
+ * Exam mode returns a full passage (long enough to scroll).
  */
 export function buildFillText(config: FillConfig): {
   text: string
   source?: string
   wordCount: number
 } {
+  if (config.textMode === 'exam') {
+    const lang = config.examLang ?? 'english'
+    const index =
+      config.passageIndex ?? Math.floor(Math.random() * examCount(lang))
+    return examFill(lang, index)
+  }
+
   const width = config.boxWidth > 0 ? config.boxWidth : 640
   const targetLines = config.targetLines ?? 3.5
   const fontSize = width < 480 ? 18.4 : width < 720 ? 21.6 : 24
-
-  if (config.textMode === 'quotes') {
-    const quote = QUOTES[Math.floor(Math.random() * QUOTES.length)]
-    return {
-      text: quote.text,
-      source: quote.source,
-      wordCount: quote.text.split(/\s+/).filter(Boolean).length,
-    }
-  }
 
   const count = estimateWordCountForBox(width, targetLines, fontSize)
 
@@ -131,17 +137,15 @@ export function buildStarterFill(config: {
   punctuation: boolean
   boxWidth?: number
   targetLines?: number
+  examLang?: ExamLang
+  passageIndex?: number
 }): { text: string; source?: string; wordCount: number } {
+  if (config.textMode === 'exam') {
+    return examFill(config.examLang ?? 'english', config.passageIndex ?? 0)
+  }
+
   const width = config.boxWidth && config.boxWidth > 0 ? config.boxWidth : 640
   const count = estimateWordCountForBox(width, config.targetLines ?? 3.5)
-
-  if (config.textMode === 'quotes') {
-    return {
-      text: QUOTES[0].text,
-      source: QUOTES[0].source,
-      wordCount: QUOTES[0].text.split(/\s+/).filter(Boolean).length,
-    }
-  }
 
   if (config.textMode === 'learn') {
     const lesson = getLesson(config.lessonId)

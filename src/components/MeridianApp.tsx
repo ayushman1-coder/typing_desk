@@ -2,8 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
+import { type ExamLang } from '../data/exams'
 import { LEARN_LESSONS, type TextMode } from '../data/texts'
 import { AnalysisPanel } from './AnalysisPanel'
+import { FingerMap } from './FingerMap'
 import { HistoryPanel } from './HistoryPanel'
 import { LiveKeyboard } from './LiveKeyboard'
 import { Results } from './Results'
@@ -17,18 +19,27 @@ import {
 } from '../lib/storage'
 import type { TestResult } from '../lib/stats'
 
-type View = 'practice' | 'learn' | 'analysis'
+type View = 'practice' | 'learn' | 'exam' | 'analysis'
 
 const VIEW_PATH: Record<View, string> = {
   practice: '/',
   learn: '/learn',
+  exam: '/exam',
   analysis: '/analysis',
 }
 
 function viewFromPath(pathname: string | null): View {
   if (pathname === '/analysis') return 'analysis'
   if (pathname === '/learn') return 'learn'
+  if (pathname === '/exam') return 'exam'
   return 'practice'
+}
+
+function formatClock(total: number) {
+  const s = Math.max(0, Math.floor(total))
+  const m = Math.floor(s / 60)
+  const r = s % 60
+  return `${m}:${r.toString().padStart(2, '0')}`
 }
 
 type Props = {
@@ -42,6 +53,8 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
   const [textMode, setTextMode] = useState<TextMode>('real')
   const [lessonId, setLessonId] = useState(LEARN_LESSONS[0].id)
   const [punctuation, setPunctuation] = useState(true)
+  const [examLang, setExamLang] = useState<ExamLang>('english')
+  const [examMinutes, setExamMinutes] = useState(5)
   const [history, setHistory] = useState<TestResult[]>([])
   const [view, setView] = useState<View>(initialView)
   const [focusMode, setFocusMode] = useState(false)
@@ -65,13 +78,15 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
 
   const config = useMemo(
     () => ({
-      textMode: view === 'learn' ? ('learn' as const) : textMode,
-      duration: 60 as const,
+      textMode:
+        view === 'learn' ? ('learn' as const) : view === 'exam' ? ('exam' as const) : textMode,
+      duration: view === 'exam' ? examMinutes * 60 : 0,
       lessonId,
       punctuation,
       boxWidth,
+      examLang,
     }),
-    [view, textMode, lessonId, punctuation, boxWidth],
+    [view, textMode, lessonId, punctuation, boxWidth, examLang, examMinutes],
   )
 
   const test = useTypingTest(config)
@@ -173,8 +188,19 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
         />
         {test.burstCount > 0 && <LiveStat label="Lines" value={String(test.burstCount)} />}
         {test.wordCount > 0 && <LiveStat label="Words" value={String(test.wordCount)} />}
+        {view === 'exam' && test.status !== 'finished' && (
+          <LiveStat
+            label="Time"
+            value={formatClock(
+              test.status === 'running'
+                ? (test.remainingSec ?? examMinutes * 60)
+                : examMinutes * 60,
+            )}
+            emphasize
+          />
+        )}
         {test.idleSecLeft != null && (
-          <LiveStat label="Idle end" value={`${test.idleSecLeft}s`} />
+          <LiveStat label="Locks in" value={`${test.idleSecLeft}s`} />
         )}
         {test.source && <span className="ml-auto text-xs text-pending">{test.source}</span>}
         {!focusMode && (view === 'practice' || view === 'learn') && (
@@ -202,7 +228,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
           role="status"
           className="mb-4 rounded-xl border border-amber/40 bg-amber/15 px-3 py-2 text-sm text-ink"
         >
-          No typing detected — session ends in {test.idleSecLeft}s. Type any key to continue.
+          Typing stopped — this run closes in {test.idleSecLeft}s and WPM locks. Type to keep going.
         </p>
       )}
 
@@ -214,8 +240,16 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
             typed={test.typed}
             status={test.status}
             onBoxWidth={setBoxWidth}
+            scrollable={view === 'exam'}
+            inputRef={test.inputRef}
+            imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
+            composingText={test.composingText}
           />
-          <LiveKeyboard targetKey={test.targetKey} pressedKey={test.pressedKey} />
+          {view === 'exam' ? (
+            <FingerMap targetKey={test.targetKey} pressedKey={test.pressedKey} />
+          ) : (
+            <LiveKeyboard targetKey={test.targetKey} pressedKey={test.pressedKey} />
+          )}
         </>
       ) : (
         test.result && (
@@ -277,7 +311,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-5xl flex-col px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
+    <div className="mx-auto flex min-h-dvh w-full min-w-0 max-w-5xl flex-col overflow-x-clip px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
       <header className="rise-in flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
@@ -294,6 +328,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
               [
                 ['practice', 'Practice'],
                 ['learn', 'Learn'],
+                ['exam', 'Exam'],
                 ['analysis', 'Analysis'],
               ] as const
             ).map(([id, label]) => (
@@ -343,17 +378,44 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
                   label="Common words"
                 />
                 <ModeChip
-                  active={textMode === 'quotes'}
-                  onClick={() => setTextMode('quotes')}
-                  label="Quotes"
+                  active={punctuation}
+                  onClick={() => setPunctuation((p) => !p)}
+                  label={punctuation ? 'Punctuation on' : 'Punctuation off'}
                 />
-                {textMode !== 'quotes' && (
-                  <ModeChip
-                    active={punctuation}
-                    onClick={() => setPunctuation((p) => !p)}
-                    label={punctuation ? 'Punctuation on' : 'Punctuation off'}
+              </>
+            )}
+            {view === 'exam' && (
+              <>
+                <ModeChip
+                  active={examLang === 'english'}
+                  onClick={() => setExamLang('english')}
+                  label="English"
+                />
+                <ModeChip
+                  active={examLang === 'hindi'}
+                  onClick={() => setExamLang('hindi')}
+                  label="Hindi"
+                />
+                <ModeChip
+                  active={examLang === 'mixed'}
+                  onClick={() => setExamLang('mixed')}
+                  label="Mixed"
+                />
+                <label className="ml-1 flex items-center gap-2 rounded-full bg-panel px-3 py-1.5 text-sm text-ink-soft ring-1 ring-edge">
+                  <span>Minutes</span>
+                  <input
+                    type="range"
+                    min={1}
+                    max={10}
+                    step={1}
+                    value={examMinutes}
+                    disabled={test.status === 'running'}
+                    aria-label="Exam length in minutes"
+                    onChange={(e) => setExamMinutes(Number(e.target.value))}
+                    className="w-24 accent-teal"
                   />
-                )}
+                  <span className="w-6 text-center font-semibold tabular-nums text-ink">{examMinutes}</span>
+                </label>
               </>
             )}
             {view === 'learn' &&
@@ -369,19 +431,28 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
 
           {view === 'learn' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} Words fill the box (not a fixed
-              count). When you finish the line set, it refills — WPM, accuracy, and raw keep going.
-              Idle {test.idleLimitSec}s ends the session with a recoverable result.
+              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} Words use both hands, so one hand
+              cannot cover the drill. Finish a set and it refills. Stop for {test.idleLimitSec}s
+              and the run closes with WPM locked at the last keystroke.
             </p>
           )}
 
           {view === 'practice' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              {textMode === 'quotes'
-                ? 'One quote at a time — next quote loads when you finish. Stats keep rolling until you end or go idle.'
-                : 'Words are shuffled from the pool and sized to fill this box. Finish a set and it refills — stats keep rolling.'}{' '}
-              After 20s of no typing you&apos;ll see a countdown; at {test.idleLimitSec}s the run
-              ends and you can keep or discard it.
+              Words are shuffled from the pool and sized to fill this box. Finish a set and it
+              refills — stats keep rolling. After 2s without a key you&apos;ll see a countdown; at{' '}
+              {test.idleLimitSec}s the run closes and WPM locks. The pause is not subtracted from
+              your speed.
+            </p>
+          )}
+
+          {view === 'exam' && (
+            <p className="mt-3 text-sm text-ink-soft rise-in">
+              Exam passages are long on purpose: capitals, clusters like th and str, numbers,
+              ≥ ÷ x², and punctuation. Set 1–10 minutes. The clock counts down from your first
+              key and stops the run at zero. Hindi and Mixed use your system Hindi keyboard —
+              click the passage if the script does not appear. Stop for {test.idleLimitSec}s and
+              the run closes with WPM locked, so waiting cannot water the score down.
             </p>
           )}
 
@@ -391,8 +462,8 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
             </p>
           )}
 
-          <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_260px]">
-            <main className="rise-in-delay-1">{typingPanel}</main>
+          <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+            <main className="rise-in-delay-1 min-w-0">{typingPanel}</main>
             <aside className="rise-in-delay-2 space-y-4">
               <HistoryPanel
                 history={displayHistory}
@@ -405,7 +476,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
       )}
 
       <footer className="mt-auto pt-12 text-center text-xs text-pending">
-        Meridian · idle {test.idleLimitSec}s ends session · Tab to restart · Full screen for focus ·
+        Meridian · {test.idleLimitSec}s idle locks WPM · Tab to restart · Full screen for focus ·
         local progress only
       </footer>
     </div>

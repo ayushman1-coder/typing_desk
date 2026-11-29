@@ -19,7 +19,7 @@ export type TestResult = {
   consistency: number
   weakKeys: { key: string; misses: number }[]
   tip: string
-  endedReason?: 'idle' | 'manual' | 'complete'
+  endedReason?: 'idle' | 'manual' | 'complete' | 'timer'
 }
 
 /** Standard: 1 word = 5 characters including spaces. */
@@ -102,7 +102,7 @@ export function coachingTip(
   if (netWpm < 70) {
     return 'Good pace. Switch to Real English mode — punctuation is where transferable speed is built.'
   }
-  return 'Strong score. Try Quotes mode to prove the number under real prose.'
+  return 'Strong score. Try Exam Practice to prove it on a timed passage.'
 }
 
 export function formatKeyLabel(key: string): string {

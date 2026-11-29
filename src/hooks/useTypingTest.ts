@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { examCount, type ExamLang } from '../data/exams'
 import { type TextMode } from '../data/texts'
 import { buildFillText, buildStarterFill } from '../lib/fillText'
 import { normalizeKey } from '../lib/keyLayout'
@@ -25,26 +26,37 @@ export type Status = 'idle' | 'running' | 'finished'
 
 export type Config = {
   textMode: TextMode
-  duration: 30 | 60 | 120
+  /** Exam length in seconds. 0 means no countdown (practice and learn). */
+  duration: number
   lessonId: string
   punctuation: boolean
   boxWidth: number
+  examLang: ExamLang
 }
 
-/** Softer idle end — reading ahead is common. */
-const IDLE_END_MS = 45_000
-/** Show countdown once this much idle time has passed. */
-const IDLE_WARN_AFTER_MS = 20_000
+/** Stop the run shortly after typing stops so idle time cannot drag WPM down. */
+const IDLE_END_MS = 6_000
+const IDLE_WARN_AFTER_MS = 2_000
+/** Any gap longer than this is not added to the scoring clock. */
+const GAP_CAP_MS = 1_500
 
-function fillFrom(config: Config, random: boolean) {
-  const base = {
+function fillFrom(config: Config, random: boolean, passageIndex?: number) {
+  const index =
+    config.textMode === 'exam'
+      ? (passageIndex ??
+        (random ? Math.floor(Math.random() * examCount(config.examLang)) : 0))
+      : undefined
+  const shared = {
     textMode: config.textMode,
     lessonId: config.lessonId,
     punctuation: config.punctuation,
     boxWidth: config.boxWidth > 0 ? config.boxWidth : 640,
     targetLines: 3,
+    examLang: config.examLang,
+    passageIndex: index,
   }
-  return random ? buildFillText(base) : buildStarterFill(base)
+  if (!random && passageIndex == null) return buildStarterFill(shared)
+  return buildFillText(shared)
 }
 
 export function useTypingTest(config: Config) {
@@ -71,7 +83,10 @@ export function useTypingTest(config: Config) {
   )
   const [burstCount, setBurstCount] = useState(0)
   const [idleSecLeft, setIdleSecLeft] = useState<number | null>(null)
+  const [remainingSec, setRemainingSec] = useState<number | null>(null)
+  const [composingText, setComposingText] = useState('')
 
+  const inputRef = useRef<HTMLTextAreaElement>(null)
   const startRef = useRef<number | null>(null)
   const timerRef = useRef<number | null>(null)
   const correctRef = useRef(0)
@@ -84,19 +99,43 @@ export function useTypingTest(config: Config) {
   const textRef = useRef(starter.text)
   const configRef = useRef(config)
   const lastStrokeAtRef = useRef<number | null>(null)
+  const lastTickRef = useRef<number | null>(null)
+  const scoredMsRef = useRef(0)
+  const durationMsRef = useRef(0)
+  const passageIndexRef = useRef(0)
   const pressClearRef = useRef<number | null>(null)
   const burstCountRef = useRef(0)
   const finishRef = useRef<(reason?: TestResult['endedReason']) => void>(() => {})
+  const applyCharRef = useRef<(ch: string) => void>(() => {})
   const lastWidthRef = useRef(config.boxWidth)
+  const idleShownRef = useRef<number | null>(null)
+  const remainShownRef = useRef<number | null>(null)
+  const composingRef = useRef(false)
+  const ignoreKeyUntilRef = useRef(0)
+  const imeModeRef = useRef(false)
 
   configRef.current = config
   textRef.current = text
+  imeModeRef.current =
+    config.textMode === 'exam' && config.examLang !== 'english'
 
   const clearTimer = () => {
     if (timerRef.current != null) {
       window.clearInterval(timerRef.current)
       timerRef.current = null
     }
+  }
+
+  const showIdle = (next: number | null) => {
+    if (idleShownRef.current === next) return
+    idleShownRef.current = next
+    setIdleSecLeft(next)
+  }
+
+  const showRemaining = (next: number | null) => {
+    if (remainShownRef.current === next) return
+    remainShownRef.current = next
+    setRemainingSec(next)
   }
 
   const syncTarget = (nextText: string, nextCaret: number) => {
@@ -108,6 +147,20 @@ export function useTypingTest(config: Config) {
     setPressedKey(normalizeKey(key))
     if (pressClearRef.current != null) window.clearTimeout(pressClearRef.current)
     pressClearRef.current = window.setTimeout(() => setPressedKey(null), 140)
+  }
+
+  const noteStroke = (now: number) => {
+    const last = lastTickRef.current
+    lastStrokeAtRef.current = now
+    if (last == null) {
+      lastTickRef.current = now
+      scoredMsRef.current = Math.max(scoredMsRef.current, 400)
+      return 400
+    }
+    const gap = Math.max(1, now - last)
+    scoredMsRef.current += Math.min(gap, GAP_CAP_MS)
+    lastTickRef.current = now
+    return Math.min(2000, Math.max(40, gap))
   }
 
   const updateLive = (elapsed: number) => {
@@ -154,9 +207,8 @@ export function useTypingTest(config: Config) {
     if (correctRef.current + incorrectRef.current === 0) return
 
     clearTimer()
-    const ended = Date.now()
-    const started = startRef.current ?? ended
-    const elapsed = Math.max(ended - started, 1)
+    const started = startRef.current ?? Date.now()
+    const elapsed = Math.max(scoredMsRef.current, Date.now() - started > 0 ? 1 : 1)
     const correct = correctRef.current
     const incorrect = incorrectRef.current
     const rawWpm = calcRawWpm(correct + incorrect, elapsed)
@@ -165,18 +217,19 @@ export function useTypingTest(config: Config) {
     const weakKeys = topWeakKeys(errorsRef.current)
     const consistency = calcConsistency(samplesRef.current)
     const priorBest = personalBest(loadHistory())
+    const cfg = configRef.current
     const modeLabel =
-      configRef.current.textMode === 'learn'
-        ? `learn:${configRef.current.lessonId}`
-        : configRef.current.textMode === 'quotes'
-          ? 'quotes'
-          : `${configRef.current.textMode}${configRef.current.punctuation ? '+punct' : ''}`
+      cfg.textMode === 'learn'
+        ? `learn:${cfg.lessonId}`
+        : cfg.textMode === 'exam'
+          ? `exam:${cfg.examLang}:${Math.max(1, Math.round(cfg.duration / 60))}m`
+          : `${cfg.textMode}${cfg.punctuation ? '+punct' : ''}`
 
     const next: TestResult = {
-      id: `${ended}-${Math.random().toString(36).slice(2, 8)}`,
-      at: ended,
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      at: Date.now(),
       mode: modeLabel,
-      durationSec: Math.round(elapsed / 1000),
+      durationSec: Math.max(1, Math.round(elapsed / 1000)),
       rawWpm,
       netWpm,
       accuracy,
@@ -200,7 +253,9 @@ export function useTypingTest(config: Config) {
     setWpmSamples([...samplesRef.current])
     setErrors({ ...errorsRef.current })
     setTargetKey(null)
-    setIdleSecLeft(null)
+    showIdle(null)
+    if (reason === 'timer') showRemaining(0)
+    setComposingText('')
     saveResult(next)
   }, [])
 
@@ -218,11 +273,57 @@ export function useTypingTest(config: Config) {
   }
 
   const refreshBurst = () => {
-    const built = fillFrom(configRef.current, true)
+    const cfg = configRef.current
+    if (cfg.textMode === 'exam') {
+      passageIndexRef.current += 1
+      const built = fillFrom(cfg, true, passageIndexRef.current)
+      burstCountRef.current += 1
+      setBurstCount(burstCountRef.current)
+      applyBuilt(built)
+      return
+    }
+    const built = fillFrom(cfg, true)
     burstCountRef.current += 1
     setBurstCount(burstCountRef.current)
     applyBuilt(built)
   }
+
+  const applyChar = (inputChar: string) => {
+    if (statusRef.current === 'finished') return
+    if (!inputChar) return
+    const expected = textRef.current[caretRef.current]
+    if (inputChar !== '\n') flashPressed(inputChar)
+    startIfNeeded()
+    if (expected == null) return
+
+    const now = Date.now()
+    const strokeMs = noteStroke(now)
+    showIdle(null)
+
+    setTyped((t) => t + inputChar)
+    const ok = inputChar === expected
+    if (ok) {
+      correctRef.current += 1
+      setCorrectChars(correctRef.current)
+    } else {
+      incorrectRef.current += 1
+      setIncorrectChars(incorrectRef.current)
+    }
+    recordKey(expected, ok, strokeMs)
+    updateLive(Math.max(scoredMsRef.current, 1))
+
+    const nextCaret = caretRef.current + 1
+    caretRef.current = nextCaret
+    setCaret(nextCaret)
+
+    if (nextCaret >= textRef.current.length) {
+      refreshBurst()
+      return
+    }
+    syncTarget(textRef.current, nextCaret)
+  }
+
+  applyCharRef.current = applyChar
 
   const reset = useCallback(() => {
     if (
@@ -232,7 +333,15 @@ export function useTypingTest(config: Config) {
       persistSessionStats()
     }
     clearTimer()
-    const built = fillFrom(configRef.current, true)
+    passageIndexRef.current =
+      configRef.current.textMode === 'exam'
+        ? Math.floor(Math.random() * examCount(configRef.current.examLang))
+        : 0
+    const built = fillFrom(
+      configRef.current,
+      true,
+      configRef.current.textMode === 'exam' ? passageIndexRef.current : undefined,
+    )
     applyBuilt(built)
     setElapsedMs(0)
     setCorrectChars(0)
@@ -253,13 +362,18 @@ export function useTypingTest(config: Config) {
     sessionStatsRef.current = {}
     samplesRef.current = []
     lastStrokeAtRef.current = null
+    lastTickRef.current = null
+    scoredMsRef.current = 0
+    durationMsRef.current = 0
     burstCountRef.current = 0
     setBurstCount(0)
     setPressedKey(null)
-    setIdleSecLeft(null)
+    showIdle(null)
+    showRemaining(null)
+    setComposingText('')
+    if (inputRef.current) inputRef.current.value = ''
   }, [])
 
-  /** Drop the finished run from history and start fresh. */
   const discardRun = useCallback(() => {
     if (result) discardResult(result.id)
     setResult(null)
@@ -269,9 +383,10 @@ export function useTypingTest(config: Config) {
   useEffect(() => {
     reset()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [config.textMode, config.lessonId, config.punctuation, reset])
+  }, [config.textMode, config.lessonId, config.punctuation, config.examLang, reset])
 
   useEffect(() => {
+    if (config.textMode === 'exam') return
     if (config.boxWidth <= 0) return
     const prev = lastWidthRef.current
     lastWidthRef.current = config.boxWidth
@@ -281,124 +396,144 @@ export function useTypingTest(config: Config) {
     applyBuilt(built)
   }, [config.boxWidth, config])
 
+  const startIfNeeded = () => {
+    if (statusRef.current !== 'idle') return
+    statusRef.current = 'running'
+    setStatus('running')
+    const now = Date.now()
+    startRef.current = now
+    lastStrokeAtRef.current = now
+    lastTickRef.current = null
+    scoredMsRef.current = 0
+    durationMsRef.current = Math.max(0, configRef.current.duration) * 1000
+    showIdle(null)
+    if (durationMsRef.current > 0) {
+      showRemaining(Math.ceil(durationMsRef.current / 1000))
+    }
+    timerRef.current = window.setInterval(() => {
+      const started = startRef.current
+      if (!started || statusRef.current !== 'running') return
+      const nowTick = Date.now()
+      const wall = nowTick - started
+      const durationMs = durationMsRef.current
+      if (durationMs > 0) {
+        if (wall >= durationMs) {
+          finishRef.current('timer')
+          return
+        }
+        showRemaining(Math.max(0, Math.ceil((durationMs - wall) / 1000)))
+      }
+      const last = lastStrokeAtRef.current ?? started
+      const idleMs = nowTick - last
+      if (idleMs >= IDLE_END_MS) {
+        showIdle(0)
+        finishRef.current('idle')
+        return
+      }
+      if (idleMs >= IDLE_WARN_AFTER_MS) {
+        showIdle(Math.ceil((IDLE_END_MS - idleMs) / 1000))
+      } else {
+        showIdle(null)
+      }
+    }, 100)
+  }
+
+  const onKeyDown = useCallback((e: KeyboardEvent) => {
+    if (Date.now() < ignoreKeyUntilRef.current) return
+    if (e.isComposing || composingRef.current) return
+
+    if (e.key === 'Tab') {
+      e.preventDefault()
+      reset()
+      return
+    }
+    if (statusRef.current === 'finished') {
+      if (e.key === 'Enter') {
+        e.preventDefault()
+        reset()
+      }
+      return
+    }
+
+    if (e.key === 'Backspace') {
+      e.preventDefault()
+      if (statusRef.current === 'running') noteStroke(Date.now())
+      showIdle(null)
+      if (caretRef.current === 0) return
+      const nextCaret = caretRef.current - 1
+      caretRef.current = nextCaret
+      setCaret(nextCaret)
+      setTyped((t) => t.slice(0, -1))
+      syncTarget(textRef.current, nextCaret)
+      return
+    }
+
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      if (textRef.current[caretRef.current] === '\n') applyCharRef.current('\n')
+      return
+    }
+
+    const fromField = e.target === inputRef.current
+    if (imeModeRef.current && fromField && e.key.length === 1) return
+
+    if (e.key.length !== 1) return
+    e.preventDefault()
+    applyCharRef.current(e.key)
+  }, [reset])
+
+  useEffect(() => {
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onKeyDown])
+
+  useEffect(() => {
+    const el = inputRef.current
+    if (!el) return
+
+    const onStart = () => {
+      composingRef.current = true
+    }
+    const onUpdate = (e: CompositionEvent) => {
+      setComposingText(e.data || '')
+    }
+    const onEnd = (e: CompositionEvent) => {
+      composingRef.current = false
+      ignoreKeyUntilRef.current = Date.now() + 80
+      setComposingText('')
+      el.value = ''
+      const data = e.data || ''
+      for (let i = 0; i < data.length; i++) applyCharRef.current(data[i])
+    }
+    const onInput = () => {
+      if (composingRef.current) return
+      if (!imeModeRef.current || Date.now() < ignoreKeyUntilRef.current) {
+        el.value = ''
+        return
+      }
+      const value = el.value
+      el.value = ''
+      for (let i = 0; i < value.length; i++) applyCharRef.current(value[i])
+    }
+
+    el.addEventListener('compositionstart', onStart)
+    el.addEventListener('compositionupdate', onUpdate)
+    el.addEventListener('compositionend', onEnd)
+    el.addEventListener('input', onInput)
+    return () => {
+      el.removeEventListener('compositionstart', onStart)
+      el.removeEventListener('compositionupdate', onUpdate)
+      el.removeEventListener('compositionend', onEnd)
+      el.removeEventListener('input', onInput)
+    }
+  }, [status])
+
   useEffect(() => {
     return () => {
       clearTimer()
       if (pressClearRef.current != null) window.clearTimeout(pressClearRef.current)
     }
   }, [])
-
-  const startIfNeeded = () => {
-    if (statusRef.current !== 'idle') return
-    statusRef.current = 'running'
-    setStatus('running')
-    startRef.current = Date.now()
-    lastStrokeAtRef.current = Date.now()
-    setIdleSecLeft(null)
-    timerRef.current = window.setInterval(() => {
-      const started = startRef.current
-      if (!started || statusRef.current !== 'running') return
-      const now = Date.now()
-      const elapsed = now - started
-      updateLive(elapsed)
-
-      const last = lastStrokeAtRef.current ?? started
-      const idleMs = now - last
-      if (idleMs >= IDLE_END_MS) {
-        setIdleSecLeft(0)
-        finishRef.current('idle')
-        return
-      }
-      if (idleMs >= IDLE_WARN_AFTER_MS) {
-        setIdleSecLeft(Math.ceil((IDLE_END_MS - idleMs) / 1000))
-      } else {
-        setIdleSecLeft(null)
-      }
-    }, 100)
-  }
-
-  const onKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      if (e.key === 'Tab') {
-        e.preventDefault()
-        reset()
-        return
-      }
-      if (statusRef.current === 'finished') {
-        if (e.key === 'Enter') {
-          e.preventDefault()
-          reset()
-        }
-        return
-      }
-
-      if (e.key === 'Backspace') {
-        e.preventDefault()
-        if (caretRef.current === 0) return
-        lastStrokeAtRef.current = Date.now()
-        setIdleSecLeft(null)
-        const nextCaret = caretRef.current - 1
-        caretRef.current = nextCaret
-        setCaret(nextCaret)
-        setTyped((t) => t.slice(0, -1))
-        syncTarget(textRef.current, nextCaret)
-        return
-      }
-
-      const expected = textRef.current[caretRef.current]
-      const inputChar =
-        e.key === 'Enter' && expected === '\n'
-          ? '\n'
-          : e.key.length === 1
-            ? e.key
-            : null
-      if (inputChar == null) return
-
-      e.preventDefault()
-      if (inputChar !== '\n') flashPressed(inputChar)
-      startIfNeeded()
-      if (expected == null) return
-
-      const now = Date.now()
-      const strokeMs = Math.min(
-        2000,
-        Math.max(40, now - (lastStrokeAtRef.current ?? now)),
-      )
-      lastStrokeAtRef.current = now
-      setIdleSecLeft(null)
-
-      setTyped((t) => t + inputChar)
-      const ok = inputChar === expected
-      if (ok) {
-        correctRef.current += 1
-        setCorrectChars(correctRef.current)
-      } else {
-        incorrectRef.current += 1
-        setIncorrectChars(incorrectRef.current)
-      }
-      recordKey(expected, ok, strokeMs)
-
-      const started = startRef.current ?? now
-      updateLive(Math.max(now - started, 1))
-
-      const nextCaret = caretRef.current + 1
-      caretRef.current = nextCaret
-      setCaret(nextCaret)
-
-      if (nextCaret >= textRef.current.length) {
-        refreshBurst()
-        return
-      }
-
-      syncTarget(textRef.current, nextCaret)
-    },
-    [reset],
-  )
-
-  useEffect(() => {
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onKeyDown])
 
   return {
     status,
@@ -408,7 +543,7 @@ export function useTypingTest(config: Config) {
     caret,
     typed,
     elapsedMs,
-    remainingSec: null as number | null,
+    remainingSec,
     correctChars,
     incorrectChars,
     errors,
@@ -423,6 +558,8 @@ export function useTypingTest(config: Config) {
     burstCount,
     idleSecLeft,
     idleLimitSec: IDLE_END_MS / 1000,
+    composingText,
+    inputRef,
     reset,
     finish: () => finish('manual'),
     discardRun,
