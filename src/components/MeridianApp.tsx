@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import { type ExamLang } from '../data/exams'
+import { suggestedExamWords, type ExamLang } from '../data/exams'
 import { LEARN_LESSONS, type TextMode } from '../data/texts'
 import { AnalysisPanel } from './AnalysisPanel'
 import { FingerMap } from './FingerMap'
@@ -58,6 +58,10 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
   const [examLang, setExamLang] = useState<ExamLang>('english')
   const [examMinutes, setExamMinutes] = useState(5)
   const [examMinutesInput, setExamMinutesInput] = useState('5')
+  const [examWords, setExamWords] = useState(() => suggestedExamWords(5))
+  const [examWordsInput, setExamWordsInput] = useState(() => String(suggestedExamWords(5)))
+  /** When true, changing minutes also updates the word target. */
+  const [wordsFollowMinutes, setWordsFollowMinutes] = useState(true)
   const [history, setHistory] = useState<TestResult[]>([])
   const [view, setView] = useState<View>(initialView)
   const [focusMode, setFocusMode] = useState(false)
@@ -88,8 +92,9 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
       punctuation,
       boxWidth,
       examLang,
+      examWords: view === 'exam' ? examWords : 0,
     }),
-    [view, textMode, lessonId, punctuation, boxWidth, examLang, examMinutes],
+    [view, textMode, lessonId, punctuation, boxWidth, examLang, examMinutes, examWords],
   )
 
   const test = useTypingTest(config)
@@ -151,6 +156,12 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
     return Math.min(60, Math.max(1, n))
   }
 
+  const clampExamWords = (raw: string) => {
+    const n = Number.parseInt(raw, 10)
+    if (!Number.isFinite(n)) return null
+    return Math.min(2500, Math.max(20, n))
+  }
+
   const commitExamMinutes = (raw: string) => {
     const n = clampExamMinutes(raw)
     if (n == null) {
@@ -159,6 +170,22 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
     }
     setExamMinutes(n)
     setExamMinutesInput(String(n))
+    if (wordsFollowMinutes) {
+      const w = suggestedExamWords(n)
+      setExamWords(w)
+      setExamWordsInput(String(w))
+    }
+  }
+
+  const commitExamWords = (raw: string) => {
+    const n = clampExamWords(raw)
+    if (n == null) {
+      setExamWordsInput(String(examWords))
+      return
+    }
+    setExamWords(n)
+    setExamWordsInput(String(n))
+    setWordsFollowMinutes(false)
   }
 
   const liveStatus =
@@ -468,6 +495,45 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
                     className="w-14 rounded-md border border-edge bg-panel-muted px-2 py-0.5 text-center font-semibold tabular-nums text-ink outline-none focus:border-teal"
                   />
                 </label>
+                <label className="flex items-center gap-2 rounded-full bg-panel px-3 py-1.5 text-sm text-ink-soft ring-1 ring-edge">
+                  <span>Words</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={20}
+                    max={2500}
+                    step={10}
+                    value={examWordsInput}
+                    disabled={test.status === 'running' || test.status === 'paused'}
+                    aria-label="How many words in the exam paragraph — 20 to 2500"
+                    onChange={(e) => setExamWordsInput(e.target.value)}
+                    onBlur={(e) => commitExamWords(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        commitExamWords(examWordsInput)
+                        ;(e.target as HTMLInputElement).blur()
+                      }
+                      e.stopPropagation()
+                    }}
+                    className="w-16 rounded-md border border-edge bg-panel-muted px-2 py-0.5 text-center font-semibold tabular-nums text-ink outline-none focus:border-teal"
+                  />
+                </label>
+                {!wordsFollowMinutes && (
+                  <button
+                    type="button"
+                    disabled={test.status === 'running' || test.status === 'paused'}
+                    onClick={() => {
+                      const w = suggestedExamWords(examMinutes)
+                      setExamWords(w)
+                      setExamWordsInput(String(w))
+                      setWordsFollowMinutes(true)
+                    }}
+                    className="rounded-full px-3 py-1.5 text-xs font-semibold text-teal ring-1 ring-edge hover:bg-panel-muted"
+                  >
+                    Match minutes
+                  </button>
+                )}
               </>
             )}
             {view === 'learn' &&
@@ -500,10 +566,10 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
 
           {view === 'exam' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              Book-style exam passages with capitals, clusters, plain numbers (no maths symbols),
-              and punctuation. Type minutes (1–60) above. The clock counts down from your first
-              key. Idle {test.idleLimitSec}s pauses typing — press Enter to continue (exam time
-              freezes while paused). Hindi and Mixed use your system Hindi keyboard.
+              Set minutes and how many words you want — longer time suggests more words (~40 per
+              minute); you can type any word count. The paragraph grows to match. Plain numbers
+              only (no maths symbols). Idle {test.idleLimitSec}s pauses — press Enter to continue.
+              Hindi and Mixed use your system Hindi keyboard.
             </p>
           )}
 

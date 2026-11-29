@@ -79,3 +79,45 @@ export function examPassage(lang: ExamLang, index: number): ExamPassage {
   const i = ((index % bank.length) + bank.length) % bank.length
   return bank[i]
 }
+
+/** Suggested word count from exam minutes (~40 wpm competition pace). */
+export function suggestedExamWords(minutes: number): number {
+  const m = Math.min(60, Math.max(1, Math.round(minutes)))
+  return Math.min(2500, Math.max(40, m * 40))
+}
+
+/**
+ * Build a continuous exam paragraph of about `targetWords` by stitching bank
+ * passages (longer time / more words → longer text).
+ */
+export function buildExamText(
+  lang: ExamLang,
+  startIndex: number,
+  targetWords: number,
+): { text: string; source: string; wordCount: number } {
+  const bank = BANKS[lang]
+  const want = Math.min(2500, Math.max(20, Math.round(targetWords)))
+  const words: string[] = []
+  const titles: string[] = []
+  let i = ((startIndex % bank.length) + bank.length) % bank.length
+  let guard = 0
+
+  while (words.length < want && guard < 80) {
+    const passage = bank[i % bank.length]
+    if (!titles.includes(passage.title)) titles.push(passage.title)
+    const chunk = passage.text.split(/\s+/).filter(Boolean)
+    for (const w of chunk) {
+      words.push(w)
+      if (words.length >= want) break
+    }
+    i += 1
+    guard += 1
+  }
+
+  const text = words.slice(0, want).join(' ')
+  const source =
+    titles.length <= 1
+      ? titles[0] ?? 'Exam'
+      : `${titles[0]} +${titles.length - 1} more`
+  return { text, source, wordCount: words.slice(0, want).length }
+}
