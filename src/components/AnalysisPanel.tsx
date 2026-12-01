@@ -27,13 +27,16 @@ import {
   statsByMode,
 } from '../lib/storage'
 import type { TestResult } from '../lib/stats'
+import { MockAnalysis } from './MockAnalysis'
+import type { UiLang } from '../lib/i18n'
 
 type Props = {
   sessionKeyStats?: KeyPerfMap
   liveHistory?: TestResult[]
+  uiLang?: UiLang
 }
 
-export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
+export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en' }: Props) {
   const [stored, setStored] = useState<KeyPerfMap>(() => loadKeyStats())
   const [history, setHistory] = useState<TestResult[]>(() => liveHistory ?? loadHistory())
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
@@ -142,8 +145,8 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
   return (
     <div className="rise-in mt-6 space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
-        <Metric label="Best net WPM" value={best ? String(best) : '—'} />
-        <Metric label="Avg net (10)" value={avg ? String(avg) : '—'} />
+        <Metric label="Best practice net WPM" value={best ? String(best) : '—'} />
+        <Metric label="Avg practice net (10)" value={avg ? String(avg) : '—'} />
         <Metric label="Best raw WPM" value={bestRaw ? String(bestRaw) : '—'} />
         <Metric label="Avg raw (10)" value={avgRaw ? String(avgRaw) : '—'} />
         <Metric label="Avg accuracy" value={avgAcc ? `${avgAcc}%` : '—'} />
@@ -160,6 +163,13 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
           value={wordTotal ? `${wordAccuracy}%` : '—'}
         />
       </div>
+
+      <p className="text-[11px] text-pending">
+        Practice net WPM = correct characters ÷ 5 ÷ minutes. Exam net WPM uses the SSC-style
+        penalty (full + half/2) and is shown only on real-exam mocks below.
+      </p>
+
+      <MockAnalysis uiLang={uiLang} />
 
       <section className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
         <h2 className="font-display text-xl font-bold text-ink">By practice type</h2>

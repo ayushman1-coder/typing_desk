@@ -7,7 +7,8 @@
     "build": "next build && node scripts/migrate.mjs",
     "start": "next start --port 3847",
     "lint": "eslint",
-    "migrate": "node scripts/migrate.mjs"
+    "migrate": "node scripts/migrate.mjs",
+    "selftest": "npx tsx scripts/selftest.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",

@@ -13,10 +13,20 @@ import { AnalysisPanel } from './AnalysisPanel'
 import { FingerMap } from './FingerMap'
 import { GuidePanel } from './GuidePanel'
 import { HistoryPanel } from './HistoryPanel'
+import { PhoneNotice } from './PhoneNotice'
+import { RealExam } from './RealExam'
 import { Results } from './Results'
 import { TypingArea } from './TypingArea'
 import { useTheme } from '../hooks/useTheme'
 import { useTypingTest } from '../hooks/useTypingTest'
+import {
+  loadHindiLayout,
+  loadUiLang,
+  saveHindiLayout,
+  saveUiLang,
+  type HindiLayout,
+} from '../lib/examStorage'
+import { t, type UiLang } from '../lib/i18n'
 import {
   averageWpm,
   loadHistory,
@@ -69,6 +79,9 @@ export default function MeridianApp({
       : LEARN_LESSONS[0].id,
   )
   const [punctuation] = useState(true)
+  const [uiLang, setUiLang] = useState<UiLang>('en')
+  const [hindiLayout, setHindiLayout] = useState<HindiLayout>('inscript')
+  const [examKind, setExamKind] = useState<'live' | 'real'>('real')
   const [examLang, setExamLang] = useState<ExamLang>('english')
   const [examMinutes, setExamMinutes] = useState(5)
   const [examMinutesInput, setExamMinutesInput] = useState('5')
@@ -95,6 +108,8 @@ export default function MeridianApp({
 
   useEffect(() => {
     setHistory(loadHistory())
+    setUiLang(loadUiLang())
+    setHindiLayout(loadHindiLayout())
   }, [])
 
   const goView = (id: View) => {
@@ -393,7 +408,17 @@ export default function MeridianApp({
             targetKey={test.targetKey}
             pressedKey={test.pressedKey}
             layout={
-              view === 'exam' && examLang !== 'english' ? 'hindi' : 'english'
+              view === 'learn'
+                ? hindiLayout === 'remington'
+                  ? 'remington'
+                  : hindiLayout === 'inscript'
+                    ? 'hindi'
+                    : 'english'
+                : view === 'exam' && examLang !== 'english'
+                  ? hindiLayout === 'remington'
+                    ? 'remington'
+                    : 'hindi'
+                  : 'english'
             }
           />
         </>
@@ -461,11 +486,10 @@ export default function MeridianApp({
       <header className="rise-in flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
-            Meridian
+            {t(uiLang).brand}
           </p>
           <p className="mt-2 max-w-md text-base text-ink-soft/90 sm:text-lg">
-            Honest typing practice — real prose, net WPM, and coaching for the keys
-            you miss. Progress stays on this device; export anytime.
+            {t(uiLang).tagline}
           </p>
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
@@ -475,11 +499,11 @@ export default function MeridianApp({
           >
             {(
               [
-                ['practice', 'Practice'],
-                ['learn', 'Learn'],
-                ['exam', 'Exam'],
-                ['guide', 'Guide'],
-                ['analysis', 'Analysis'],
+                ['practice', t(uiLang).nav.practice],
+                ['learn', t(uiLang).nav.learn],
+                ['exam', t(uiLang).nav.exam],
+                ['guide', t(uiLang).nav.guide],
+                ['analysis', t(uiLang).nav.analysis],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -505,16 +529,29 @@ export default function MeridianApp({
             }
             className="rounded-xl border border-edge bg-panel px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-panel-muted"
           >
-            {theme === 'dark' ? 'Light' : 'Dark'}
+            {theme === 'dark' ? t(uiLang).themeLight : t(uiLang).themeDark}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const next = uiLang === 'en' ? 'hi' : 'en'
+              setUiLang(next)
+              saveUiLang(next)
+            }}
+            className="rounded-xl border border-edge bg-panel px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-panel-muted"
+          >
+            {uiLang === 'en' ? t(uiLang).langHi : t(uiLang).langEn}
           </button>
         </div>
       </header>
+      <PhoneNotice uiLang={uiLang} />
 
       {view === 'analysis' ? (
         <main>
           <AnalysisPanel
             sessionKeyStats={test.sessionKeyStats}
             liveHistory={displayHistory}
+            uiLang={uiLang}
           />
         </main>
       ) : view === 'guide' ? (
@@ -522,6 +559,7 @@ export default function MeridianApp({
           <GuidePanel
             sessionKeyStats={test.sessionKeyStats}
             liveHistory={displayHistory}
+            uiLang={uiLang}
             onOpenLesson={(id) => {
               setLessonId(id)
             }}
@@ -563,22 +601,38 @@ export default function MeridianApp({
             {view === 'exam' && (
               <>
                 <ModeChip
+                  active={examKind === 'real'}
+                  disabled={controlsLocked}
+                  onClick={() => setExamKind('real')}
+                  label={t(uiLang).realExam}
+                />
+                <ModeChip
+                  active={examKind === 'live'}
+                  disabled={controlsLocked}
+                  onClick={() => setExamKind('live')}
+                  label={t(uiLang).livePractice}
+                />
+              </>
+            )}
+            {view === 'exam' && examKind === 'live' && (
+              <>
+                <ModeChip
                   active={examLang === 'english'}
                   disabled={controlsLocked}
                   onClick={() => setExamLang('english')}
-                  label="English"
+                  label={t(uiLang).english}
                 />
                 <ModeChip
                   active={examLang === 'hindi'}
                   disabled={controlsLocked}
                   onClick={() => setExamLang('hindi')}
-                  label="Hindi"
+                  label={t(uiLang).hindi}
                 />
                 <ModeChip
                   active={examLang === 'mixed'}
                   disabled={controlsLocked}
                   onClick={() => setExamLang('mixed')}
-                  label="Mixed"
+                  label={t(uiLang).mixed}
                 />
                 <label className="ml-1 flex items-center gap-2 rounded-full bg-panel px-3 py-1.5 text-sm text-ink-soft ring-1 ring-edge">
                   <span>Minutes</span>
@@ -651,6 +705,28 @@ export default function MeridianApp({
                 )}
               </>
             )}
+            {(view === 'learn' || (view === 'exam' && examKind === 'live')) && (
+              <>
+                <ModeChip
+                  active={hindiLayout === 'inscript'}
+                  disabled={controlsLocked}
+                  onClick={() => {
+                    setHindiLayout('inscript')
+                    saveHindiLayout('inscript')
+                  }}
+                  label={t(uiLang).inscript}
+                />
+                <ModeChip
+                  active={hindiLayout === 'remington'}
+                  disabled={controlsLocked}
+                  onClick={() => {
+                    setHindiLayout('remington')
+                    saveHindiLayout('remington')
+                  }}
+                  label={t(uiLang).remington}
+                />
+              </>
+            )}
             {view === 'learn' &&
               LEARN_LESSONS.map((lesson) => (
                 <ModeChip
@@ -690,10 +766,10 @@ export default function MeridianApp({
               <p className="text-sm text-ink-soft">
                 <span className="font-semibold text-ink">{chapter.title}</span>
                 {' — '}
-                {chapter.blurb} Level tip: {level.tip} Set minutes for the
-                countdown. Words never repeat across chapters; difficulty rises
-                through L1→L5 and across chapters. Idle {test.idleLimitSec}s pauses
-                — press Enter to continue.
+                {chapter.blurb} Level tip: {level.tip} Each chapter has 200–250
+                unique words; L1-L5 stay at this chapter's difficulty and never
+                reuse stems. Difficulty rises across chapters. Idle{' '}
+                {test.idleLimitSec}s pauses — press Enter to continue.
               </p>
             </div>
           )}
@@ -710,15 +786,20 @@ export default function MeridianApp({
 
           {view === 'exam' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              Set minutes and how many words each passage should hold. The clock
-              ends the exam; finishing a passage loads another until time runs
-              out. Longer time suggests more words (~40 per minute). Idle{' '}
-              {test.idleLimitSec}s pauses — press Enter to continue. Hindi and
-              Mixed use your system Hindi keyboard.
+              {examKind === 'real'
+                ? 'Real exam: passage on top, empty box below, word-level scoring after Submit. Backspace follows the preset (on for SSC, off for CPCT).'
+                : `Live practice colours letters as you go. Idle ${test.idleLimitSec}s pauses — press Enter to continue. Hindi uses your system keyboard; pick InScript or Remington Gail for the on-screen map.`}{' '}
+              {t(uiLang).layoutHint}
             </p>
           )}
 
-          {view === 'practice' ? (
+          {view === 'exam' && examKind === 'real' ? (
+            <div className="mt-6">
+              <main className="rise-in-delay-1 min-w-0 rounded-2xl border border-edge bg-panel p-5 shadow-[0_24px_60px_-36px_rgba(0,0,0,0.35)] backdrop-blur-md sm:p-8">
+                <RealExam uiLang={uiLang} />
+              </main>
+            </div>
+          ) : view === 'practice' ? (
             <div className="mt-6 space-y-4">
               <main className="rise-in-delay-1 min-w-0">{typingPanel}</main>
               <aside className="rise-in-delay-2">

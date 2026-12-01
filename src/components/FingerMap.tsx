@@ -16,14 +16,16 @@ import {
   isDevanagari,
   physicalKeyForChar,
 } from '../lib/inscript'
+import { remingtonLabel } from '../lib/remington'
 
-export type KeyboardLayout = 'english' | 'hindi'
+export type KeyboardLayout = 'english' | 'hindi' | 'remington'
 
 type Props = {
   targetKey: string | null
   pressedKey: string | null
-  /** English QWERTY labels, or Hindi InScript labels on the same physical keys. */
+  /** English QWERTY, Hindi InScript, or Remington Gail labels. */
   layout?: KeyboardLayout
+  remingtonHint?: { key: string; shift: boolean }[]
 }
 
 function resolvePhysical(char: string | null): string | null {
@@ -38,9 +40,19 @@ function resolvePhysical(char: string | null): string | null {
  * Finger-colored live keyboard (English diagram colors).
  * Hindi/Mixed exam uses the InScript glyph overlay on the same keys.
  */
-export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) {
-  const hindi = layout === 'hindi'
-  const targetBase = resolvePhysical(targetKey)
+export function FingerMap({
+  targetKey,
+  pressedKey,
+  layout = 'english',
+  remingtonHint = [],
+}: Props) {
+  const hindi = layout === 'hindi' || layout === 'remington'
+  const remington = layout === 'remington'
+  const remTargets = new Set(remingtonHint.map((s) => s.key))
+  const remShift = remingtonHint.some((s) => s.shift)
+  const targetBase = remington
+    ? remingtonHint[0]?.key ?? resolvePhysical(targetKey)
+    : resolvePhysical(targetKey)
   const pressedBase = resolvePhysical(pressedKey)
   const targetFinger = targetBase ? fingerFor(targetBase) : null
   const pressedFinger = pressedBase ? fingerFor(pressedBase) : null
@@ -78,7 +90,11 @@ export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) 
     <div className="mt-4 w-full min-w-0">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs font-medium uppercase tracking-wider text-pending">
-          {hindi ? 'Hindi InScript keyboard' : 'English finger keyboard'}
+          {remington
+            ? 'Hindi Remington Gail keyboard'
+            : hindi
+              ? 'Hindi InScript keyboard'
+              : 'English finger keyboard'}
         </p>
         <p className="text-xs text-ink-soft" aria-live="polite">
           {spoken}
@@ -135,7 +151,9 @@ export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) 
                       (f) => f.id === (key === 'shift-l' ? 'left-pinky' : 'right-pinky'),
                     )
                   : fingerFor(key)
-                const isTarget = targetBase === key || shiftKey === key
+                const isTarget =
+                  (remington && (remTargets.has(key) || (isShift && remShift))) ||
+                  (!remington && (targetBase === key || shiftKey === key))
                 const isPressed =
                   pressedBase === key ||
                   (isShift &&
@@ -169,7 +187,19 @@ export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) 
                       opacity: isTarget || isPressed ? 1 : 0.9,
                     }}
                   >
-                    {hindi && inscript && key !== ' ' ? (
+                    {remington && key !== ' ' ? (
+                      <>
+                        <span className="absolute left-0.5 top-0.5 font-mono text-[8px] uppercase opacity-80 sm:text-[9px]">
+                          {isShift ? 'shift' : fingerKeyLabel(key)}
+                        </span>
+                        <span className="absolute right-0.5 top-0.5 font-['Noto_Sans_Devanagari',sans-serif] text-[9px] leading-none opacity-90 sm:text-[10px]">
+                          {remingtonLabel(key, true)}
+                        </span>
+                        <span className="mt-1 font-['Noto_Sans_Devanagari',sans-serif] text-[13px] font-semibold leading-none sm:text-[15px]">
+                          {isShift ? 'shift' : remingtonLabel(key, false)}
+                        </span>
+                      </>
+                    ) : hindi && inscript && key !== ' ' ? (
                       <>
                         <span className="absolute left-0.5 top-0.5 font-mono text-[8px] uppercase opacity-80 sm:text-[9px]">
                           {fingerKeyLabel(key)}
@@ -201,9 +231,11 @@ export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) 
         </p>
       )}
       <p className="mt-2 text-center text-[11px] text-pending">
-        {hindi
-          ? 'InScript layout · key color = finger · ring = next · bright = pressed'
-          : 'Key color = finger · ring = next key · bright press = what you just hit'}
+        {remington
+          ? 'Remington Gail · ring = next key (including Shift) · Unicode in Mangal-style font'
+          : hindi
+            ? 'InScript layout · key color = finger · ring = next · bright = pressed'
+            : 'Key color = finger · ring = next key · bright press = what you just hit'}
       </p>
     </div>
   )

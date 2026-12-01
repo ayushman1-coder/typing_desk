@@ -160,8 +160,14 @@ export function exportProgress(): ProgressExport {
   }
 }
 
-export function importProgress(data: ProgressExport): { ok: true } | { ok: false; error: string } {
-  if (!data || data.version !== 1) return { ok: false, error: 'Unsupported file version' }
+export function importProgress(data: {
+  version: number
+  history: TestResult[]
+  keyStats: KeyPerfMap
+}): { ok: true } | { ok: false; error: string } {
+  if (!data || (data.version !== 1 && data.version !== 2)) {
+    return { ok: false, error: 'Unsupported file version' }
+  }
   if (!Array.isArray(data.history)) return { ok: false, error: 'Invalid history' }
   if (!data.keyStats || typeof data.keyStats !== 'object') {
     return { ok: false, error: 'Invalid key stats' }

@@ -5,12 +5,10 @@ import type { TestResult } from '../lib/stats'
 import {
   averageWpm,
   clearHistory,
-  exportProgress,
-  importProgress,
   formatModeLabel,
   personalBest,
-  type ProgressExport,
 } from '../lib/storage'
+import { exportAllProgress, importAllProgress } from '../lib/examStorage'
 
 type Props = {
   history: TestResult[]
@@ -33,7 +31,7 @@ export function HistoryPanel({
   const horizontal = layout === 'horizontal'
 
   const downloadExport = () => {
-    const data = exportProgress()
+    const data = exportAllProgress()
     const blob = new Blob([JSON.stringify(data, null, 2)], {
       type: 'application/json',
     })
@@ -50,13 +48,13 @@ export function HistoryPanel({
     if (!file) return
     try {
       const text = await file.text()
-      const parsed = JSON.parse(text) as ProgressExport
-      const result = importProgress(parsed)
+      const parsed = JSON.parse(text) as ReturnType<typeof exportAllProgress>
+      const result = importAllProgress(parsed)
       if (!result.ok) {
         setMsg(result.error)
         return
       }
-      setMsg('Imported — history & key stats replaced')
+      setMsg('Imported — history, mocks, onboarding and key stats replaced')
       onImported?.()
     } catch {
       setMsg('Could not read that file')

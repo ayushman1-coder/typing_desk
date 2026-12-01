@@ -1,21 +1,23 @@
-# Meridian — Honest Typing Practice
+# Meridian — SSC, CPCT and High Court typing practice
 
-Open the site and type immediately — no login. Progress is stored in this browser; use Export / Import to move it between devices.
+Open the site and type immediately — no login. Progress stays in this browser (Export / Import to move devices). Install it as a PWA; after the first visit it works offline.
+
+Built for Indian government exam aspirants: SSC CGL DEST, SSC CHSL, CPCT (MP), High Court / state clerk and railway typing tests.
 
 ## What’s included
 
-- **Practice** — 10 chapters × 5 levels with unique word pools (difficulty rises within and across chapters), minutes timer, larger typed paragraph, no finger keyboard; Your lane sits horizontally under the typing box
-- **Learn** — Both-hand drills that keep rolling until you stop
-- **Exam** (`/exam`) — Timed bilingual passages (English / Hindi / Mixed), typed minutes, dense book-like scrollable paragraphs, exam scoring
-- **Guide** (`/guide`) — Personal coaching from this device’s mistakes and weak keys
-- **Analysis** — Correct/incorrect word totals, accuracy, keyboard heatmap (`/analysis`)
-- **Finger map** — Shown on Learn and Exam (hidden on Practice)
-- **Results** — Net WPM, accuracy, correct/incorrect words, coaching tip, vs your best/avg
-- **Local progress** — History, export/import JSON (no cloud account)
-
-## Words
-
-Practice chapters live in `src/data/chapters.ts` (no repeated stems across the curriculum). Exam passages live in `src/data/exams.ts`. Practice fills an expanded sentence box; Exam passages are long continuous prose and scroll with the caret.
+- **Practice** — 10 chapters × 5 levels, **200–250 unique words per chapter**, no repeats across the curriculum. L1–L5 stay in that chapter’s difficulty band; L5 adds capitals and punctuation.
+- **Learn** — Both-hand drills, plus InScript / Remington Gail on-screen layouts.
+- **Exam → Real exam** — Passage on top, empty box below (SSC/CPCT style). No live red/green, free cursor, countdown, Submit. Backspace on for SSC, off for CPCT. Word-level alignment (skip/extra does not wreck the rest). Full/half mistake table in `src/data/examRules.ts`. Presets in `src/data/examPresets.ts`.
+- **Exam → Live practice** — The original coloured, auto-advancing timed passage.
+- **30 English + 30 Hindi** exam-style passages (notices, schemes, numbers, dates, proper nouns), tagged with word count and key depressions.
+- **Remington Gail** IME that outputs Unicode (Mangal-style Noto Sans Devanagari). `योजना` = `;kstuk`, `कौन` = `dkSu`.
+- **Hindi UI** toggle on every screen.
+- **Guide** — Target exam onboarding, gap to qualifying, mistake-type coaching, daily plan, streak. Weak keys only after 30 hits.
+- **Analysis** — 7/30/90 day exam net WPM + error % chart (English and Hindi lines), mock history table, minute-by-minute speed, mistake bars, mistyped words. Practice net WPM is labelled separately from exam net WPM.
+- **Phone notice** — OTG keyboard warning; phone mocks tagged `phone`.
+- **Shareable scorecard** PNG after a qualified mock.
+- **Local progress** — History, mocks (including typed text), onboarding, key stats in one export file.
 
 ## Run locally
 
@@ -24,22 +26,26 @@ npm install
 npm run dev
 ```
 
-Open http://127.0.0.1:3847
+Open the app on port 3847.
 
 ```bash
 npm run build
 npm start
 ```
 
-## Security (website)
+```bash
+npx tsx scripts/selftest.ts
+```
 
-- Production CSP (no `unsafe-eval`), HSTS, frame denial, Permissions-Policy
-- Same-origin checks + rate limits on mutating `/api/me*` routes
-- JSON body size caps and field sanitization before DB writes
-- Parameterized SQL; session rows scoped to `(user_sub, id)`
-- Privacy page with cloud data deletion: `/privacy`
-- Dependency audit kept at zero known vulnerabilities before release
+Checks the 2 full + 2 half alignment fixture, UR vs SC pass/fail at 24% error, Remington `योजना` / `कौन`, chapter uniqueness, and passage counts.
+
+## Words and passages
+
+- Practice banks: `src/data/practiceWords.ts` (regenerate with `python3 scripts/gen-practice-words.py`)
+- Exam passages: `src/data/examPassages.ts` (regenerate with `python3 scripts/gen-exam-passages.py`)
+- Mistake rules: `src/data/examRules.ts`
+- Presets: `src/data/examPresets.ts` — always **check the official notification** for the year.
 
 ## Stack
 
-Next.js · TypeScript · Tailwind · Framer Motion · Postgres (published) / PGlite (local)
+Next.js · TypeScript · Tailwind · localStorage (no account required for scoring)
