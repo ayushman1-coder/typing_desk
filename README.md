@@ -31,6 +31,15 @@ npm run build
 npm start
 ```
 
+## Security (website)
+
+- Production CSP (no `unsafe-eval`), HSTS, frame denial, Permissions-Policy
+- Same-origin checks + rate limits on mutating `/api/me*` routes
+- JSON body size caps and field sanitization before DB writes
+- Parameterized SQL; session rows scoped to `(user_sub, id)`
+- Privacy page with cloud data deletion: `/privacy`
+- Dependency audit kept at zero known vulnerabilities before release
+
 ## Stack
 
 Next.js · TypeScript · Tailwind · Framer Motion · Postgres (published) / PGlite (local)

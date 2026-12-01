@@ -79,7 +79,7 @@ export async function saveSessions(sub: string, sessions: SessionInput[]) {
        ) values (
          $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb
        )
-       on conflict (id) do nothing`,
+       on conflict (user_sub, id) do nothing`,
       [
         s.id,
         sub,
@@ -183,6 +183,31 @@ export async function listKeyStats(sub: string) {
     samples: number[] | string
     outcomes: number[] | string
   }>(`select * from key_stats where user_sub = $1`, [sub])
+}
+
+/** Permanently remove this user's cloud profile, sessions, and key stats. */
+export async function deleteUserData(sub: string): Promise<{
+  deletedSessions: number
+  deletedKeys: number
+  deletedProfile: boolean
+}> {
+  const sessionRows = await sql<{ id: string }>(
+    `delete from typing_sessions where user_sub = $1 returning id`,
+    [sub],
+  )
+  const keyRows = await sql<{ key_id: string }>(
+    `delete from key_stats where user_sub = $1 returning key_id`,
+    [sub],
+  )
+  const profileRows = await sql<{ user_sub: string }>(
+    `delete from profiles where user_sub = $1 returning user_sub`,
+    [sub],
+  )
+  return {
+    deletedSessions: sessionRows.length,
+    deletedKeys: keyRows.length,
+    deletedProfile: profileRows.length > 0,
+  }
 }
 
 export async function accountSummary(sub: string) {

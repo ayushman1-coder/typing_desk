@@ -6,6 +6,16 @@ import {
   type KeyStatInput,
   type SessionInput,
 } from '../../../../lib/account'
+import {
+  clientKey,
+  rateLimit,
+  rateLimitResponse,
+} from '../../../../lib/rateLimit'
+import {
+  readJsonBody,
+  sameOriginOrFail,
+  withSecurityHeaders,
+} from '../../../../lib/requestGuard'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,6 +25,7 @@ const MAX_ID_LEN = 64
 const MAX_MODE_LEN = 64
 const MAX_TIP_LEN = 400
 const MAX_SAMPLES = 80
+const MAX_BODY_BYTES = 96 * 1024
 
 function sanitizeSession(raw: unknown): SessionInput | null {
   if (!raw || typeof raw !== 'object') return null
@@ -32,14 +43,23 @@ function sanitizeSession(raw: unknown): SessionInput | null {
   const totalChars = Number(s.totalChars)
   const consistency = Number(s.consistency)
   if (
-    ![at, durationSec, rawWpm, netWpm, accuracy, correctChars, incorrectChars, totalChars, consistency].every(
-      (n) => Number.isFinite(n),
-    )
+    ![
+      at,
+      durationSec,
+      rawWpm,
+      netWpm,
+      accuracy,
+      correctChars,
+      incorrectChars,
+      totalChars,
+      consistency,
+    ].every((n) => Number.isFinite(n))
   ) {
     return null
   }
 
-  const mode = typeof s.mode === 'string' ? s.mode.slice(0, MAX_MODE_LEN) : 'unknown'
+  const mode =
+    typeof s.mode === 'string' ? s.mode.slice(0, MAX_MODE_LEN) : 'unknown'
   const tip = typeof s.tip === 'string' ? s.tip.slice(0, MAX_TIP_LEN) : ''
   const weakKeys = Array.isArray(s.weakKeys)
     ? s.weakKeys
@@ -50,7 +70,10 @@ function sanitizeSession(raw: unknown): SessionInput | null {
           const key = typeof row.key === 'string' ? row.key.slice(0, 8) : ''
           const misses = Number(row.misses)
           if (!key || !Number.isFinite(misses)) return null
-          return { key, misses: Math.max(0, Math.min(10_000, Math.round(misses))) }
+          return {
+            key,
+            misses: Math.max(0, Math.min(10_000, Math.round(misses))),
+          }
         })
         .filter((w): w is { key: string; misses: number } => w != null)
     : []
@@ -80,7 +103,8 @@ function sanitizeKeyStat(raw: unknown): KeyStatInput | null {
   const correct = Number(k.correct)
   const incorrect = Number(k.incorrect)
   const correctMs = Number(k.correctMs)
-  if (![correct, incorrect, correctMs].every((n) => Number.isFinite(n))) return null
+  if (![correct, incorrect, correctMs].every((n) => Number.isFinite(n)))
+    return null
   const samples = Array.isArray(k.samples)
     ? k.samples
         .filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
@@ -102,10 +126,18 @@ function sanitizeKeyStat(raw: unknown): KeyStatInput | null {
 }
 
 export async function POST(request: Request) {
+  const originFail = sameOriginOrFail(request)
+  if (originFail) return withSecurityHeaders(originFail)
+
+  const limited = rateLimit(clientKey(request, 'me-sync'), 30)
+  if (!limited.ok) return rateLimitResponse(limited.retryAfterSec)
+
   const identity = await requireIdentity(request)
-  if (identity instanceof Response) return identity
+  if (identity instanceof Response) return withSecurityHeaders(identity)
   if (identity.kind !== 'person') {
-    return Response.json({ error: 'not_a_person' }, { status: 403 })
+    return withSecurityHeaders(
+      Response.json({ error: 'not_a_person' }, { status: 403 }),
+    )
   }
 
   await upsertProfile({
@@ -114,10 +146,12 @@ export async function POST(request: Request) {
     name: identity.name || '',
   })
 
-  const body = (await request.json().catch(() => ({}))) as {
+  const parsed = await readJsonBody<{
     sessions?: unknown[]
     keyStats?: unknown[]
-  }
+  }>(request, MAX_BODY_BYTES)
+  if (!parsed.ok) return withSecurityHeaders(parsed.response)
+  const body = parsed.data
 
   const sessions = (Array.isArray(body.sessions) ? body.sessions : [])
     .slice(0, MAX_SESSIONS)
@@ -132,8 +166,14 @@ export async function POST(request: Request) {
   if (sessions.length) await saveSessions(identity.sub, sessions)
   if (keyStats.length) await mergeKeyStats(identity.sub, keyStats)
 
-  return Response.json(
-    { ok: true, savedSessions: sessions.length, savedKeys: keyStats.length },
-    { headers: { 'cache-control': 'private, no-store' } },
+  return withSecurityHeaders(
+    Response.json(
+      {
+        ok: true,
+        savedSessions: sessions.length,
+        savedKeys: keyStats.length,
+      },
+      { headers: { 'cache-control': 'private, no-store' } },
+    ),
   )
 }
