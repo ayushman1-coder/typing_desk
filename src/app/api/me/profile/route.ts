@@ -1,7 +1,7 @@
 import { requireIdentity } from '../../../../../cursor/identity'
 import { updateProfileExtras, upsertProfile } from '../../../../lib/account'
 import {
-  clientKey,
+  identityKey,
   rateLimit,
   rateLimitResponse,
 } from '../../../../lib/rateLimit'
@@ -18,9 +18,6 @@ export async function PATCH(request: Request) {
   const originFail = sameOriginOrFail(request)
   if (originFail) return withSecurityHeaders(originFail)
 
-  const limited = rateLimit(clientKey(request, 'me-profile'), 20)
-  if (!limited.ok) return rateLimitResponse(limited.retryAfterSec)
-
   const identity = await requireIdentity(request)
   if (identity instanceof Response) return withSecurityHeaders(identity)
   if (identity.kind !== 'person') {
@@ -28,6 +25,8 @@ export async function PATCH(request: Request) {
       Response.json({ error: 'not_a_person' }, { status: 403 }),
     )
   }
+  const limited = rateLimit(identityKey(identity.sub, 'me-profile'), 20)
+  if (!limited.ok) return rateLimitResponse(limited.retryAfterSec)
   const preview = previewIsolationResponse(identity.stage)
   if (preview) return withSecurityHeaders(preview)
 

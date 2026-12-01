@@ -8,6 +8,7 @@ import {
 } from '../../../lib/account'
 import {
   clientKey,
+  identityKey,
   rateLimit,
   rateLimitResponse,
 } from '../../../lib/rateLimit'
@@ -20,8 +21,8 @@ import {
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: Request) {
-  const limited = rateLimit(clientKey(request, 'me-get'), 60)
-  if (!limited.ok) return rateLimitResponse(limited.retryAfterSec)
+  const ipLimited = rateLimit(clientKey(request, 'me-get'), 60)
+  if (!ipLimited.ok) return rateLimitResponse(ipLimited.retryAfterSec)
 
   const identity = await getIdentity(request)
   if (!identity.verified) {
@@ -40,6 +41,9 @@ export async function GET(request: Request) {
       ),
     )
   }
+
+  const subLimited = rateLimit(identityKey(identity.sub, 'me-get'), 60)
+  if (!subLimited.ok) return rateLimitResponse(subLimited.retryAfterSec)
 
   const preview = previewIsolationResponse(identity.stage)
   if (preview) return withSecurityHeaders(preview)
@@ -145,9 +149,6 @@ export async function DELETE(request: Request) {
   const originFail = sameOriginOrFail(request)
   if (originFail) return withSecurityHeaders(originFail)
 
-  const limited = rateLimit(clientKey(request, 'me-delete'), 5)
-  if (!limited.ok) return rateLimitResponse(limited.retryAfterSec)
-
   const identity = await requireIdentity(request)
   if (identity instanceof Response) return withSecurityHeaders(identity)
   if (identity.kind !== 'person') {
@@ -155,6 +156,8 @@ export async function DELETE(request: Request) {
       Response.json({ error: 'not_a_person' }, { status: 403 }),
     )
   }
+  const limited = rateLimit(identityKey(identity.sub, 'me-delete'), 5)
+  if (!limited.ok) return rateLimitResponse(limited.retryAfterSec)
   const preview = previewIsolationResponse(identity.stage)
   if (preview) return withSecurityHeaders(preview)
 

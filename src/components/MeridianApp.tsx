@@ -144,13 +144,16 @@ export default function MeridianApp({
   const refreshHistory = () => setHistory(loadHistory())
 
   const displayHistory =
-    test.result && !history.some((h) => h.id === test.result?.id)
+    test.result &&
+    test.result.counted !== false &&
+    !history.some((h) => h.id === test.result?.id)
       ? [test.result, ...history]
       : history
 
-  const priorBest = test.result
-    ? personalBestExcluding(displayHistory, test.result.id)
-    : 0
+  const priorBest =
+    test.result && test.result.counted !== false
+      ? personalBestExcluding(displayHistory, test.result.id)
+      : personalBestExcluding(displayHistory, '')
   const avgNet = averageWpm(
     displayHistory.filter((h) => h.id !== test.result?.id),
   )
@@ -386,15 +389,13 @@ export default function MeridianApp({
             imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
             composingText={test.composingText}
           />
-          {view !== 'practice' && (
-            <FingerMap
-              targetKey={test.targetKey}
-              pressedKey={test.pressedKey}
-              layout={
-                view === 'exam' && examLang !== 'english' ? 'hindi' : 'english'
-              }
-            />
-          )}
+          <FingerMap
+            targetKey={test.targetKey}
+            pressedKey={test.pressedKey}
+            layout={
+              view === 'exam' && examLang !== 'english' ? 'hindi' : 'english'
+            }
+          />
         </>
       ) : (
         test.result && (
@@ -470,7 +471,7 @@ export default function MeridianApp({
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           <nav
             aria-label="Sections"
-            className="flex w-full min-w-0 max-w-full gap-1 overflow-x-auto rounded-xl border border-edge bg-panel p-1 backdrop-blur-sm sm:w-auto"
+            className="flex w-full min-w-0 max-w-full flex-wrap gap-1 rounded-xl border border-edge bg-panel p-1 backdrop-blur-sm sm:w-auto"
           >
             {(
               [

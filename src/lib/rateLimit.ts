@@ -3,7 +3,7 @@
  * Good enough for a single Node process (Cursor / Vercel-style one instance).
  */
 
-type Bucket = { hits: number[]; }
+type Bucket = { hits: number[] }
 
 const buckets = new Map<string, Bucket>()
 
@@ -51,13 +51,28 @@ export function rateLimit(
   }
 }
 
+/**
+ * Prefer platform-set client IP headers. Never trust the first X-Forwarded-For
+ * hop alone — browsers can set that. Use the rightmost hop (added by the edge)
+ * or dedicated proxy headers when present.
+ */
 export function clientKey(request: Request, suffix = ''): string {
-  const forwarded = request.headers.get('x-forwarded-for')
-  const ip =
-    forwarded?.split(',')[0]?.trim() ||
-    request.headers.get('x-real-ip')?.trim() ||
-    'unknown'
+  const realIp = request.headers.get('x-real-ip')?.trim()
+  const vercel =
+    request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
+    request.headers.get('cf-connecting-ip')?.trim()
+  const hops = (request.headers.get('x-forwarded-for') || '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const edgeIp = hops.length > 0 ? hops[hops.length - 1] : ''
+  const ip = realIp || vercel || edgeIp || 'unknown'
   return `${ip}${suffix ? `:${suffix}` : ''}`
+}
+
+/** Rate-limit key for a signed-in account (preferred over IP alone). */
+export function identityKey(sub: string, suffix = ''): string {
+  return `sub:${sub}${suffix ? `:${suffix}` : ''}`
 }
 
 export function rateLimitResponse(retryAfterSec: number): Response {

@@ -70,7 +70,16 @@ export function countWordOutcomes(
     const end = offset + part.length
     if (typed.length < end) break
     const slice = typed.slice(offset, end)
-    if (slice === part) correctWords += 1
+    let ok = slice.length === part.length
+    if (ok) {
+      for (let i = 0; i < part.length; i++) {
+        if (!charsMatch(slice[i], part[i])) {
+          ok = false
+          break
+        }
+      }
+    }
+    if (ok) correctWords += 1
     else incorrectWords += 1
     offset = end
   }

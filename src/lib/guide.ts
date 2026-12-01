@@ -237,10 +237,20 @@ export function buildPersonalGuide(
     })
   }
 
+  const keystrokeTotal = Object.values(keys).reduce(
+    (sum, perf) => sum + perf.correct + perf.incorrect,
+    0,
+  )
   const summary =
     weakKeys.length > 0
-      ? `Based on ${runCount} run${runCount === 1 ? '' : 's'} on this device — top leak is "${weakKeys[0].label}".`
-      : `Based on ${runCount} run${runCount === 1 ? '' : 's'} on this device — keep typing so weak keys can be ranked.`
+      ? `Based on ${keystrokeTotal.toLocaleString()} keystroke${
+          keystrokeTotal === 1 ? '' : 's'
+        } across ${runCount} counted run${runCount === 1 ? '' : 's'} — top leak is "${weakKeys[0].label}" (${weakKeys[0].misses} ${
+          weakKeys[0].misses === 1 ? 'miss' : 'misses'
+        } on that key).`
+      : `Based on ${keystrokeTotal.toLocaleString()} keystroke${
+          keystrokeTotal === 1 ? '' : 's'
+        } across ${runCount} counted run${runCount === 1 ? '' : 's'} — keep typing so weak keys can be ranked.`
 
   return {
     ready: true,

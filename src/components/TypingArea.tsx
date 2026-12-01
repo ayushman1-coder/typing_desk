@@ -87,7 +87,7 @@ export function TypingArea({
   const devanagari = hasDevanagari(text)
 
   useEffect(() => {
-    inputRef?.current?.focus()
+    inputRef?.current?.focus({ preventScroll: true })
   }, [text, inputRef])
 
   useEffect(() => {
@@ -135,7 +135,7 @@ export function TypingArea({
     <div
       ref={containerRef}
       onClick={() => {
-        inputRef?.current?.focus()
+        inputRef?.current?.focus({ preventScroll: true })
         onFocusRequest?.()
       }}
       className="relative w-full min-w-0 outline-none"
@@ -275,7 +275,7 @@ export function TypingArea({
           autoComplete="off"
           spellCheck={false}
           aria-label="Typing input. Characters you type are matched against the passage."
-          className="pointer-events-none absolute inset-0 z-10 h-full w-full resize-none overflow-hidden bg-transparent text-transparent caret-transparent outline-none"
+          className="absolute inset-0 z-10 h-full w-full resize-none overflow-hidden bg-transparent text-transparent caret-transparent outline-none"
           onFocus={onFocusRequest}
         />
       </div>
