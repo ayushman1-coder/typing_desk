@@ -1,5 +1,16 @@
-const CACHE = 'meridian-v2'
-const PRECACHE = ['/', '/learn', '/exam', '/guide', '/analysis', '/privacy', '/manifest.webmanifest']
+const CACHE = 'meridian-v3'
+const PRECACHE = [
+  '/',
+  '/learn',
+  '/exam',
+  '/guide',
+  '/analysis',
+  '/privacy',
+  '/manifest.webmanifest',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/icon.svg',
+]
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -21,18 +32,49 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
+
+  const isNav = req.mode === 'navigate'
+  const isAsset =
+    url.pathname.startsWith('/_next/') ||
+    url.pathname.startsWith('/icon') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('.woff2') ||
+    url.pathname.endsWith('.webmanifest')
+
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetchPromise = fetch(req)
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone()
-            caches.open(CACHE).then((cache) => cache.put(req, copy))
-          }
-          return res
+    (async () => {
+      const cached = await caches.match(req)
+      if (cached && (isAsset || !isNav)) {
+        fetch(req)
+          .then((res) => {
+            if (res.ok) {
+              const copy = res.clone()
+              caches.open(CACHE).then((cache) => cache.put(req, copy))
+            }
+          })
+          .catch(() => {})
+        return cached
+      }
+      try {
+        const res = await fetch(req)
+        if (res.ok) {
+          const copy = res.clone()
+          const cache = await caches.open(CACHE)
+          await cache.put(req, copy)
+        }
+        return res
+      } catch {
+        if (cached) return cached
+        if (isNav) {
+          const home = await caches.match('/')
+          if (home) return home
+        }
+        return new Response('Meridian is offline. Open the app once on a network to cache passages.', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         })
-        .catch(() => cached)
-      return cached || fetchPromise
-    }),
+      }
+    })(),
   )
 })

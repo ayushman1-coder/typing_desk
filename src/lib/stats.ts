@@ -26,6 +26,8 @@ export type TestResult = {
   /** False when the run was too short to save or affect best/average. */
   counted?: boolean
   endedReason?: 'idle' | 'manual' | 'complete' | 'timer' | 'short'
+  /** Passage language for live exam / Hindi runs. Practice is English. */
+  language?: 'english' | 'hindi'
 }
 
 /** A run counts only after 15 seconds of typing or 50 characters. */
@@ -141,32 +143,50 @@ export function coachingTip(
   accuracy: number,
   weakKeys: { key: string; misses: number }[],
   personalBest?: number,
+  lang: 'en' | 'hi' = 'en',
 ): string {
+  const hi = lang === 'hi'
   if (personalBest && personalBest > 0 && netWpm > 0) {
     const delta = netWpm - personalBest
     if (delta >= 5) {
-      return `New personal best territory — ${netWpm} net vs your best ${personalBest}. Keep this rhythm.`
+      return hi
+        ? `नया व्यक्तिगत सर्वोत्तम — ${netWpm} नेट, पहले ${personalBest}। यही लय रखें।`
+        : `New personal best territory — ${netWpm} practice net vs your best ${personalBest}. Keep this rhythm.`
     }
     if (delta < -15 && accuracy >= 92) {
-      return `You're ${Math.abs(delta)} WPM under your best (${personalBest}). Accuracy is fine — ease into speed.`
+      return hi
+        ? `आप अपने सर्वोत्तम (${personalBest}) से ${Math.abs(delta)} शब्द/मिनट पीछे हैं। शुद्धता ठीक है — गति धीरे बढ़ाएँ।`
+        : `You're ${Math.abs(delta)} WPM under your best (${personalBest}). Accuracy is fine — ease into speed.`
     }
   }
   if (accuracy < 92) {
     const key = weakKeys[0]?.key
     return key
-      ? `Slow down 10–15%. Your biggest leak is "${key}" — fix that before chasing speed.`
-      : 'Prioritize accuracy. Drop speed until you stay above 95%, then raise it gradually.'
+      ? hi
+        ? `गति 10–15% घटाएँ। सबसे बड़ी चूक "${key}" है — गति से पहले इसे सुधारें।`
+        : `Slow down 10–15%. Your biggest leak is "${key}" — fix that before chasing speed.`
+      : hi
+        ? 'शुद्धता पहले। 95% से ऊपर रहने तक गति घटाएँ, फिर धीरे बढ़ाएँ।'
+        : 'Prioritize accuracy. Drop speed until you stay above 95%, then raise it gradually.'
   }
   if (weakKeys.length > 0 && weakKeys[0].misses >= 3) {
-    return `Drill the "${weakKeys[0].key}" key in Learn mode. Weak fingers cap your ceiling.`
+    return hi
+      ? `"${weakKeys[0].key}" कुंजी को सीखें मोड में दोहराएँ। कमज़ोर उँगली सीमा बाँधती है।`
+      : `Drill the "${weakKeys[0].key}" key in Learn mode. Weak fingers cap your ceiling.`
   }
   if (netWpm < 40) {
-    return 'Solid foundation. Use Learn → Both · upper / lower so both hands stay honest before racing the clock.'
+    return hi
+      ? 'नींव ठीक है। सीखें → दोनों · ऊपर / नीचे से दोनों हाथ ईमानदार रखें।'
+      : 'Solid foundation. Use Learn → Both · upper / lower so both hands stay honest before racing the clock.'
   }
   if (netWpm < 70) {
-    return 'Good pace. Push Practice into higher chapters — longer words are where transferable speed is built.'
+    return hi
+      ? 'अच्छी गति। अभ्यास के ऊँचे अध्याय आज़माएँ — लंबे शब्द ही स्थानांतरणीय गति बनाते हैं।'
+      : 'Good pace. Push Practice into higher chapters — longer words are where transferable speed is built.'
   }
-  return 'Strong score. Try Exam to prove it on a timed passage.'
+  return hi
+    ? 'मज़बूत अंक। वास्तविक परीक्षा मॉक पर इसे साबित करें।'
+    : 'Strong score. Try a real-exam mock to prove it on a timed passage.'
 }
 
 export function formatKeyLabel(key: string): string {

@@ -17,6 +17,7 @@ import {
   physicalKeyForChar,
 } from '../lib/inscript'
 import { remingtonLabel } from '../lib/remington'
+import { t, type UiLang } from '../lib/i18n'
 
 export type KeyboardLayout = 'english' | 'hindi' | 'remington'
 
@@ -26,6 +27,8 @@ type Props = {
   /** English QWERTY, Hindi InScript, or Remington Gail labels. */
   layout?: KeyboardLayout
   remingtonHint?: { key: string; shift: boolean }[]
+  remingtonSpoken?: string
+  uiLang?: UiLang
 }
 
 function resolvePhysical(char: string | null): string | null {
@@ -45,7 +48,10 @@ export function FingerMap({
   pressedKey,
   layout = 'english',
   remingtonHint = [],
+  remingtonSpoken,
+  uiLang = 'en',
 }: Props) {
+  const copy = t(uiLang)
   const hindi = layout === 'hindi' || layout === 'remington'
   const remington = layout === 'remington'
   const remTargets = new Set(remingtonHint.map((s) => s.key))
@@ -70,31 +76,36 @@ export function FingerMap({
 
   const shiftSide =
     shiftKey === 'shift-l' ? 'left Shift' : shiftKey === 'shift-r' ? 'right Shift' : 'Shift'
-  const spoken = symbol
-    ? `Next character ${targetKey} is a symbol. Type it exactly.`
-    : targetFinger
-      ? `Next ${
-          shiftOn
-            ? `${shiftSide} + ${fingerKeyLabel(targetBase!)}`
-            : fingerKeyLabel(targetBase!)
-        } with ${targetFinger.name}${
-          pressedBase ? `. Pressed ${fingerKeyLabel(pressedBase)}` : ''
-        }.`
-      : pressedBase
-        ? `Pressed ${fingerKeyLabel(pressedBase)}.`
-        : hindi
-          ? 'Hindi InScript keyboard ready.'
-          : 'English finger keyboard ready.'
+  const remingtonOrder =
+    remingtonSpoken ||
+    (remington && remingtonHint.length
+      ? `Remington order: ${remingtonHint
+          .map((s) => (s.shift ? `Shift+${s.key}` : s.key))
+          .join(' then ')}`
+      : '')
+  const spoken = remington && remingtonOrder
+    ? remingtonOrder
+    : symbol
+      ? `Next character ${targetKey} is a symbol. Type it exactly.`
+      : targetFinger
+        ? `Next ${
+            shiftOn
+              ? `${shiftSide} + ${fingerKeyLabel(targetBase!)}`
+              : fingerKeyLabel(targetBase!)
+          } with ${targetFinger.name}${
+            pressedBase ? `. Pressed ${fingerKeyLabel(pressedBase)}` : ''
+          }.`
+        : pressedBase
+          ? `Pressed ${fingerKeyLabel(pressedBase)}.`
+          : hindi
+            ? copy.kbInscript
+            : copy.kbEnglish
 
   return (
     <div className="mt-4 w-full min-w-0">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <p className="text-xs font-medium uppercase tracking-wider text-pending">
-          {remington
-            ? 'Hindi Remington Gail keyboard'
-            : hindi
-              ? 'Hindi InScript keyboard'
-              : 'English finger keyboard'}
+          {remington ? copy.kbRemington : hindi ? copy.kbInscript : copy.kbEnglish}
         </p>
         <p className="text-xs text-ink-soft" aria-live="polite">
           {spoken}
@@ -231,11 +242,7 @@ export function FingerMap({
         </p>
       )}
       <p className="mt-2 text-center text-[11px] text-pending">
-        {remington
-          ? 'Remington Gail · ring = next key (including Shift) · Unicode in Mangal-style font'
-          : hindi
-            ? 'InScript layout · key color = finger · ring = next · bright = pressed'
-            : 'Key color = finger · ring = next key · bright press = what you just hit'}
+        {remington ? copy.kbFootRe : hindi ? copy.kbFootIn : copy.kbFootEn}
       </p>
     </div>
   )

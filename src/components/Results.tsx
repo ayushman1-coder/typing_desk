@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion'
 import { formatKeyLabel, type TestResult } from '../lib/stats'
+import { t, type UiLang } from '../lib/i18n'
 
 type Props = {
   result: TestResult
@@ -9,6 +10,7 @@ type Props = {
   averageNet?: number
   onAgain: () => void
   onDiscard: () => void
+  uiLang?: UiLang
 }
 
 export function Results({
@@ -17,7 +19,9 @@ export function Results({
   averageNet = 0,
   onAgain,
   onDiscard,
+  uiLang = 'en',
 }: Props) {
+  const copy = t(uiLang)
   const vsBest =
     personalBest > 0 ? result.netWpm - personalBest : null
   const idleEnded = result.endedReason === 'idle'
@@ -27,10 +31,10 @@ export function Results({
     return (
       <section className="overflow-hidden rounded-2xl border border-edge bg-panel px-5 py-8 text-center sm:px-8">
         <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-amber">
-          Not saved
+          {copy.notSaved}
         </p>
         <h2 className="mt-2 font-display text-2xl font-bold text-ink">
-          Run too short to count
+          {copy.tooShort}
         </h2>
         <p className="mx-auto mt-2 max-w-md text-sm text-ink-soft">
           {result.tip}
@@ -40,7 +44,7 @@ export function Results({
           onClick={onAgain}
           className="mt-6 min-h-11 rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong"
         >
-          Try again
+          {copy.tryAgain}
         </button>
       </section>
     )
@@ -55,27 +59,23 @@ export function Results({
     >
       <div className="border-b border-edge bg-ink px-5 py-4 text-mist sm:px-8 dark:bg-panel-muted dark:text-ink">
         <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-teal-bright">
-          {idleEnded ? 'Score locked' : timerEnded ? "Time's up" : 'Session certificate'}
+          {idleEnded ? copy.scoreLocked : timerEnded ? copy.timesUp : copy.certificate}
         </p>
         <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-          {result.netWpm} net WPM
+          {result.netWpm} {copy.practiceNetLabel}
         </h2>
         <p className="mt-1 text-sm text-fog dark:text-pending">
-          {idleEnded
-            ? `You stopped typing, so the run closed and WPM locked at the last keystroke. Raw was ${result.rawWpm}.`
-            : timerEnded
-              ? `The exam clock hit zero. Net WPM is from your typing time, not empty waiting. Raw was ${result.rawWpm}.`
-              : `Net = speed from correct keystrokes. Raw was ${result.rawWpm} WPM.`}
+          {copy.formulaPractice} {copy.raw} {result.rawWpm}.
         </p>
       </div>
 
       <div className="grid gap-4 px-5 py-6 sm:grid-cols-2 lg:grid-cols-3 sm:px-8">
-        <Stat label="Accuracy" value={`${result.accuracy}%`} />
-        <Stat label="Correct words" value={String(result.correctWords ?? 0)} />
-        <Stat label="Incorrect words" value={String(result.incorrectWords ?? 0)} />
-        <Stat label="Consistency" value={`${result.consistency}%`} />
+        <Stat label={copy.accuracy} value={`${result.accuracy}%`} />
+        <Stat label={copy.correctWords} value={String(result.correctWords ?? 0)} />
+        <Stat label={copy.incorrectWords} value={String(result.incorrectWords ?? 0)} />
+        <Stat label={copy.consistency} value={`${result.consistency}%`} />
         <Stat
-          label="Duration"
+          label={copy.duration}
           value={
             result.durationSec >= 60
               ? `${Math.floor(result.durationSec / 60)}m ${result.durationSec % 60}s`
@@ -88,7 +88,7 @@ export function Results({
         <div className="grid gap-3 px-5 pb-2 sm:grid-cols-2 sm:px-8">
           {personalBest > 0 && (
             <div className="rounded-xl bg-panel-muted px-4 py-3 text-sm">
-              <p className="text-xs uppercase tracking-wider text-pending">Your best (prior)</p>
+              <p className="text-xs uppercase tracking-wider text-pending">{copy.yourBest}</p>
               <p className="mt-1 font-display text-xl font-bold text-ink">
                 {personalBest} net
                 {vsBest != null && (
@@ -102,7 +102,7 @@ export function Results({
           )}
           {averageNet > 0 && (
             <div className="rounded-xl bg-panel-muted px-4 py-3 text-sm">
-              <p className="text-xs uppercase tracking-wider text-pending">Your avg (10)</p>
+              <p className="text-xs uppercase tracking-wider text-pending">{copy.yourAvg}</p>
               <p className="mt-1 font-display text-xl font-bold text-ink">{averageNet} net</p>
             </div>
           )}
@@ -110,12 +110,12 @@ export function Results({
       )}
 
       <div className="px-5 pb-6 sm:px-8">
-        <p className="text-sm font-medium text-ink-soft">Coaching</p>
+        <p className="text-sm font-medium text-ink-soft">{copy.coaching}</p>
         <p className="mt-1 text-base leading-relaxed text-ink">{result.tip}</p>
 
         {result.weakKeys.length > 0 && (
           <div className="mt-5">
-            <p className="text-sm font-medium text-ink-soft">Weak keys this run</p>
+            <p className="text-sm font-medium text-ink-soft">{copy.weakThisRun}</p>
             <ul className="mt-2 flex flex-wrap gap-2">
               {result.weakKeys.map((k) => (
                 <li
@@ -138,16 +138,16 @@ export function Results({
             onClick={onAgain}
             className="pulse-cta rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong transition hover:opacity-90"
           >
-            Practice again
+            {copy.practiceAgain}
           </button>
           <button
             type="button"
             onClick={onDiscard}
             className="rounded-xl border border-edge px-5 py-2.5 text-sm font-semibold text-ink-soft hover:border-coral hover:text-coral"
           >
-            Discard this run
+            {copy.discardRun}
           </button>
-          <p className="self-center text-xs text-pending">or press Enter</p>
+          <p className="self-center text-xs text-pending">{copy.orEnter}</p>
         </div>
       </div>
     </motion.section>

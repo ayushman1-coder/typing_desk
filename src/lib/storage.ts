@@ -90,27 +90,63 @@ const LABELS: Record<ModeBucket, string> = {
   other: 'Other',
 }
 
-export function formatModeLabel(mode: string): string {
+export function formatModeLabel(mode: string, uiLang: 'en' | 'hi' = 'en'): string {
+  const hi = uiLang === 'hi'
   if (mode.startsWith('practice:')) {
     const match = mode.match(/practice:ch(\d+):L(\d+):(\d+)m/)
-    if (match) return `Practice · Ch ${match[1]} L${match[2]} · ${match[3]} min`
-    return 'Practice'
+    if (match) {
+      return hi
+        ? `अभ्यास · अध्याय ${match[1]} L${match[2]} · ${match[3]} मिनट`
+        : `Practice · Ch ${match[1]} L${match[2]} · ${match[3]} min`
+    }
+    return hi ? 'अभ्यास' : 'Practice'
   }
   if (mode.startsWith('learn:')) {
     const lesson = mode.slice('learn:'.length).replace(/-/g, ' ')
-    return lesson ? `Learn · ${lesson}` : 'Learn'
+    return lesson
+      ? hi
+        ? `सीखें · ${lesson}`
+        : `Learn · ${lesson}`
+      : hi
+        ? 'सीखें'
+        : 'Learn'
   }
   if (mode.startsWith('exam:')) {
     const parts = mode.split(':')
-    const lang = parts[1] ? parts[1][0].toUpperCase() + parts[1].slice(1) : 'Exam'
+    const langRaw = parts[1] ?? 'exam'
+    const lang = hi
+      ? langRaw === 'hindi'
+        ? 'हिंदी'
+        : langRaw === 'english'
+          ? 'अंग्रेज़ी'
+          : 'मिश्रित'
+      : langRaw[0].toUpperCase() + langRaw.slice(1)
     const minutes = parts[2] ?? ''
-    return minutes ? `Exam · ${lang} · ${minutes}` : `Exam · ${lang}`
+    return minutes
+      ? hi
+        ? `परीक्षा · ${lang} · ${minutes}`
+        : `Exam · ${lang} · ${minutes}`
+      : hi
+        ? `परीक्षा · ${lang}`
+        : `Exam · ${lang}`
   }
   if (mode.startsWith('real')) {
-    return mode.includes('punct') ? 'Real English · punctuation' : 'Real English'
+    return mode.includes('punct')
+      ? hi
+        ? 'वास्तविक अंग्रेज़ी · विराम चिह्न'
+        : 'Real English · punctuation'
+      : hi
+        ? 'वास्तविक अंग्रेज़ी'
+        : 'Real English'
   }
   if (mode.startsWith('common')) {
-    return mode.includes('punct') ? 'Common words · punctuation' : 'Common words'
+    return mode.includes('punct')
+      ? hi
+        ? 'सामान्य शब्द · विराम चिह्न'
+        : 'Common words · punctuation'
+      : hi
+        ? 'सामान्य शब्द'
+        : 'Common words'
   }
   return mode
 }

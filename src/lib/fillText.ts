@@ -68,10 +68,18 @@ export function estimateWordCountForBox(
   const targetChars = Math.floor(charsPerLine * targetLines)
   // Real-English words run longer than common words — use 7 chars/word average.
   const count = Math.floor(targetChars / 7)
-  return Math.max(10, Math.min(28, count))
+  return Math.max(10, Math.min(80, count))
 }
 
-function takeWords(pool: string[], count: number): string[] {
+function takeWords(pool: string[], count: number, uniqueFirst = false): string[] {
+  if (pool.length === 0) return []
+  const shuffled = shuffle(pool)
+  if (uniqueFirst) {
+    if (count <= shuffled.length) return shuffled.slice(0, count)
+    const words = [...shuffled]
+    while (words.length < count) words.push(...shuffle(pool))
+    return words.slice(0, count)
+  }
   const words: string[] = []
   while (words.length < count) {
     words.push(...shuffle(pool))
@@ -102,8 +110,8 @@ function practiceFill(
 ): { text: string; source: string; wordCount: number } {
   const level = getLevel(chapterId, levelId)
   const words = random
-    ? takeWords(level.words, count)
-    : cycleWords(level.words, count)
+    ? takeWords(level.words, count, true)
+    : cycleWords(level.words, Math.min(count, level.words.length))
   return {
     text: words.join(' '),
     source: `Ch ${chapterId} · ${level.title}`,
@@ -129,7 +137,7 @@ export function buildFillText(config: FillConfig): {
   }
 
   const width = config.boxWidth > 0 ? config.boxWidth : 640
-  const targetLines = config.targetLines ?? 3.5
+  const targetLines = config.targetLines ?? (config.textMode === 'practice' ? 6 : 3.5)
   const isPractice = config.textMode === 'practice'
   const fontSize = isPractice
     ? width < 480

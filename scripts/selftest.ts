@@ -2,6 +2,7 @@ import { runAcceptanceChecks } from '../src/lib/examScore'
 import { runRemingtonAcceptance } from '../src/lib/remington'
 import { PRACTICE_CHAPTERS } from '../src/data/practiceWords'
 import { ENGLISH_PASSAGES, HINDI_PASSAGES } from '../src/data/examPassages'
+import { EXAM_PRESETS } from '../src/data/examPresets'
 
 const fails: string[] = [
   ...runAcceptanceChecks().map((f) => `exam: ${f}`),
@@ -25,6 +26,7 @@ if (new Set(all).size !== all.length) fails.push('curriculum has repeated stems'
 
 if (ENGLISH_PASSAGES.length < 30) fails.push('need 30 English passages')
 if (HINDI_PASSAGES.length < 30) fails.push('need 30 Hindi passages')
+if (!EXAM_PRESETS.some((p) => p.id === 'railway')) fails.push('missing railway preset')
 
 if (fails.length) {
   console.error(fails.join('\n'))

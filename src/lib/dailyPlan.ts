@@ -116,6 +116,13 @@ export function latestAverages(mocks: ExamMock[], lang?: string) {
   }
 }
 
+export function averagesByLanguage(mocks: ExamMock[]) {
+  return {
+    english: latestAverages(mocks, 'english'),
+    hindi: latestAverages(mocks, 'hindi'),
+  }
+}
+
 export function presetLabel(onboard: Onboarding | null): string {
   if (!onboard) return 'No target yet'
   return getPreset(onboard.presetId).name

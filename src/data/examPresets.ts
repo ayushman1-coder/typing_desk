@@ -16,6 +16,7 @@ export type ExamPresetId =
   | 'cpct-en'
   | 'cpct-hi'
   | 'high-court'
+  | 'railway'
   | 'custom'
 
 export type ExamPreset = {
@@ -186,6 +187,27 @@ export const EXAM_PRESETS: ExamPreset[] = [
     maxErrorPct: { UR: 8, OBC: 10, EWS: 10, SC: 12, ST: 12, PwD: 12 },
     errorBase: 'passage',
     noticeUrl: OFFICIAL_NOTICE_URL,
+  },
+  {
+    id: 'railway',
+    name: 'Railway typing (RRB / RRC)',
+    nameHi: 'रेलवे टाइपिंग (आरआरबी / आरआरसी)',
+    body: 'Railway recruitment typing skill test. Typical English 30 WPM / Hindi 25 WPM in 10 minutes. Confirm duration and error limit on that year’s RRB or RRC notice.',
+    bodyHi:
+      'रेलवे भर्ती टाइपिंग। सामान्यतः अंग्रेज़ी 30 / हिंदी 25 शब्द प्रति मिनट, 10 मिनट। उस वर्ष की आरआरबी/आरआरसी सूचना देखें।',
+    language: 'either',
+    durationMin: 10,
+    pwdExtraMin: 5,
+    backspace: true,
+    scoringUnit: 'wpm',
+    targetKeyDepressions: 0,
+    targetWords: 300,
+    wpmEnglish: 30,
+    wpmHindi: 25,
+    kdPerHour: 0,
+    maxErrorPct: { UR: 7, OBC: 10, EWS: 10, SC: 10, ST: 10, PwD: 10 },
+    errorBase: 'passage',
+    noticeUrl: 'https://indianrailways.gov.in/',
   },
   {
     id: 'custom',
