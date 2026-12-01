@@ -167,12 +167,14 @@ export function useTypingTest(config: Config) {
   }
 
   const syncTarget = (nextText: string, nextCaret: number) => {
+    // Keep case and shifted glyphs so FingerMap can light Shift + key.
     const ch = nextText[nextCaret]
-    setTargetKey(ch != null ? normalizeKey(ch) : null)
+    setTargetKey(ch ?? null)
   }
 
   const flashPressed = (key: string) => {
-    setPressedKey(normalizeKey(key))
+    // Preserve case so Shift-needed presses still map via baseKey in FingerMap.
+    setPressedKey(key)
     if (pressClearRef.current != null) window.clearTimeout(pressClearRef.current)
     pressClearRef.current = window.setTimeout(() => setPressedKey(null), 140)
   }

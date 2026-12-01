@@ -56,10 +56,16 @@ export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) 
   const shiftKey = shiftOn && targetBase ? preferredShiftKey(targetBase) : null
   const rows = [...FINGER_KEYBOARD.slice(0, 4), ['shift-l', ' ', 'shift-r']]
 
+  const shiftSide =
+    shiftKey === 'shift-l' ? 'left Shift' : shiftKey === 'shift-r' ? 'right Shift' : 'Shift'
   const spoken = symbol
     ? `Next character ${targetKey} is a symbol. Type it exactly.`
     : targetFinger
-      ? `Next ${shiftOn ? `Shift + ${targetKey}` : targetKey} with ${targetFinger.name}${
+      ? `Next ${
+          shiftOn
+            ? `${shiftSide} + ${fingerKeyLabel(targetBase!)}`
+            : fingerKeyLabel(targetBase!)
+        } with ${targetFinger.name}${
           pressedBase ? `. Pressed ${fingerKeyLabel(pressedBase)}` : ''
         }.`
       : pressedBase
