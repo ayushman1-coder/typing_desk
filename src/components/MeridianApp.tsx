@@ -85,7 +85,7 @@ export default function MeridianApp({
     String(suggestedPracticeMinutes(1)),
   )
   const [history, setHistory] = useState<TestResult[]>([])
-  const [view, setView] = useState<View>(initialView)
+  const view = pathname ? viewFromPath(pathname) : initialView
   const [focusMode, setFocusMode] = useState(false)
   const [boxWidth, setBoxWidth] = useState(0)
   const focusRef = useRef<HTMLDivElement>(null)
@@ -97,13 +97,7 @@ export default function MeridianApp({
     setHistory(loadHistory())
   }, [])
 
-  useEffect(() => {
-    const next = viewFromPath(pathname)
-    setView(next)
-  }, [pathname])
-
   const goView = (id: View) => {
-    setView(id)
     const path = VIEW_PATH[id]
     if (pathname !== path) router.push(path)
   }
@@ -336,7 +330,7 @@ export default function MeridianApp({
             <button
               type="button"
               onClick={() => void enterFocus()}
-              className="ml-auto rounded-lg border border-edge px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-panel-muted"
+              className="ml-auto inline-flex min-h-11 items-center rounded-lg border border-edge px-3 text-sm font-semibold text-ink-soft hover:bg-panel-muted sm:min-h-0 sm:py-1.5 sm:text-xs"
             >
               Full screen
             </button>
@@ -433,7 +427,7 @@ export default function MeridianApp({
               }}
               className="text-xs font-medium text-pending hover:text-ink"
             >
-              Restart (Tab)
+              Restart
             </button>
             <button
               type="button"
@@ -473,8 +467,11 @@ export default function MeridianApp({
             you miss. Progress stays on this device; export anytime.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <nav className="flex gap-1 rounded-xl border border-edge bg-panel p-1 backdrop-blur-sm">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
+          <nav
+            aria-label="Sections"
+            className="flex w-full min-w-0 max-w-full gap-1 overflow-x-auto rounded-xl border border-edge bg-panel p-1 backdrop-blur-sm sm:w-auto"
+          >
             {(
               [
                 ['practice', 'Practice'],
@@ -488,7 +485,8 @@ export default function MeridianApp({
                 key={id}
                 type="button"
                 onClick={() => goView(id)}
-                className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition ${
+                aria-current={view === id ? 'page' : undefined}
+                className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition min-h-11 sm:min-h-0 ${
                   view === id
                     ? 'bg-ink text-mist'
                     : 'text-ink-soft hover:bg-panel-muted'
@@ -512,18 +510,22 @@ export default function MeridianApp({
       </header>
 
       {view === 'analysis' ? (
-        <AnalysisPanel
-          sessionKeyStats={test.sessionKeyStats}
-          liveHistory={displayHistory}
-        />
+        <main>
+          <AnalysisPanel
+            sessionKeyStats={test.sessionKeyStats}
+            liveHistory={displayHistory}
+          />
+        </main>
       ) : view === 'guide' ? (
-        <GuidePanel
-          sessionKeyStats={test.sessionKeyStats}
-          liveHistory={displayHistory}
-          onOpenLesson={(id) => {
-            setLessonId(id)
-          }}
-        />
+        <main>
+          <GuidePanel
+            sessionKeyStats={test.sessionKeyStats}
+            liveHistory={displayHistory}
+            onOpenLesson={(id) => {
+              setLessonId(id)
+            }}
+          />
+        </main>
       ) : (
         <>
           <div className="rise-in-delay-1 mt-8 flex flex-wrap items-center gap-2">
@@ -743,7 +745,7 @@ export default function MeridianApp({
       )}
 
       <footer className="mt-auto pt-12 text-center text-xs text-pending">
-        Meridian · {test.idleLimitSec}s idle → Enter to continue · Tab to restart
+        Meridian · {test.idleLimitSec}s idle → Enter to continue · Esc leaves the box
         · local progress only ·{' '}
         <a href="/privacy" className="font-medium text-teal hover:underline">
           Privacy
@@ -769,7 +771,8 @@ function ModeChip({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
+      aria-pressed={active}
+      className={`min-h-11 rounded-full px-3.5 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 ${
         active
           ? 'bg-teal text-on-strong shadow-sm'
           : 'bg-panel text-ink-soft ring-1 ring-edge hover:bg-panel-muted'

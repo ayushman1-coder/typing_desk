@@ -137,7 +137,7 @@ export function buildPersonalGuide(
         strength: keyStrength(perf, maxWpm),
       }
     })
-    .filter((r) => r.total >= Math.min(MIN_KEY_HITS, 8) && r.incorrect > 0)
+    .filter((r) => r.total >= 10 && r.incorrect > 0)
     .sort((a, b) => {
       if (a.strength < 0 && b.strength >= 0) return 1
       if (b.strength < 0 && a.strength >= 0) return -1
@@ -173,7 +173,11 @@ export function buildPersonalGuide(
       id: 'accuracy-first',
       priority: 'high',
       title: 'Accuracy before speed',
-      body: `Your last ${recent.length || 'few'} runs average ${Math.round(recentAcc * 10) / 10}% accuracy. Slow 10–15% until you stay above 95%, then raise speed.`,
+      body: `${
+        recent.length === 1
+          ? 'Your last run averages'
+          : `Your last ${recent.length || 'few'} runs average`
+      } ${Math.round(recentAcc * 10) / 10}% accuracy. Slow 10–15% until you stay above 95%, then raise speed.`,
       action: { label: 'Open Learn · Both · upper', href: '/learn', lessonHint: 'both-up' },
     })
   }
@@ -184,7 +188,7 @@ export function buildPersonalGuide(
       id: `weak-${top.key}`,
       priority: 'high',
       title: `Fix "${top.label}" (${top.finger})`,
-      body: `This key is your biggest leak — ${top.misses} misses at ${top.accuracy}% accuracy. Use the matching finger color and drill until misses drop.`,
+      body: `This key is your biggest leak — ${top.misses} ${top.misses === 1 ? 'miss' : 'misses'} at ${top.accuracy}% accuracy. Use the matching finger color and drill until misses drop.`,
       action: lessonForKey(top.key),
     })
   }

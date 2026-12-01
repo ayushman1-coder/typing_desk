@@ -142,7 +142,7 @@ export function TypingArea({
     >
       {status === 'idle' && (
         <p className="mb-4 text-center text-sm text-ink-soft/70 rise-in">
-          Start typing — no click needed. Tab restarts.
+          Start typing — no click needed. Esc leaves this box.
         </p>
       )}
       {status === 'paused' && (

@@ -5,8 +5,8 @@ const isProd = process.env.NODE_ENV === 'production'
 /** Production CSP drops unsafe-eval; inline kept only for the theme boot script. */
 function contentSecurityPolicy(): string {
   const scriptSrc = isProd
-    ? "script-src 'self' 'unsafe-inline'"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+    ? "script-src 'self' 'unsafe-inline' https://vercel.live"
+    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live"
 
   return [
     "default-src 'self'",
@@ -14,9 +14,9 @@ function contentSecurityPolicy(): string {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob:",
-    "connect-src 'self'",
+    "connect-src 'self' https://vercel.live wss://vercel.live",
     "object-src 'none'",
-    "frame-src 'none'",
+    "frame-src https://vercel.live",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

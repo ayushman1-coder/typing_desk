@@ -8,6 +8,7 @@ import {
   loadKeyStats,
   mergeKeyStats,
   saveKeyStats,
+  subtractKeyStats,
   type KeyPerfMap,
 } from '../lib/keyStats'
 import {
@@ -15,8 +16,12 @@ import {
   calcConsistency,
   calcNetWpm,
   calcRawWpm,
+  charsMatch,
   coachingTip,
   countWordOutcomes,
+  MIN_COUNTED_CHARS,
+  MIN_COUNTED_MS,
+  MIN_WEAK_KEY_HITS,
   topWeakKeys,
   type KeyErrorMap,
   type TestResult,
@@ -71,11 +76,10 @@ function fillFrom(config: Config, random: boolean, passageIndex?: number) {
 }
 
 export function useTypingTest(config: Config) {
-  const starter = fillFrom(config, false)
   const [status, setStatus] = useState<Status>('idle')
-  const [text, setText] = useState(starter.text)
-  const [source, setSource] = useState<string | undefined>(starter.source)
-  const [wordCount, setWordCount] = useState(starter.wordCount)
+  const [text, setText] = useState('')
+  const [source, setSource] = useState<string | undefined>(undefined)
+  const [wordCount, setWordCount] = useState(0)
   const [caret, setCaret] = useState(0)
   const [typed, setTyped] = useState('')
   const [elapsedMs, setElapsedMs] = useState(0)
@@ -91,9 +95,7 @@ export function useTypingTest(config: Config) {
   const [liveNet, setLiveNet] = useState(0)
   const [liveAcc, setLiveAcc] = useState(100)
   const [pressedKey, setPressedKey] = useState<string | null>(null)
-  const [targetKey, setTargetKey] = useState<string | null>(() =>
-    starter.text[0] != null ? normalizeKey(starter.text[0]) : null,
-  )
+  const [targetKey, setTargetKey] = useState<string | null>(null)
   const [burstCount, setBurstCount] = useState(0)
   const [idleSecLeft, setIdleSecLeft] = useState<number | null>(null)
   const [remainingSec, setRemainingSec] = useState<number | null>(null)
@@ -116,7 +118,10 @@ export function useTypingTest(config: Config) {
   const samplesRef = useRef<number[]>([])
   const caretRef = useRef(0)
   const statusRef = useRef<Status>('idle')
-  const textRef = useRef(starter.text)
+  const textRef = useRef('')
+  const statsSavedRef = useRef(false)
+  const backspaceAtRef = useRef(0)
+  const insertedRef = useRef('')
   const configRef = useRef(config)
   const lastStrokeAtRef = useRef<number | null>(null)
   const lastTickRef = useRef<number | null>(null)
@@ -127,7 +132,6 @@ export function useTypingTest(config: Config) {
   const burstCountRef = useRef(0)
   const finishRef = useRef<(reason?: TestResult['endedReason']) => void>(() => {})
   const applyCharRef = useRef<(ch: string) => void>(() => {})
-  const lastWidthRef = useRef(config.boxWidth)
   const idleShownRef = useRef<number | null>(null)
   const remainShownRef = useRef<number | null>(null)
   const composingRef = useRef(false)
@@ -272,7 +276,10 @@ export function useTypingTest(config: Config) {
     const rawWpm = calcRawWpm(correct + incorrect, elapsed)
     const netWpm = calcNetWpm(correct, incorrect, elapsed)
     const accuracy = calcAccuracy(correct, incorrect)
-    const weakKeys = topWeakKeys(errorsRef.current)
+    const weakKeys = topWeakKeys(errorsRef.current).filter((item) => {
+      const perf = sessionStatsRef.current[item.key]
+      return !!perf && perf.correct + perf.incorrect >= MIN_WEAK_KEY_HITS
+    })
     const consistency = calcConsistency(samplesRef.current)
     const priorBest = personalBest(loadHistory())
     const cfg = configRef.current
@@ -308,9 +315,35 @@ export function useTypingTest(config: Config) {
       weakKeys,
       tip: coachingTip(netWpm, accuracy, weakKeys, priorBest),
       endedReason: reason,
+      counted: true,
+    }
+
+    const counted =
+      elapsed >= MIN_COUNTED_MS || correct + incorrect >= MIN_COUNTED_CHARS
+    if (!counted) {
+      next.counted = false
+      next.endedReason = 'short'
+      next.tip = 'This run is too short to count. Type for at least 15 seconds or 50 characters.'
+      statsSavedRef.current = false
+      sessionStatsRef.current = {}
+      setSessionKeyStats({})
+      setResult(next)
+      setStatus('finished')
+      statusRef.current = 'finished'
+      setElapsedMs(elapsed)
+      setLiveRaw(rawWpm)
+      setLiveNet(netWpm)
+      setLiveAcc(accuracy)
+      setWpmSamples([...samplesRef.current])
+      setErrors({ ...errorsRef.current })
+      setTargetKey(null)
+      showIdle(null)
+      setComposingText('')
+      return
     }
 
     persistSessionStats()
+    statsSavedRef.current = true
     setResult(next)
     setStatus('finished')
     statusRef.current = 'finished'
@@ -382,7 +415,7 @@ export function useTypingTest(config: Config) {
     const nextTyped = typedRef.current + inputChar
     typedRef.current = nextTyped
     setTyped(nextTyped)
-    const ok = inputChar === expected
+    const ok = charsMatch(inputChar, expected)
     if (ok) {
       correctRef.current += 1
       setCorrectChars(correctRef.current)
@@ -459,11 +492,17 @@ export function useTypingTest(config: Config) {
     showIdle(null)
     showRemaining(null)
     setComposingText('')
+    statsSavedRef.current = false
+    insertedRef.current = ''
     if (inputRef.current) inputRef.current.value = ''
   }, [])
 
   const discardRun = useCallback(() => {
     if (result) discardResult(result.id)
+    if (statsSavedRef.current) {
+      saveKeyStats(subtractKeyStats(loadKeyStats(), sessionStatsRef.current))
+      statsSavedRef.current = false
+    }
     setResult(null)
     reset()
   }, [result, reset])
@@ -482,17 +521,6 @@ export function useTypingTest(config: Config) {
     config.levelId,
     reset,
   ])
-
-  useEffect(() => {
-    if (config.textMode === 'exam') return
-    if (config.boxWidth <= 0) return
-    const prev = lastWidthRef.current
-    lastWidthRef.current = config.boxWidth
-    if (statusRef.current !== 'idle') return
-    if (prev > 0 && Math.abs(prev - config.boxWidth) < 40) return
-    const built = fillFrom(config, true)
-    applyBuilt(built)
-  }, [config.boxWidth, config])
 
   const armTicker = () => {
     clearTimer()
@@ -579,6 +607,35 @@ export function useTypingTest(config: Config) {
     armTicker()
   }
 
+  const undoChar = () => {
+    if (statusRef.current === 'finished') return
+    if (statusRef.current === 'running') noteStroke(Date.now())
+    showIdle(null)
+    if (caretRef.current === 0) return
+    const stroke = strokesRef.current.pop()
+    if (stroke) {
+      if (stroke.ok) {
+        correctRef.current = Math.max(0, correctRef.current - 1)
+        setCorrectChars(correctRef.current)
+      } else {
+        incorrectRef.current = Math.max(0, incorrectRef.current - 1)
+        setIncorrectChars(incorrectRef.current)
+      }
+      unrecordKey(stroke.expected, stroke.ok, stroke.strokeMs)
+      updateLive(Math.max(scoredMsRef.current, 1))
+    }
+    const nextCaret = caretRef.current - 1
+    caretRef.current = nextCaret
+    setCaret(nextCaret)
+    const nextTyped = typedRef.current.slice(0, -1)
+    typedRef.current = nextTyped
+    setTyped(nextTyped)
+    const liveWords = countWordOutcomes(textRef.current, nextTyped)
+    setCorrectWords(correctWordsRef.current + liveWords.correctWords)
+    setIncorrectWords(incorrectWordsRef.current + liveWords.incorrectWords)
+    syncTarget(textRef.current, nextCaret)
+  }
+
   const onKeyDown = useCallback((e: KeyboardEvent) => {
     if (!configRef.current.captureKeys) return
     if (Date.now() < ignoreKeyUntilRef.current) return
@@ -594,9 +651,8 @@ export function useTypingTest(config: Config) {
         target.isContentEditable === true)
     if (inOtherField) return
 
-    if (e.key === 'Tab') {
-      e.preventDefault()
-      reset()
+    if (e.key === 'Escape') {
+      inputRef.current?.blur()
       return
     }
 
@@ -618,31 +674,8 @@ export function useTypingTest(config: Config) {
 
     if (e.key === 'Backspace') {
       e.preventDefault()
-      if (statusRef.current === 'running') noteStroke(Date.now())
-      showIdle(null)
-      if (caretRef.current === 0) return
-      const stroke = strokesRef.current.pop()
-      if (stroke) {
-        if (stroke.ok) {
-          correctRef.current = Math.max(0, correctRef.current - 1)
-          setCorrectChars(correctRef.current)
-        } else {
-          incorrectRef.current = Math.max(0, incorrectRef.current - 1)
-          setIncorrectChars(incorrectRef.current)
-        }
-        unrecordKey(stroke.expected, stroke.ok, stroke.strokeMs)
-        updateLive(Math.max(scoredMsRef.current, 1))
-      }
-      const nextCaret = caretRef.current - 1
-      caretRef.current = nextCaret
-      setCaret(nextCaret)
-      const nextTyped = typedRef.current.slice(0, -1)
-      typedRef.current = nextTyped
-      setTyped(nextTyped)
-      const liveWords = countWordOutcomes(textRef.current, nextTyped)
-      setCorrectWords(correctWordsRef.current + liveWords.correctWords)
-      setIncorrectWords(incorrectWordsRef.current + liveWords.incorrectWords)
-      syncTarget(textRef.current, nextCaret)
+      backspaceAtRef.current = Date.now()
+      undoChar()
       return
     }
 
@@ -652,12 +685,11 @@ export function useTypingTest(config: Config) {
       return
     }
 
-    const fromField = e.target === inputRef.current
-    if (imeModeRef.current && fromField && e.key.length === 1) return
-
+    // Textarea keystrokes arrive again as beforeinput/input. Apply here only
+    // when focus is elsewhere, so desktop still types without a click.
     if (e.key.length !== 1) return
+    if (e.target === inputRef.current) return
     e.preventDefault()
-    pendingKeyRef.current = e.key
     applyCharRef.current(e.key)
   }, [reset])
 
@@ -682,6 +714,30 @@ export function useTypingTest(config: Config) {
       setComposingText('')
       el.value = ''
       const data = e.data || ''
+      if (!data || !configRef.current.captureKeys) return
+      insertedRef.current = data
+      for (let i = 0; i < data.length; i++) applyCharRef.current(data[i])
+    }
+    const onBeforeInput = (e: InputEvent) => {
+      if (!configRef.current.captureKeys) return
+      if (e.inputType === 'insertCompositionText') return
+      if (e.inputType === 'deleteContentBackward') {
+        e.preventDefault()
+        if (Date.now() - backspaceAtRef.current < 40) return
+        backspaceAtRef.current = Date.now()
+        undoChar()
+        return
+      }
+      if (
+        e.inputType !== 'insertText' &&
+        e.inputType !== 'insertReplacementText'
+      ) {
+        return
+      }
+      const data = e.data || ''
+      if (!data || composingRef.current) return
+      e.preventDefault()
+      insertedRef.current = data
       for (let i = 0; i < data.length; i++) applyCharRef.current(data[i])
     }
     const onInput = () => {
@@ -692,12 +748,18 @@ export function useTypingTest(config: Config) {
       }
       const value = el.value
       el.value = ''
-      if (!value) return
-      if (pendingKeyRef.current && value === pendingKeyRef.current) {
-        pendingKeyRef.current = ''
+      if (!value) {
+        insertedRef.current = ''
         return
       }
-      pendingKeyRef.current = ''
+      if (
+        insertedRef.current &&
+        (value === insertedRef.current || value.endsWith(insertedRef.current))
+      ) {
+        insertedRef.current = ''
+        return
+      }
+      insertedRef.current = ''
       if (Date.now() < ignoreKeyUntilRef.current) return
       for (let i = 0; i < value.length; i++) applyCharRef.current(value[i])
     }
@@ -705,11 +767,13 @@ export function useTypingTest(config: Config) {
     el.addEventListener('compositionstart', onStart)
     el.addEventListener('compositionupdate', onUpdate)
     el.addEventListener('compositionend', onEnd)
+    el.addEventListener('beforeinput', onBeforeInput)
     el.addEventListener('input', onInput)
     return () => {
       el.removeEventListener('compositionstart', onStart)
       el.removeEventListener('compositionupdate', onUpdate)
       el.removeEventListener('compositionend', onEnd)
+      el.removeEventListener('beforeinput', onBeforeInput)
       el.removeEventListener('input', onInput)
     }
   }, [status])

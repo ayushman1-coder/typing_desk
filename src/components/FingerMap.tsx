@@ -7,8 +7,15 @@ import {
   FINGERS,
   fingerFor,
   fingerKeyLabel,
+  latinNeedsShift,
+  preferredShiftKey,
 } from '../lib/fingers'
-import { INSCRIPT_BY_KEY, isDevanagari, physicalKeyForChar } from '../lib/inscript'
+import {
+  INSCRIPT_BY_KEY,
+  inscriptUsesShift,
+  isDevanagari,
+  physicalKeyForChar,
+} from '../lib/inscript'
 
 export type KeyboardLayout = 'english' | 'hindi'
 
@@ -42,15 +49,17 @@ export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) 
     targetKey !== '\n' &&
     !targetFinger &&
     !(hindi && isDevanagari(targetKey) && physicalKeyForChar(targetKey))
+  const shiftOn =
+    targetKey != null &&
+    (inscriptUsesShift(targetKey) ||
+      (!isDevanagari(targetKey) && latinNeedsShift(targetKey)))
+  const shiftKey = shiftOn && targetBase ? preferredShiftKey(targetBase) : null
+  const rows = [...FINGER_KEYBOARD.slice(0, 4), ['shift-l', ' ', 'shift-r']]
 
   const spoken = symbol
     ? `Next character ${targetKey} is a symbol. Type it exactly.`
     : targetFinger
-      ? `Next ${
-          hindi && targetBase && INSCRIPT_BY_KEY[targetBase]
-            ? INSCRIPT_BY_KEY[targetBase].primary
-            : fingerKeyLabel(targetBase || '')
-        } with ${targetFinger.name}${
+      ? `Next ${shiftOn ? `Shift + ${targetKey}` : targetKey} with ${targetFinger.name}${
           pressedBase ? `. Pressed ${fingerKeyLabel(pressedBase)}` : ''
         }.`
       : pressedBase
@@ -105,7 +114,7 @@ export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) 
         aria-label={spoken}
       >
         <div className="mx-auto flex w-full max-w-[44rem] flex-col items-center gap-1">
-          {FINGER_KEYBOARD.map((row, ri) => (
+          {rows.map((row, ri) => (
             <div
               key={ri}
               className="flex w-full justify-center gap-0.5 sm:gap-1"
@@ -114,9 +123,19 @@ export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) 
               }}
             >
               {row.map((key) => {
-                const info = fingerFor(key)
-                const isTarget = targetBase === key
-                const isPressed = pressedBase === key
+                const isShift = key === 'shift-l' || key === 'shift-r'
+                const info = isShift
+                  ? FINGERS.find(
+                      (f) => f.id === (key === 'shift-l' ? 'left-pinky' : 'right-pinky'),
+                    )
+                  : fingerFor(key)
+                const isTarget = targetBase === key || shiftKey === key
+                const isPressed =
+                  pressedBase === key ||
+                  (isShift &&
+                    (pressedKey === 'shift' ||
+                      pressedKey === 'Shift' ||
+                      pressedBase === key))
                 const inscript = INSCRIPT_BY_KEY[key]
                 return (
                   <div
@@ -126,7 +145,9 @@ export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) 
                       hindi ? 'h-10 sm:h-12' : 'h-7 sm:h-9',
                       key === ' '
                         ? 'basis-[42%] sm:w-52 sm:flex-none sm:basis-auto'
-                        : 'sm:w-9 sm:flex-none sm:basis-auto',
+                        : isShift
+                          ? 'basis-[18%] sm:w-16 sm:flex-none sm:basis-auto'
+                          : 'sm:w-9 sm:flex-none sm:basis-auto',
                       isPressed ? 'translate-y-[1px] scale-95 brightness-125' : '',
                       isTarget
                         ? 'ring-2 ring-ink ring-offset-1 ring-offset-[var(--panel)]'
@@ -156,7 +177,7 @@ export function FingerMap({ targetKey, pressedKey, layout = 'english' }: Props) 
                       </>
                     ) : (
                       <span className="font-mono text-[9px] font-semibold uppercase sm:text-xs">
-                        {fingerKeyLabel(key)}
+                        {isShift ? 'shift' : fingerKeyLabel(key)}
                       </span>
                     )}
                   </div>
