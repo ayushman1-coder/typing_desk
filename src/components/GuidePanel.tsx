@@ -33,8 +33,12 @@ export function GuidePanel({
 
   const go = (tip: GuideTip) => {
     if (!tip.action) return
-    if (tip.action.lessonHint && onOpenLesson) {
-      onOpenLesson(tip.action.lessonHint)
+    if (tip.action.lessonHint) {
+      onOpenLesson?.(tip.action.lessonHint)
+      router.push(
+        `/learn?lesson=${encodeURIComponent(tip.action.lessonHint)}`,
+      )
+      return
     }
     router.push(tip.action.href)
   }

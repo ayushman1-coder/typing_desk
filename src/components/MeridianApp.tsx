@@ -51,15 +51,23 @@ function formatClock(total: number) {
 
 type Props = {
   initialView?: View
+  initialLessonId?: string
 }
 
-export default function MeridianApp({ initialView = 'practice' }: Props) {
+export default function MeridianApp({
+  initialView = 'practice',
+  initialLessonId,
+}: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const { theme, toggle } = useTheme()
   const [chapterId, setChapterId] = useState(1)
   const [levelId, setLevelId] = useState(1)
-  const [lessonId, setLessonId] = useState(LEARN_LESSONS[0].id)
+  const [lessonId, setLessonId] = useState(() =>
+    LEARN_LESSONS.some((l) => l.id === initialLessonId)
+      ? (initialLessonId as string)
+      : LEARN_LESSONS[0].id,
+  )
   const [punctuation] = useState(true)
   const [examLang, setExamLang] = useState<ExamLang>('english')
   const [examMinutes, setExamMinutes] = useState(5)
@@ -121,6 +129,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
       examWords: view === 'exam' ? examWords : 0,
       chapterId,
       levelId,
+      captureKeys: view === 'practice' || view === 'learn' || view === 'exam',
     }),
     [
       view,
@@ -137,6 +146,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
   )
 
   const test = useTypingTest(config)
+  const controlsLocked = test.status === 'running' || test.status === 'paused'
   const refreshHistory = () => setHistory(loadHistory())
 
   const displayHistory =
@@ -551,16 +561,19 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
               <>
                 <ModeChip
                   active={examLang === 'english'}
+                  disabled={controlsLocked}
                   onClick={() => setExamLang('english')}
                   label="English"
                 />
                 <ModeChip
                   active={examLang === 'hindi'}
+                  disabled={controlsLocked}
                   onClick={() => setExamLang('hindi')}
                   label="Hindi"
                 />
                 <ModeChip
                   active={examLang === 'mixed'}
+                  disabled={controlsLocked}
                   onClick={() => setExamLang('mixed')}
                   label="Mixed"
                 />
@@ -640,6 +653,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
                 <ModeChip
                   key={lesson.id}
                   active={lessonId === lesson.id}
+                  disabled={controlsLocked}
                   onClick={() => setLessonId(lesson.id)}
                   label={lesson.title}
                 />
@@ -653,6 +667,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
                   <ModeChip
                     key={ch.id}
                     active={chapterId === ch.id}
+                    disabled={controlsLocked}
                     onClick={() => selectChapter(ch.id)}
                     label={`Ch ${ch.id}`}
                   />
@@ -663,6 +678,7 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
                   <ModeChip
                     key={lv.id}
                     active={levelId === lv.id}
+                    disabled={controlsLocked}
                     onClick={() => setLevelId(lv.id)}
                     label={lv.title}
                   />
@@ -691,9 +707,9 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
 
           {view === 'exam' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              Set minutes and how many words you want — longer time suggests more
-              words (~40 per minute); you can type any word count. The paragraph
-              grows to match. Plain numbers only (no maths symbols). Idle{' '}
+              Set minutes and how many words each passage should hold. The clock
+              ends the exam; finishing a passage loads another until time runs
+              out. Longer time suggests more words (~40 per minute). Idle{' '}
               {test.idleLimitSec}s pauses — press Enter to continue. Hindi and
               Mixed use your system Hindi keyboard.
             </p>
@@ -741,16 +757,19 @@ function ModeChip({
   active,
   onClick,
   label,
+  disabled,
 }: {
   active: boolean
   onClick: () => void
   label: string
+  disabled?: boolean
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
+      disabled={disabled}
+      className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 ${
         active
           ? 'bg-teal text-on-strong shadow-sm'
           : 'bg-panel text-ink-soft ring-1 ring-edge hover:bg-panel-muted'

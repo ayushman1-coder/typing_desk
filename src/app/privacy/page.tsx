@@ -67,13 +67,15 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <span className="font-semibold text-ink">On this device:</span> your
-            practice history and key stats in browser storage. You can export,
-            import, or clear them from Your lane anytime.
+            practice history and key stats stay in this browser. Export, import,
+            or clear them from Your lane. Practice does not upload runs to the
+            cloud.
           </li>
           <li>
-            <span className="font-semibold text-ink">In the cloud (signed-in):</span>{' '}
-            profile fields (name, email from sign-in, optional phone) plus synced
-            sessions and key stats, scoped only to your account id.
+            <span className="font-semibold text-ink">Cloud account data:</span>{' '}
+            only created if a signed-in request explicitly writes a profile.
+            Opening the site does not create an account row. There is no
+            automatic sync of your typing history.
           </li>
         </ul>
 
@@ -95,8 +97,8 @@ export default function PrivacyPage() {
         <h2 className="font-display text-lg font-bold text-ink">Your controls</h2>
         <p>
           Clear local progress from Your lane (Export first if you want a backup).
-          To erase cloud copies tied to your signed-in Cursor identity, use the
-          button below on the published site while signed in.
+          The button below deletes a cloud profile only if one already exists for
+          your signed-in identity. It does not erase this browser’s history.
         </p>
       </section>
 
@@ -105,8 +107,9 @@ export default function PrivacyPage() {
           Delete my cloud data
         </p>
         <p className="mt-1 text-sm text-pending">
-          Removes your profile, synced sessions, and key stats from Meridian’s
-          database. Does not clear this browser’s localStorage.
+          Deletes a cloud profile, sessions, and key stats if any exist. Does
+          not clear this browser’s saved practice. Preview sessions cannot
+          change production data.
         </p>
         <button
           type="button"
