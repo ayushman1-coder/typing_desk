@@ -4,6 +4,18 @@
 
 const DEFAULT_MAX_BYTES = 64 * 1024 // 64 KiB
 
+/** Preview hosts must not read or write the production account database. */
+export function previewIsolationResponse(stage: string | undefined): Response | null {
+  if (stage !== 'preview') return null
+  return Response.json(
+    {
+      error: 'preview_isolated',
+      message: 'Preview sessions cannot read or change production account data.',
+    },
+    { status: 403, headers: { 'cache-control': 'no-store' } },
+  )
+}
+
 export function sameOriginOrFail(request: Request): Response | null {
   const method = request.method.toUpperCase()
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return null

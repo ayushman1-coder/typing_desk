@@ -5,7 +5,6 @@ import {
   getProfile,
   listKeyStats,
   listSessions,
-  upsertProfile,
 } from '../../../lib/account'
 import {
   clientKey,
@@ -13,6 +12,7 @@ import {
   rateLimitResponse,
 } from '../../../lib/rateLimit'
 import {
+  previewIsolationResponse,
   sameOriginOrFail,
   withSecurityHeaders,
 } from '../../../lib/requestGuard'
@@ -41,12 +41,38 @@ export async function GET(request: Request) {
     )
   }
 
-  const profile = await upsertProfile({
-    sub: identity.sub,
-    email: identity.email || '',
-    name: identity.name || '',
-  })
-  const stored = (await getProfile(identity.sub)) ?? profile
+  const preview = previewIsolationResponse(identity.stage)
+  if (preview) return withSecurityHeaders(preview)
+
+  const stored = await getProfile(identity.sub)
+  if (!stored) {
+    return withSecurityHeaders(
+      Response.json(
+        {
+          signedIn: true,
+          simulated: identity.simulated === true,
+          stage: identity.stage,
+          viewer: {
+            sub: identity.sub,
+            email: identity.email,
+            emailVerified: identity.emailVerified,
+            name: identity.name,
+            appVisibility: identity.appVisibility,
+          },
+          profile: null,
+          summary: {
+            sessionCount: 0,
+            bestNetWpm: 0,
+            avgNetWpm: 0,
+            avgAccuracy: 0,
+          },
+          sessions: [],
+          keyStats: {},
+        },
+        { headers: { 'cache-control': 'private, no-store' } },
+      ),
+    )
+  }
   const summary = await accountSummary(identity.sub)
   const sessions = await listSessions(identity.sub, 30)
   const keys = await listKeyStats(identity.sub)
@@ -129,6 +155,8 @@ export async function DELETE(request: Request) {
       Response.json({ error: 'not_a_person' }, { status: 403 }),
     )
   }
+  const preview = previewIsolationResponse(identity.stage)
+  if (preview) return withSecurityHeaders(preview)
 
   const result = await deleteUserData(identity.sub)
   return withSecurityHeaders(

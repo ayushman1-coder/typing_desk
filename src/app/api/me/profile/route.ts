@@ -6,6 +6,7 @@ import {
   rateLimitResponse,
 } from '../../../../lib/rateLimit'
 import {
+  previewIsolationResponse,
   readJsonBody,
   sameOriginOrFail,
   withSecurityHeaders,
@@ -27,6 +28,8 @@ export async function PATCH(request: Request) {
       Response.json({ error: 'not_a_person' }, { status: 403 }),
     )
   }
+  const preview = previewIsolationResponse(identity.stage)
+  if (preview) return withSecurityHeaders(preview)
 
   await upsertProfile({
     sub: identity.sub,
