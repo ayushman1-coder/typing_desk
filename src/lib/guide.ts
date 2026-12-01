@@ -137,7 +137,7 @@ export function buildPersonalGuide(
         strength: keyStrength(perf, maxWpm),
       }
     })
-    .filter((r) => r.total >= 10 && r.incorrect > 0)
+    .filter((r) => r.total >= 30 && r.incorrect > 0)
     .sort((a, b) => {
       if (a.strength < 0 && b.strength >= 0) return 1
       if (b.strength < 0 && a.strength >= 0) return -1

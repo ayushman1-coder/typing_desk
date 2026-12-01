@@ -2,7 +2,26 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { EXAM_PRESETS, type ExamCategory, type ExamLangCode, type ExamPresetId } from '../data/examPresets'
+import { EXAM_MISTAKE_RULES } from '../data/examRules'
 import { buildPersonalGuide, fingerHintForKey, type GuideTip } from '../lib/guide'
+import {
+  dailyPlan,
+  latestAverages,
+  rankedMistakeTypes,
+  readinessLine,
+} from '../lib/dailyPlan'
+import {
+  DEFAULT_ONBOARDING,
+  loadMocks,
+  loadOnboarding,
+  loadStreak,
+  saveOnboarding,
+  targetFor,
+  type ExamMock,
+  type Onboarding,
+} from '../lib/examStorage'
+import { t, type UiLang } from '../lib/i18n'
 import type { KeyPerfMap } from '../lib/keyStats'
 import type { TestResult } from '../lib/stats'
 
@@ -10,23 +29,38 @@ type Props = {
   sessionKeyStats?: KeyPerfMap
   liveHistory?: TestResult[]
   onOpenLesson?: (lessonId: string) => void
+  uiLang?: UiLang
 }
+
+const CATEGORIES: ExamCategory[] = ['UR', 'OBC', 'EWS', 'SC', 'ST', 'PwD']
 
 export function GuidePanel({
   sessionKeyStats = {},
   liveHistory,
   onOpenLesson,
+  uiLang = 'en',
 }: Props) {
+  const copy = t(uiLang)
   const router = useRouter()
   const [tick, setTick] = useState(0)
+  const [onboard, setOnboard] = useState<Onboarding | null>(null)
+  const [draft, setDraft] = useState<Onboarding>(DEFAULT_ONBOARDING)
+  const [editing, setEditing] = useState(false)
+  const [mocks, setMocks] = useState<ExamMock[]>([])
+  const [streak, setStreak] = useState({ count: 0, lastDay: '' })
 
   useEffect(() => {
+    const saved = loadOnboarding()
+    setOnboard(saved)
+    setDraft(saved ?? DEFAULT_ONBOARDING)
+    setEditing(!saved)
+    setMocks(loadMocks())
+    setStreak(loadStreak())
     setTick((t) => t + 1)
   }, [liveHistory, sessionKeyStats])
 
   const guide = useMemo(
     () => buildPersonalGuide(liveHistory, sessionKeyStats),
-    // tick forces refresh after storage-backed sessions
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [liveHistory, sessionKeyStats, tick],
   )
@@ -35,51 +69,208 @@ export function GuidePanel({
     if (!tip.action) return
     if (tip.action.lessonHint) {
       onOpenLesson?.(tip.action.lessonHint)
-      router.push(
-        `/learn?lesson=${encodeURIComponent(tip.action.lessonHint)}`,
-      )
+      router.push(`/learn?lesson=${encodeURIComponent(tip.action.lessonHint)}`)
       return
     }
     router.push(tip.action.href)
   }
 
+  const target = onboard ? targetFor(onboard) : { wpm: 0, error: 0 }
+  const you = latestAverages(mocks, onboard?.language)
+  const ranked = rankedMistakeTypes(mocks)
+  const plan = dailyPlan(onboard, mocks)
+  const readyLine = readinessLine(mocks, onboard)
+  const wpmPct = target.wpm > 0 ? Math.min(100, Math.round((you.wpm / target.wpm) * 100)) : 0
+  const errPct =
+    target.error > 0 && you.n
+      ? Math.min(100, Math.round((1 - you.error / Math.max(target.error, you.error || 1)) * 100))
+      : 0
+
   return (
     <section className="rise-in mt-8 space-y-6">
+      <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-8">
+        <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-teal">
+          {copy.onboardingTitle}
+        </p>
+        {editing || !onboard ? (
+          <form
+            className="mt-4 space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              saveOnboarding(draft)
+              setOnboard(draft)
+              setEditing(false)
+            }}
+          >
+            <label className="block text-sm text-ink-soft">
+              {copy.preset}
+              <select
+                className="mt-1 w-full rounded-xl border border-edge bg-panel-muted px-3 py-2 text-ink"
+                value={draft.presetId}
+                onChange={(e) =>
+                  setDraft((d) => ({ ...d, presetId: e.target.value as ExamPresetId }))
+                }
+              >
+                {EXAM_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {uiLang === 'hi' ? p.nameHi : p.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {(['english', 'hindi'] as ExamLangCode[]).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setDraft((d) => ({ ...d, language: l }))}
+                  className={`rounded-full px-3 py-1.5 text-sm ${
+                    draft.language === l ? 'bg-teal text-on-strong' : 'bg-panel-muted'
+                  }`}
+                >
+                  {l === 'english' ? copy.english : copy.hindi}
+                </button>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {CATEGORIES.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setDraft((d) => ({ ...d, category: c }))}
+                  className={`rounded-full px-3 py-1.5 text-sm ${
+                    draft.category === c ? 'bg-ink text-mist' : 'bg-panel-muted'
+                  }`}
+                >
+                  {c}
+                </button>
+              ))}
+            </div>
+            <label className="block text-sm text-ink-soft">
+              {copy.examDate}
+              <input
+                type="date"
+                className="mt-1 w-full rounded-xl border border-edge bg-panel-muted px-3 py-2 text-ink"
+                value={draft.examDate}
+                onChange={(e) => setDraft((d) => ({ ...d, examDate: e.target.value }))}
+              />
+            </label>
+            <button
+              type="submit"
+              className="min-h-11 rounded-xl bg-teal px-4 py-2 text-sm font-semibold text-on-strong"
+            >
+              {copy.saveTarget}
+            </button>
+          </form>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl font-bold text-ink">
+                {EXAM_PRESETS.find((p) => p.id === onboard.presetId)?.name}
+              </h2>
+              <p className="text-sm text-ink-soft">
+                {onboard.language} · {onboard.category}
+                {onboard.examDate ? ` · ${onboard.examDate}` : ''}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="rounded-xl border border-edge px-3 py-1.5 text-sm"
+            >
+              {copy.editTarget}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {onboard && (
+        <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-8">
+          <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-teal">
+            {copy.gapTitle}
+          </p>
+          <p className="mt-2 text-sm text-ink">
+            {copy.youLine}: {you.n ? `${you.wpm} exam net WPM, ${you.error}% errors` : 'no mocks yet'}.{' '}
+            {copy.targetLine}: {target.wpm ? `${target.wpm} WPM, ` : ''}under {target.error}% errors.
+          </p>
+          <Bar label="Speed vs target" pct={wpmPct} />
+          <Bar label="Errors vs limit" pct={Math.max(0, errPct)} />
+          <p className="mt-3 text-sm font-medium text-ink">{readyLine}</p>
+          <p className="mt-1 text-[11px] text-pending">{copy.formulaExam}</p>
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="rounded-2xl border border-edge bg-panel p-5">
+          <p className="font-display text-lg font-bold text-ink">{copy.dailyPlan}</p>
+          <p className="mt-2 text-sm text-ink-soft">{plan}</p>
+        </div>
+        <div className="rounded-2xl border border-edge bg-panel p-5">
+          <p className="font-display text-lg font-bold text-ink">{copy.streak}</p>
+          <p className="mt-2 font-display text-3xl font-bold text-teal">{streak.count}</p>
+          <p className="text-xs text-pending">{streak.lastDay || '—'}</p>
+        </div>
+      </div>
+
+      {ranked.length > 0 && (
+        <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+          <h3 className="font-display text-lg font-bold text-ink">Coaching by mistake type</h3>
+          <ul className="mt-4 space-y-3">
+            {ranked.slice(0, 6).map((r) => (
+              <li key={r.kind} className="rounded-xl bg-panel-muted px-3 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-semibold text-ink">
+                    {uiLang === 'hi'
+                      ? EXAM_MISTAKE_RULES[r.kind].labelHi
+                      : EXAM_MISTAKE_RULES[r.kind].label}{' '}
+                    · {r.count}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (r.drill.lesson) onOpenLesson?.(r.drill.lesson)
+                      router.push(
+                        r.drill.lesson
+                          ? `/learn?lesson=${encodeURIComponent(r.drill.lesson)}`
+                          : r.drill.href,
+                      )
+                    }}
+                    className="rounded-lg bg-teal px-3 py-1.5 text-xs font-semibold text-on-strong"
+                  >
+                    {r.drill.label}
+                  </button>
+                </div>
+                {r.impact && <p className="mt-1 text-sm text-ink-soft">{r.impact}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-8">
         <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-teal">
           Personal guide
         </p>
         <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          Coaching from your mistakes
+          Per-key advice
         </h2>
-        <p className="mt-2 max-w-2xl text-sm text-ink-soft sm:text-base">
-          Built only from this browser&apos;s runs and key stats — your profile stays local. Export /
-          Import in Practice if you switch devices.
-        </p>
-        <p className="mt-3 text-sm font-medium text-ink">{guide.summary}</p>
-
+        <p className="mt-2 max-w-2xl text-sm text-ink-soft sm:text-base">{guide.summary}</p>
         {guide.ready && (
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
             <Stat label="Runs (this device)" value={String(guide.runCount)} />
-            <Stat label="Avg net (10)" value={guide.avgNet ? String(guide.avgNet) : '—'} />
-            <Stat
-              label="Avg accuracy"
-              value={guide.avgAcc ? `${guide.avgAcc}%` : '—'}
-            />
+            <Stat label="Avg practice net (10)" value={guide.avgNet ? String(guide.avgNet) : '—'} />
+            <Stat label="Avg accuracy" value={guide.avgAcc ? `${guide.avgAcc}%` : '—'} />
           </div>
         )}
       </div>
 
-      {!guide.ready && guide.emptyReason && (
-        <div className="rounded-2xl border border-dashed border-edge bg-panel px-5 py-8 text-center">
-          <p className="text-sm text-pending">{guide.emptyReason}</p>
-        </div>
-      )}
-
       {guide.weakKeys.length > 0 && (
         <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
           <h3 className="font-display text-lg font-bold text-ink">Your weak keys</h3>
-          <p className="mt-1 text-sm text-pending">Ranked from misses on this device</p>
+          <p className="mt-1 text-sm text-pending">
+            Shown only after 30 hits on that key · {copy.weakKeyMin} {guide.runCount}{' '}
+            {copy.mocks}
+          </p>
           <ul className="mt-4 space-y-2">
             {guide.weakKeys.map((k) => (
               <li
@@ -139,6 +330,20 @@ export function GuidePanel({
         ))}
       </div>
     </section>
+  )
+}
+
+function Bar({ label, pct }: { label: string; pct: number }) {
+  return (
+    <div className="mt-3">
+      <div className="flex justify-between text-xs text-pending">
+        <span>{label}</span>
+        <span>{pct}%</span>
+      </div>
+      <div className="mt-1 h-2 overflow-hidden rounded-full bg-panel-muted">
+        <div className="h-full rounded-full bg-teal" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
   )
 }
 

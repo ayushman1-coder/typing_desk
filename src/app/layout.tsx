@@ -1,11 +1,17 @@
 import type { Metadata } from 'next'
 import Script from 'next/script'
+import { PwaRegister } from '../components/PwaRegister'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Meridian — Honest Typing Practice',
+  title: 'Meridian — SSC & CPCT typing practice',
   description:
-    'Honest typing practice with net WPM, word bursts that fill the box, and weak-key analysis.',
+    'Practice and real-exam mocks for SSC CGL DEST, CHSL, CPCT, High Court and railway typing tests. Local-only progress.',
+  appleWebApp: {
+    capable: true,
+    title: 'Meridian',
+    statusBarStyle: 'default',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -18,9 +24,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@500;700&family=Outfit:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
           rel="stylesheet"
         />
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/icon-192.png" />
         <Script src="/theme-boot.js" strategy="beforeInteractive" />
       </head>
-      <body>{children}</body>
+      <body>
+        <PwaRegister />
+        {children}
+      </body>
     </html>
   )
 }
