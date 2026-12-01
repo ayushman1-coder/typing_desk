@@ -2,10 +2,13 @@ import type { NextConfig } from 'next'
 
 const isProd = process.env.NODE_ENV === 'production'
 
-/** Production CSP drops unsafe-eval; inline kept only for the theme boot script. */
+/**
+ * Production CSP avoids script 'unsafe-inline' (theme boot is /theme-boot.js).
+ * style-src keeps 'unsafe-inline' only where the CSS runtime needs it for fonts/theme.
+ */
 function contentSecurityPolicy(): string {
   const scriptSrc = isProd
-    ? "script-src 'self' 'unsafe-inline'"
+    ? "script-src 'self'"
     : "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
 
   return [
