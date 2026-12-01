@@ -728,7 +728,10 @@ export default function MeridianApp({ initialView = 'practice' }: Props) {
 
       <footer className="mt-auto pt-12 text-center text-xs text-pending">
         Meridian · {test.idleLimitSec}s idle → Enter to continue · Tab to restart
-        · local progress only
+        · local progress only ·{' '}
+        <a href="/privacy" className="font-medium text-teal hover:underline">
+          Privacy
+        </a>
       </footer>
     </div>
   )
