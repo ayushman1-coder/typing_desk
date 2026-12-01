@@ -173,6 +173,14 @@ export function RealExam({ uiLang, onSaved }: Props) {
 
   const onBoxKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Tab') e.preventDefault()
+    // One press → one character. Block OS key-repeat while a key is held.
+    if (
+      e.repeat &&
+      (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter')
+    ) {
+      e.preventDefault()
+      return
+    }
     if (!allowBackspace && e.key === 'Backspace') {
       e.preventDefault()
       return

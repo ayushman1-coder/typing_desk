@@ -112,6 +112,8 @@ export function useTypingTest(config: Config) {
   const incorrectWordsRef = useRef(0)
   /** Current-passage strokes so Backspace can unwind scores. */
   const strokesRef = useRef<{ expected: string; ok: boolean; strokeMs: number }[]>([])
+  /** Physical keys currently held — OS auto-repeat must not advance the caret. */
+  const heldKeysRef = useRef(new Set<string>())
   /** Char already applied from keydown, so a following input event is not double-counted. */
   const pendingKeyRef = useRef('')
   const errorsRef = useRef<KeyErrorMap>({})
@@ -502,6 +504,7 @@ export function useTypingTest(config: Config) {
     setComposingText('')
     statsSavedRef.current = false
     insertedRef.current = ''
+    heldKeysRef.current.clear()
     if (inputRef.current) inputRef.current.value = ''
   }, [])
 
@@ -664,6 +667,16 @@ export function useTypingTest(config: Config) {
       return
     }
 
+    const strokeKey =
+      e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter'
+    const holdId = e.code || e.key
+    // One physical press → one character. Holding a key must not keep racing the caret.
+    if (strokeKey && (e.repeat || heldKeysRef.current.has(holdId))) {
+      e.preventDefault()
+      return
+    }
+    if (strokeKey) heldKeysRef.current.add(holdId)
+
     if (statusRef.current === 'paused') {
       if (e.key === 'Enter') {
         e.preventDefault()
@@ -701,10 +714,21 @@ export function useTypingTest(config: Config) {
     applyCharRef.current(e.key)
   }, [reset])
 
+  const onKeyUp = useCallback((e: KeyboardEvent) => {
+    heldKeysRef.current.delete(e.code || e.key)
+  }, [])
+
   useEffect(() => {
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [onKeyDown])
+    window.addEventListener('keyup', onKeyUp)
+    const clearHeld = () => heldKeysRef.current.clear()
+    window.addEventListener('blur', clearHeld)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', clearHeld)
+    }
+  }, [onKeyDown, onKeyUp])
 
   useEffect(() => {
     const el = inputRef.current
