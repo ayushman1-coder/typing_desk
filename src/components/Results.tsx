@@ -23,6 +23,29 @@ export function Results({
   const idleEnded = result.endedReason === 'idle'
   const timerEnded = result.endedReason === 'timer'
 
+  if (result.counted === false) {
+    return (
+      <section className="overflow-hidden rounded-2xl border border-edge bg-panel px-5 py-8 text-center sm:px-8">
+        <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-amber">
+          Not saved
+        </p>
+        <h2 className="mt-2 font-display text-2xl font-bold text-ink">
+          Run too short to count
+        </h2>
+        <p className="mx-auto mt-2 max-w-md text-sm text-ink-soft">
+          {result.tip}
+        </p>
+        <button
+          type="button"
+          onClick={onAgain}
+          className="mt-6 min-h-11 rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong"
+        >
+          Try again
+        </button>
+      </section>
+    )
+  }
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 16 }}
@@ -124,7 +147,7 @@ export function Results({
           >
             Discard this run
           </button>
-          <p className="self-center text-xs text-pending">or press Enter / Tab</p>
+          <p className="self-center text-xs text-pending">or press Enter</p>
         </div>
       </div>
     </motion.section>

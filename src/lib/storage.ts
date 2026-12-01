@@ -33,9 +33,14 @@ export function clearHistory(): void {
   localStorage.removeItem(HISTORY_KEY)
 }
 
+export function countedHistory(history: TestResult[]): TestResult[] {
+  return history.filter((h) => h.counted !== false)
+}
+
 export function personalBest(history: TestResult[]): number {
-  if (history.length === 0) return 0
-  return Math.max(...history.map((h) => h.netWpm))
+  const rows = countedHistory(history)
+  if (rows.length === 0) return 0
+  return Math.max(...rows.map((h) => h.netWpm))
 }
 
 /** Best excluding a specific run (for fair comparison after this run saved). */
@@ -45,13 +50,13 @@ export function personalBestExcluding(history: TestResult[], id: string): number
 }
 
 export function averageWpm(history: TestResult[], n = 10): number {
-  const slice = history.slice(0, n)
+  const slice = countedHistory(history).slice(0, n)
   if (slice.length === 0) return 0
   return Math.round(slice.reduce((s, h) => s + h.netWpm, 0) / slice.length)
 }
 
 export function averageAccuracy(history: TestResult[], n = 10): number {
-  const slice = history.slice(0, n)
+  const slice = countedHistory(history).slice(0, n)
   if (slice.length === 0) return 0
   return Math.round((slice.reduce((s, h) => s + h.accuracy, 0) / slice.length) * 10) / 10
 }
@@ -85,9 +90,34 @@ const LABELS: Record<ModeBucket, string> = {
   other: 'Other',
 }
 
+export function formatModeLabel(mode: string): string {
+  if (mode.startsWith('practice:')) {
+    const match = mode.match(/practice:ch(\d+):L(\d+):(\d+)m/)
+    if (match) return `Practice · Ch ${match[1]} L${match[2]} · ${match[3]} min`
+    return 'Practice'
+  }
+  if (mode.startsWith('learn:')) {
+    const lesson = mode.slice('learn:'.length).replace(/-/g, ' ')
+    return lesson ? `Learn · ${lesson}` : 'Learn'
+  }
+  if (mode.startsWith('exam:')) {
+    const parts = mode.split(':')
+    const lang = parts[1] ? parts[1][0].toUpperCase() + parts[1].slice(1) : 'Exam'
+    const minutes = parts[2] ?? ''
+    return minutes ? `Exam · ${lang} · ${minutes}` : `Exam · ${lang}`
+  }
+  if (mode.startsWith('real')) {
+    return mode.includes('punct') ? 'Real English · punctuation' : 'Real English'
+  }
+  if (mode.startsWith('common')) {
+    return mode.includes('punct') ? 'Common words · punctuation' : 'Common words'
+  }
+  return mode
+}
+
 export function statsByMode(history: TestResult[]): ModeStats[] {
   const groups = new Map<ModeBucket, TestResult[]>()
-  for (const h of history) {
+  for (const h of countedHistory(history)) {
     const b = modeBucket(h.mode)
     const list = groups.get(b) ?? []
     list.push(h)

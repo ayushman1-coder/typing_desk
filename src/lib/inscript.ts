@@ -69,6 +69,14 @@ for (const [key, label] of Object.entries(INSCRIPT_BY_KEY)) {
 }
 
 /** Map a typed/target character to the physical key (Latin or InScript). */
+/** True when this InScript character is the shifted glyph on its key (for example अ). */
+export function inscriptUsesShift(char: string): boolean {
+  const key = physicalKeyForChar(char)
+  if (!key) return false
+  const label = INSCRIPT_BY_KEY[key]
+  return !!label && label.shift === char && label.primary !== char
+}
+
 export function physicalKeyForChar(char: string): string | null {
   if (!char) return null
   if (char === ' ' || char === '\n') return ' '

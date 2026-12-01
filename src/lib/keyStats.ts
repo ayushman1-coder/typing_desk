@@ -71,6 +71,32 @@ export function mergeKeyStats(base: KeyPerfMap, delta: KeyPerfMap): KeyPerfMap {
   return next
 }
 
+/** Remove one run's keystrokes from stored stats (used when that run is discarded). */
+export function subtractKeyStats(base: KeyPerfMap, delta: KeyPerfMap): KeyPerfMap {
+  const next: KeyPerfMap = { ...base }
+  for (const [key, perf] of Object.entries(delta)) {
+    const cur = normalizePerf(next[key])
+    const sub = normalizePerf(perf)
+    const correct = Math.max(0, cur.correct - sub.correct)
+    const incorrect = Math.max(0, cur.incorrect - sub.incorrect)
+    if (correct + incorrect === 0) {
+      delete next[key]
+      continue
+    }
+    next[key] = {
+      correct,
+      incorrect,
+      correctMs: Math.max(0, cur.correctMs - sub.correctMs),
+      samples: cur.samples.slice(0, Math.max(0, cur.samples.length - sub.samples.length)),
+      outcomes: cur.outcomes.slice(
+        0,
+        Math.max(0, cur.outcomes.length - sub.outcomes.length),
+      ),
+    }
+  }
+  return next
+}
+
 export function clearKeyStats(): void {
   localStorage.removeItem(KEY_STATS_KEY)
   localStorage.removeItem('meridian-key-stats-v1')

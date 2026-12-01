@@ -7,6 +7,7 @@ import {
   clearHistory,
   exportProgress,
   importProgress,
+  formatModeLabel,
   personalBest,
   type ProgressExport,
 } from '../lib/storage'
@@ -87,7 +88,7 @@ export function HistoryPanel({
               onCleared()
               setMsg(null)
             }}
-            className="self-start text-xs font-medium text-pending underline-offset-2 hover:text-coral hover:underline sm:self-auto"
+            className="inline-flex min-h-11 items-center self-start text-sm font-medium text-pending underline-offset-2 hover:text-coral hover:underline sm:min-h-0 sm:self-auto sm:text-xs"
           >
             Clear
           </button>
@@ -118,7 +119,7 @@ export function HistoryPanel({
               >
                 <span className="font-semibold text-ink">{h.netWpm} wpm</span>
                 <span className="text-pending">{h.accuracy}%</span>
-                <span className="truncate text-xs text-pending">{h.mode}</span>
+                <span className="truncate text-xs text-pending">{formatModeLabel(h.mode)}</span>
               </li>
             ))}
           </ul>
@@ -144,7 +145,7 @@ export function HistoryPanel({
               >
                 <span className="font-semibold text-ink">{h.netWpm} wpm</span>
                 <span className="text-pending">{h.accuracy}%</span>
-                <span className="truncate text-xs text-pending">{h.mode}</span>
+                <span className="truncate text-xs text-pending">{formatModeLabel(h.mode)}</span>
               </li>
             ))}
           </ul>
@@ -159,14 +160,14 @@ export function HistoryPanel({
         <button
           type="button"
           onClick={downloadExport}
-          className="rounded-lg border border-edge px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-panel-muted"
+          className="inline-flex min-h-11 items-center rounded-lg border border-edge px-3 text-sm font-semibold text-ink-soft hover:bg-panel-muted sm:min-h-0 sm:py-1.5 sm:text-xs"
         >
           Export
         </button>
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          className="rounded-lg border border-edge px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-panel-muted"
+          className="inline-flex min-h-11 items-center rounded-lg border border-edge px-3 text-sm font-semibold text-ink-soft hover:bg-panel-muted sm:min-h-0 sm:py-1.5 sm:text-xs"
         >
           Import
         </button>

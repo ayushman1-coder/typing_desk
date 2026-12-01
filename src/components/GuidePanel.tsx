@@ -93,7 +93,9 @@ export function GuidePanel({
                   </p>
                 </div>
                 <div className="text-right text-sm">
-                  <p className="font-semibold text-coral">{k.misses} misses</p>
+                  <p className="font-semibold text-coral">
+                    {k.misses} {k.misses === 1 ? 'miss' : 'misses'}
+                  </p>
                   <p className="text-pending">{k.accuracy}% acc</p>
                 </div>
               </li>

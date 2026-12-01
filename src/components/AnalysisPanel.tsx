@@ -21,6 +21,7 @@ import {
   averageAccuracy,
   averageWpm,
   clearHistory,
+  formatModeLabel,
   loadHistory,
   personalBest,
   statsByMode,
@@ -302,7 +303,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory }: Props) {
                 <span className="font-semibold text-ink">{h.netWpm} net</span>
                 <span className="text-pending">{h.rawWpm} raw</span>
                 <span className="text-pending">{h.accuracy}%</span>
-                <span className="truncate text-xs text-pending">{h.mode}</span>
+                <span className="truncate text-xs text-pending">{formatModeLabel(h.mode)}</span>
                 <span className="text-xs text-pending">
                   {h.durationSec >= 60
                     ? `${Math.floor(h.durationSec / 60)}m`

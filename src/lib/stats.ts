@@ -23,7 +23,34 @@ export type TestResult = {
   consistency: number
   weakKeys: { key: string; misses: number }[]
   tip: string
-  endedReason?: 'idle' | 'manual' | 'complete' | 'timer'
+  /** False when the run was too short to save or affect best/average. */
+  counted?: boolean
+  endedReason?: 'idle' | 'manual' | 'complete' | 'timer' | 'short'
+}
+
+/** A run counts only after 15 seconds of typing or 50 characters. */
+export const MIN_COUNTED_MS = 15_000
+export const MIN_COUNTED_CHARS = 50
+
+/** A key is named as a leak only after this many hits in the sample. */
+export const MIN_WEAK_KEY_HITS = 10
+
+const CHAR_EQUIV: Record<string, string> = {
+  '—': '-',
+  '–': '-',
+  '−': '-',
+  '“': '"',
+  '”': '"',
+  '„': '"',
+  '‘': "'",
+  '’': "'",
+  '…': '.',
+}
+
+/** Treat typographic dashes and quotes as their keyboard equivalents. */
+export function charsMatch(typed: string, expected: string): boolean {
+  if (typed === expected) return true
+  return (CHAR_EQUIV[typed] ?? typed) === (CHAR_EQUIV[expected] ?? expected)
 }
 
 /** Count finished words as correct/incorrect from typed vs expected text. */

@@ -16,7 +16,7 @@ function contentSecurityPolicy(): string {
     "img-src 'self' data: blob:",
     "connect-src 'self'",
     "object-src 'none'",
-    "frame-src 'none'",
+    "frame-src",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
