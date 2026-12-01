@@ -43,7 +43,7 @@ export function ProgressCharts({
   return (
     <section className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="font-display text-lg font-bold text-ink">Progress</p>
+        <p className="font-display text-lg font-bold text-ink">{copy.progress}</p>
         {([7, 30, 90] as const).map((r) => (
           <button
             key={r}
@@ -71,7 +71,7 @@ export function ProgressCharts({
       </div>
       <p className="mt-2 text-[11px] text-pending">{copy.formulaExam}</p>
       {series.length === 0 ? (
-        <p className="mt-6 text-sm text-pending">Sit real-exam mocks to plot exam net WPM and error %.</p>
+        <p className="mt-6 text-sm text-pending">{copy.sitMocks}</p>
       ) : (
         <LineChart
           series={series}
@@ -79,6 +79,7 @@ export function ProgressCharts({
           targetError={targetError}
           showEn={filter !== 'hindi'}
           showHi={filter !== 'english'}
+          legend={copy.chartLegend}
         />
       )}
     </section>
@@ -91,12 +92,14 @@ function LineChart({
   targetError,
   showEn,
   showHi,
+  legend,
 }: {
   series: [string, { en?: { wpm: number; err: number }; hi?: { wpm: number; err: number } }][]
   targetWpm: number
   targetError: number
   showEn: boolean
   showHi: boolean
+  legend: string
 }) {
   const w = 640
   const h = 220
@@ -172,7 +175,7 @@ function LineChart({
         />
       )}
       <text x={pad} y={14} className="fill-current text-[11px]" fill="currentColor">
-        Solid = exam net WPM · dashed = error % · teal = English · amber = Hindi
+        {legend}
       </text>
     </svg>
   )
@@ -181,9 +184,11 @@ function LineChart({
 export function MinuteChart({
   mock,
   fatigue,
+  lang = 'en',
 }: {
   mock: ExamMock
   fatigue: boolean
+  lang?: UiLang
 }) {
   const samples = mock.minutes
   if (samples.length === 0) return null
@@ -202,9 +207,7 @@ export function MinuteChart({
         <path d={d} fill="none" stroke="#0d9488" strokeWidth="2.5" />
       </svg>
       {fatigue && (
-        <p className="mt-1 text-xs text-amber">
-          Speed dropped in later minutes — take a 30-second pause between paragraphs in the next mock.
-        </p>
+        <p className="mt-1 text-xs text-amber">{t(lang).fatigue}</p>
       )}
     </div>
   )

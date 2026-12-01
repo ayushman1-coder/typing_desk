@@ -28,7 +28,9 @@ import {
 } from '../lib/storage'
 import type { TestResult } from '../lib/stats'
 import { MockAnalysis } from './MockAnalysis'
-import type { UiLang } from '../lib/i18n'
+import { t, type UiLang } from '../lib/i18n'
+import { averagesByLanguage } from '../lib/dailyPlan'
+import { loadMocks } from '../lib/examStorage'
 
 type Props = {
   sessionKeyStats?: KeyPerfMap
@@ -37,13 +39,19 @@ type Props = {
 }
 
 export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en' }: Props) {
-  const [stored, setStored] = useState<KeyPerfMap>(() => loadKeyStats())
-  const [history, setHistory] = useState<TestResult[]>(() => liveHistory ?? loadHistory())
+  const copy = t(uiLang)
+  const [stored, setStored] = useState<KeyPerfMap>({})
+  const [history, setHistory] = useState<TestResult[]>([])
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
+  const [langAvgs, setLangAvgs] = useState(() => ({
+    english: { wpm: 0, error: 0, n: 0 },
+    hindi: { wpm: 0, error: 0, n: 0 },
+  }))
 
   useEffect(() => {
     setStored(loadKeyStats())
-    if (liveHistory) setHistory(liveHistory)
+    setHistory(liveHistory ?? loadHistory())
+    setLangAvgs(averagesByLanguage(loadMocks()))
   }, [liveHistory, sessionKeyStats])
 
   const merged = useMemo(() => {
@@ -144,40 +152,53 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
 
   return (
     <div className="rise-in mt-6 space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
-        <Metric label="Best practice net WPM" value={best ? String(best) : '—'} />
-        <Metric label="Avg practice net (10)" value={avg ? String(avg) : '—'} />
-        <Metric label="Best raw WPM" value={bestRaw ? String(bestRaw) : '—'} />
-        <Metric label="Avg raw (10)" value={avgRaw ? String(avgRaw) : '—'} />
-        <Metric label="Avg accuracy" value={avgAcc ? `${avgAcc}%` : '—'} />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+        <Metric label={copy.bestPractice} value={best ? String(best) : '—'} />
+        <Metric label={copy.avgPractice} value={avg ? String(avg) : '—'} />
+        <Metric label={copy.bestRaw} value={bestRaw ? String(bestRaw) : '—'} />
+        <Metric label={copy.avgRaw} value={avgRaw ? String(avgRaw) : '—'} />
+        <Metric label={copy.avgAccuracy} value={avgAcc ? `${avgAcc}%` : '—'} />
         <Metric
-          label="Correct words"
+          label={copy.wordAccuracy}
+          value={wordTotal ? `${wordAccuracy}%` : '—'}
+        />
+        <Metric
+          label={copy.enExamNet}
+          value={langAvgs.english.n ? String(langAvgs.english.wpm) : '—'}
+        />
+        <Metric
+          label={copy.hiExamNet}
+          value={langAvgs.hindi.n ? String(langAvgs.hindi.wpm) : '—'}
+        />
+        <Metric
+          label={copy.enError}
+          value={langAvgs.english.n ? `${langAvgs.english.error}%` : '—'}
+        />
+        <Metric
+          label={copy.hiError}
+          value={langAvgs.hindi.n ? `${langAvgs.hindi.error}%` : '—'}
+        />
+        <Metric
+          label={copy.correctWords}
           value={wordTotal ? String(totalCorrectWords) : '—'}
         />
         <Metric
-          label="Incorrect words"
+          label={copy.incorrectWords}
           value={wordTotal ? String(totalIncorrectWords) : '—'}
-        />
-        <Metric
-          label="Word accuracy"
-          value={wordTotal ? `${wordAccuracy}%` : '—'}
         />
       </div>
 
       <p className="text-[11px] text-pending">
-        Practice net WPM = correct characters ÷ 5 ÷ minutes. Exam net WPM uses the SSC-style
-        penalty (full + half/2) and is shown only on real-exam mocks below.
+        {copy.formulaPractice} {copy.formulaExam}
       </p>
 
       <MockAnalysis uiLang={uiLang} />
 
       <section className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
-        <h2 className="font-display text-xl font-bold text-ink">By practice type</h2>
-        <p className="mt-1 text-sm text-pending">
-          Best and averages from your real finished sessions — not estimated.
-        </p>
+        <h2 className="font-display text-xl font-bold text-ink">{copy.byType}</h2>
+        <p className="mt-1 text-sm text-pending">{copy.byTypeHint}</p>
         {modeStats.length === 0 ? (
-          <p className="mt-4 text-sm text-pending">Finish at least one run to unlock type breakdowns.</p>
+          <p className="mt-4 text-sm text-pending">{copy.finishType}</p>
         ) : (
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             {modeStats.map((m) => (
@@ -185,15 +206,15 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                 <p className="font-display font-bold text-ink">{m.label}</p>
                 <p className="mt-1 text-xs text-pending">{m.count} session{m.count === 1 ? '' : 's'}</p>
                 <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                  <span className="text-pending">Best net</span>
-                  <span className="text-right font-semibold text-ink">{m.bestNet} wpm</span>
-                  <span className="text-pending">Avg net</span>
-                  <span className="text-right font-semibold text-ink">{m.avgNet} wpm</span>
-                  <span className="text-pending">Best raw</span>
-                  <span className="text-right font-semibold text-ink">{m.bestRaw} wpm</span>
-                  <span className="text-pending">Avg raw</span>
-                  <span className="text-right font-semibold text-ink">{m.avgRaw} wpm</span>
-                  <span className="text-pending">Avg accuracy</span>
+                  <span className="text-pending">{copy.bestNetShort}</span>
+                  <span className="text-right font-semibold text-ink">{m.bestNet} {copy.practiceNetLabel}</span>
+                  <span className="text-pending">{copy.avgNetShort}</span>
+                  <span className="text-right font-semibold text-ink">{m.avgNet} {copy.practiceNetLabel}</span>
+                  <span className="text-pending">{copy.bestRawShort}</span>
+                  <span className="text-right font-semibold text-ink">{m.bestRaw}</span>
+                  <span className="text-pending">{copy.avgRawShort}</span>
+                  <span className="text-right font-semibold text-ink">{m.avgRaw}</span>
+                  <span className="text-pending">{copy.avgAccShort}</span>
                   <span className="text-right font-semibold text-ink">{m.avgAccuracy}%</span>
                 </div>
               </div>
@@ -205,7 +226,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
       <section className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-xl font-bold text-ink">Key strength map</h2>
+            <h2 className="font-display text-xl font-bold text-ink">{copy.keyMap}</h2>
             <p className="mt-1 text-sm text-pending">
               Colored from your real keystroke timing (WPM) and accuracy. Keys need at least{' '}
               {MIN_KEY_HITS} hits before ranking.
@@ -213,11 +234,11 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-pending">
-            <Legend swatch="more-weak" label="More weak" />
-            <Legend swatch="weak" label="Weak" />
-            <Legend swatch="average" label="Less strong" />
-            <Legend swatch="strong" label="Strong" />
-            <Legend swatch="super-strong" label="Super strong" />
+            <Legend swatch="more-weak" label={copy.moreWeak} />
+            <Legend swatch="weak" label={copy.weak} />
+            <Legend swatch="average" label={copy.lessStrong} />
+            <Legend swatch="strong" label={copy.strong} />
+            <Legend swatch="super-strong" label={copy.superStrong} />
           </div>
         </div>
 
@@ -265,11 +286,11 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
       <section className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
         {(
           [
-            ['super-strong', 'Super strong'],
-            ['strong', 'Strong'],
-            ['average', 'Less strong'],
-            ['weak', 'Weak'],
-            ['more-weak', 'More weak'],
+            ['super-strong', copy.superStrong],
+            ['strong', copy.strong],
+            ['average', copy.lessStrong],
+            ['weak', copy.weak],
+            ['more-weak', copy.moreWeak],
           ] as const
         ).map(([tier, label]) => (
           <TierCard
@@ -279,8 +300,8 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
             onSelect={setSelectedKey}
             empty={
               ranked.length === 0
-                ? `Type each key at least ${MIN_KEY_HITS} times to unlock tiers.`
-                : 'No keys in this band yet.'
+                ? `${copy.keyNeedHits} ${MIN_KEY_HITS} ${copy.toUnlock}`
+                : copy.noKeysBand
             }
           />
         ))}
@@ -288,7 +309,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
 
       <section className="rounded-2xl border border-edge bg-panel p-5">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-display text-lg font-bold text-ink">Recent sessions</h3>
+          <h3 className="font-display text-lg font-bold text-ink">{copy.recentSessions}</h3>
           <button
             type="button"
             onClick={() => {
@@ -298,11 +319,11 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
             }}
             className="text-xs font-medium text-pending underline-offset-2 hover:text-coral hover:underline"
           >
-            Clear all data
+            {copy.clearAll}
           </button>
         </div>
         {history.length === 0 ? (
-          <p className="mt-3 text-sm text-pending">Finish a practice run to populate analysis.</p>
+          <p className="mt-3 text-sm text-pending">{copy.finishAnalysis}</p>
         ) : (
           <ul className="mt-3 max-h-64 space-y-2 overflow-auto">
             {history.slice(0, 12).map((h) => (
@@ -313,7 +334,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                 <span className="font-semibold text-ink">{h.netWpm} net</span>
                 <span className="text-pending">{h.rawWpm} raw</span>
                 <span className="text-pending">{h.accuracy}%</span>
-                <span className="truncate text-xs text-pending">{formatModeLabel(h.mode)}</span>
+                <span className="truncate text-xs text-pending">{formatModeLabel(h.mode, uiLang)}</span>
                 <span className="text-xs text-pending">
                   {h.durationSec >= 60
                     ? `${Math.floor(h.durationSec / 60)}m`

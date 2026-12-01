@@ -88,6 +88,7 @@ function lessonForKey(key: string): GuideAction {
 export function buildPersonalGuide(
   liveHistory?: TestResult[],
   sessionKeyStats: KeyPerfMap = {},
+  mockCount = 0,
 ): GuideSnapshot {
   const history = liveHistory ?? loadHistory()
   const keys = mergeSession(loadKeyStats(), sessionKeyStats)
@@ -241,16 +242,16 @@ export function buildPersonalGuide(
     (sum, perf) => sum + perf.correct + perf.incorrect,
     0,
   )
+  const sample =
+    mockCount > 0
+      ? `based on ${mockCount} mock${mockCount === 1 ? '' : 's'}, ${keystrokeTotal.toLocaleString()} keystrokes`
+      : `based on ${runCount} counted run${runCount === 1 ? '' : 's'}, ${keystrokeTotal.toLocaleString()} keystrokes`
   const summary =
     weakKeys.length > 0
-      ? `Based on ${keystrokeTotal.toLocaleString()} keystroke${
-          keystrokeTotal === 1 ? '' : 's'
-        } across ${runCount} counted run${runCount === 1 ? '' : 's'} — top leak is "${weakKeys[0].label}" (${weakKeys[0].misses} ${
+      ? `${sample} — top leak is "${weakKeys[0].label}" (${weakKeys[0].misses} ${
           weakKeys[0].misses === 1 ? 'miss' : 'misses'
         } on that key).`
-      : `Based on ${keystrokeTotal.toLocaleString()} keystroke${
-          keystrokeTotal === 1 ? '' : 's'
-        } across ${runCount} counted run${runCount === 1 ? '' : 's'} — keep typing so weak keys can be ranked.`
+      : `${sample} — keep typing so weak keys can be ranked.`
 
   return {
     ready: true,

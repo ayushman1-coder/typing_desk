@@ -32,7 +32,8 @@ import { t, type UiLang } from '../lib/i18n'
 import {
   emptyRemington,
   remingtonBackspace,
-  remingtonKeysForChar,
+  remingtonSequenceForRemaining,
+  remainingAfterTyped,
   remingtonType,
   type RemingtonState,
 } from '../lib/remington'
@@ -209,14 +210,13 @@ export function RealExam({ uiLang, onSaved }: Props) {
     }
   }
 
-  const nextHint = useMemo(() => {
-    if (!hindiExam || phase !== 'running') return null
-    let i = 0
-    const p = Array.from(passage)
-    const ty = Array.from(typed)
-    while (i < p.length && i < ty.length && p[i] === ty[i]) i += 1
-    return p[i] ?? null
-  }, [hindiExam, passage, typed, phase])
+  const remSeq = useMemo(() => {
+    if (!hindiExam || phase !== 'running' || layout !== 'remington') {
+      return { strokes: [] as { key: string; shift: boolean }[], spoken: '', cluster: '' }
+    }
+    return remingtonSequenceForRemaining(remainingAfterTyped(passage, typed))
+  }, [hindiExam, passage, typed, phase, layout])
+  const nextHint = remSeq.cluster || remainingAfterTyped(passage, typed)[0] || null
 
   const kbLayout: KeyboardLayout =
     hindiExam && layout === 'remington' ? 'remington' : hindiExam ? 'hindi' : 'english'
@@ -292,11 +292,9 @@ export function RealExam({ uiLang, onSaved }: Props) {
               targetKey={nextHint}
               pressedKey={null}
               layout={kbLayout}
-              remingtonHint={
-                layout === 'remington' && nextHint
-                  ? remingtonKeysForChar(nextHint)
-                  : []
-              }
+              remingtonHint={layout === 'remington' ? remSeq.strokes : []}
+              remingtonSpoken={layout === 'remington' ? remSeq.spoken : ''}
+              uiLang={uiLang}
             />
           </>
         )}
@@ -518,7 +516,7 @@ function ExamDone({
         </div>
       </div>
       <ExamCompare comparison={s.comparison} lang={uiLang} />
-      <MinuteChart mock={mock} fatigue={detectFatigue(mock)} />
+      <MinuteChart mock={mock} fatigue={detectFatigue(mock)} lang={uiLang} />
     </div>
   )
 }

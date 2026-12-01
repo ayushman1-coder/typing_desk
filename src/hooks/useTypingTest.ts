@@ -44,6 +44,7 @@ export type Config = {
   levelId: number
   /** When false, ignore global key capture (Analysis, Guide). */
   captureKeys: boolean
+  uiLang?: 'en' | 'hi'
 }
 
 /** After this idle gap, pause and ask for Enter to continue. */
@@ -64,7 +65,7 @@ function fillFrom(config: Config, random: boolean, passageIndex?: number) {
     lessonId: config.lessonId,
     punctuation: config.punctuation,
     boxWidth: config.boxWidth > 0 ? config.boxWidth : 640,
-    targetLines: config.textMode === 'practice' ? 4 : 3,
+    targetLines: config.textMode === 'practice' ? 6 : 3,
     examLang: config.examLang,
     passageIndex: index,
     examWords: config.examWords,
@@ -315,9 +316,11 @@ export function useTypingTest(config: Config) {
       incorrectWords: totalIncorrectWords,
       consistency,
       weakKeys,
-      tip: coachingTip(netWpm, accuracy, weakKeys, priorBest),
+      tip: coachingTip(netWpm, accuracy, weakKeys, priorBest, cfg.uiLang ?? 'en'),
       endedReason: reason,
       counted: true,
+      language:
+        cfg.textMode === 'exam' && cfg.examLang === 'hindi' ? 'hindi' : 'english',
     }
 
     const counted =
@@ -325,7 +328,10 @@ export function useTypingTest(config: Config) {
     if (!counted) {
       next.counted = false
       next.endedReason = 'short'
-      next.tip = 'This run is too short to count. Type for at least 15 seconds or 50 characters.'
+      next.tip =
+        cfg.uiLang === 'hi'
+          ? 'यह रन गिनने के लिए बहुत छोटा है। कम से कम 15 सेकंड या 50 अक्षर टाइप करें।'
+          : 'This run is too short to count. Type for at least 15 seconds or 50 characters.'
       statsSavedRef.current = false
       sessionStatsRef.current = {}
       setSessionKeyStats({})

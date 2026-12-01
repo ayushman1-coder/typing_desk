@@ -6,6 +6,7 @@ import { EXAM_PRESETS, type ExamCategory, type ExamLangCode, type ExamPresetId }
 import { EXAM_MISTAKE_RULES } from '../data/examRules'
 import { buildPersonalGuide, fingerHintForKey, type GuideTip } from '../lib/guide'
 import {
+  averagesByLanguage,
   dailyPlan,
   latestAverages,
   rankedMistakeTypes,
@@ -60,9 +61,9 @@ export function GuidePanel({
   }, [liveHistory, sessionKeyStats])
 
   const guide = useMemo(
-    () => buildPersonalGuide(liveHistory, sessionKeyStats),
+    () => buildPersonalGuide(liveHistory, sessionKeyStats, mocks.length),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [liveHistory, sessionKeyStats, tick],
+    [liveHistory, sessionKeyStats, tick, mocks.length],
   )
 
   const go = (tip: GuideTip) => {
@@ -77,6 +78,7 @@ export function GuidePanel({
 
   const target = onboard ? targetFor(onboard) : { wpm: 0, error: 0 }
   const you = latestAverages(mocks, onboard?.language)
+  const byLang = averagesByLanguage(mocks)
   const ranked = rankedMistakeTypes(mocks)
   const plan = dailyPlan(onboard, mocks)
   const readyLine = readinessLine(mocks, onboard)
@@ -166,7 +168,9 @@ export function GuidePanel({
           <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
             <div>
               <h2 className="font-display text-2xl font-bold text-ink">
-                {EXAM_PRESETS.find((p) => p.id === onboard.presetId)?.name}
+                {uiLang === 'hi'
+                  ? EXAM_PRESETS.find((p) => p.id === onboard.presetId)?.nameHi
+                  : EXAM_PRESETS.find((p) => p.id === onboard.presetId)?.name}
               </h2>
               <p className="text-sm text-ink-soft">
                 {onboard.language} · {onboard.category}
@@ -190,11 +194,20 @@ export function GuidePanel({
             {copy.gapTitle}
           </p>
           <p className="mt-2 text-sm text-ink">
-            {copy.youLine}: {you.n ? `${you.wpm} exam net WPM, ${you.error}% errors` : 'no mocks yet'}.{' '}
-            {copy.targetLine}: {target.wpm ? `${target.wpm} WPM, ` : ''}under {target.error}% errors.
+            {copy.youLine}: {you.n ? `${you.wpm} ${copy.youExamNet}, ${you.error}% ${copy.errorsWord}` : copy.noMocksYet}.{' '}
+            {copy.targetLine}: {target.wpm ? `${target.wpm} ${copy.wpmUnit}, ` : ''}
+            {copy.underErrors} {target.error}% {copy.errorsWord}.
           </p>
-          <Bar label="Speed vs target" pct={wpmPct} />
-          <Bar label="Errors vs limit" pct={Math.max(0, errPct)} />
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <p className="rounded-xl bg-panel-muted px-3 py-2 text-sm">
+              {copy.english}: {byLang.english.n ? `${byLang.english.wpm} ${copy.examNetLabel}, ${byLang.english.error}%` : '—'}
+            </p>
+            <p className="rounded-xl bg-panel-muted px-3 py-2 text-sm">
+              {copy.hindi}: {byLang.hindi.n ? `${byLang.hindi.wpm} ${copy.examNetLabel}, ${byLang.hindi.error}%` : '—'}
+            </p>
+          </div>
+          <Bar label={copy.speedTarget} pct={wpmPct} />
+          <Bar label={copy.errorTarget} pct={Math.max(0, errPct)} />
           <p className="mt-3 text-sm font-medium text-ink">{readyLine}</p>
           <p className="mt-1 text-[11px] text-pending">{copy.formulaExam}</p>
         </div>
@@ -214,7 +227,7 @@ export function GuidePanel({
 
       {ranked.length > 0 && (
         <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
-          <h3 className="font-display text-lg font-bold text-ink">Coaching by mistake type</h3>
+          <h3 className="font-display text-lg font-bold text-ink">{copy.coachingTypes}</h3>
           <ul className="mt-4 space-y-3">
             {ranked.slice(0, 6).map((r) => (
               <li key={r.kind} className="rounded-xl bg-panel-muted px-3 py-3">
@@ -249,28 +262,25 @@ export function GuidePanel({
 
       <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-8">
         <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-teal">
-          Personal guide
+          {copy.personalGuide}
         </p>
         <h2 className="mt-1 font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-          Per-key advice
+          {copy.perKey}
         </h2>
         <p className="mt-2 max-w-2xl text-sm text-ink-soft sm:text-base">{guide.summary}</p>
         {guide.ready && (
           <div className="mt-5 grid gap-3 sm:grid-cols-3">
-            <Stat label="Runs (this device)" value={String(guide.runCount)} />
-            <Stat label="Avg practice net (10)" value={guide.avgNet ? String(guide.avgNet) : '—'} />
-            <Stat label="Avg accuracy" value={guide.avgAcc ? `${guide.avgAcc}%` : '—'} />
+            <Stat label={copy.runsDevice} value={String(guide.runCount)} />
+            <Stat label={copy.avgPractice} value={guide.avgNet ? String(guide.avgNet) : '—'} />
+            <Stat label={copy.avgAccuracy} value={guide.avgAcc ? `${guide.avgAcc}%` : '—'} />
           </div>
         )}
       </div>
 
       {guide.weakKeys.length > 0 && (
         <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
-          <h3 className="font-display text-lg font-bold text-ink">Your weak keys</h3>
-          <p className="mt-1 text-sm text-pending">
-            Shown only after 30 hits on that key · {copy.weakKeyMin} {guide.runCount}{' '}
-            {copy.mocks}
-          </p>
+          <h3 className="font-display text-lg font-bold text-ink">{copy.weakKeys}</h3>
+          <p className="mt-1 text-sm text-pending">{guide.summary}</p>
           <ul className="mt-4 space-y-2">
             {guide.weakKeys.map((k) => (
               <li
@@ -285,9 +295,9 @@ export function GuidePanel({
                 </div>
                 <div className="text-right text-sm">
                   <p className="font-semibold text-coral">
-                    {k.misses} {k.misses === 1 ? 'miss' : 'misses'}
+                    {k.misses} {k.misses === 1 ? copy.miss : copy.misses}
                   </p>
-                  <p className="text-pending">{k.accuracy}% acc</p>
+                  <p className="text-pending">{k.accuracy}% {copy.accShort}</p>
                 </div>
               </li>
             ))}
@@ -296,7 +306,7 @@ export function GuidePanel({
       )}
 
       <div className="space-y-3">
-        <h3 className="font-display text-lg font-bold text-ink">What to do next</h3>
+        <h3 className="font-display text-lg font-bold text-ink">{copy.nextSteps}</h3>
         {guide.tips.map((tip) => (
           <article
             key={tip.id}
@@ -311,7 +321,7 @@ export function GuidePanel({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-pending">
-                  {tip.priority} priority
+                  {tip.priority} {copy.priority}
                 </p>
                 <h4 className="mt-0.5 font-display text-lg font-bold text-ink">{tip.title}</h4>
                 <p className="mt-1 text-sm leading-relaxed text-ink-soft">{tip.body}</p>

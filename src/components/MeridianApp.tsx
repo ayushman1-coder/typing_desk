@@ -27,6 +27,8 @@ import {
   type HindiLayout,
 } from '../lib/examStorage'
 import { t, type UiLang } from '../lib/i18n'
+import { remingtonSequenceForRemaining, remainingAfterTyped } from '../lib/remington'
+import { UiLangProvider } from '../lib/uiLang'
 import {
   averageWpm,
   loadHistory,
@@ -139,6 +141,7 @@ export default function MeridianApp({
       chapterId,
       levelId,
       captureKeys: view === 'practice' || view === 'learn' || view === 'exam',
+      uiLang,
     }),
     [
       view,
@@ -151,10 +154,16 @@ export default function MeridianApp({
       practiceMinutes,
       chapterId,
       levelId,
+      uiLang,
     ],
   )
 
   const test = useTypingTest(config)
+  const copy = t(uiLang)
+  const remLive = useMemo(
+    () => remingtonSequenceForRemaining(remainingAfterTyped(test.text, test.typed)),
+    [test.text, test.typed],
+  )
   const controlsLocked = test.status === 'running' || test.status === 'paused'
   const refreshHistory = () => setHistory(loadHistory())
 
@@ -272,18 +281,18 @@ export default function MeridianApp({
 
   const liveStatus =
     test.status === 'idle'
-      ? 'Ready — start typing'
+      ? copy.ready
       : test.status === 'paused'
-        ? 'Paused after idle — press Enter to continue typing'
+        ? copy.paused
         : test.status === 'running'
-          ? `Net ${test.liveNet} WPM, accuracy ${test.liveAcc}%${
+          ? `${copy.liveNetAria} ${test.liveNet}, ${copy.accuracy} ${test.liveAcc}%${
               test.idleSecLeft != null
-                ? `, pause in ${test.idleSecLeft} seconds`
+                ? `, ${copy.pauseInAria} ${test.idleSecLeft} ${copy.seconds}`
                 : ''
             }`
           : test.result
-            ? `Session ended at ${test.result.netWpm} net WPM`
-            : 'Session ended'
+            ? `${copy.sessionEnded} ${test.result.netWpm} ${copy.practiceNetLabel}`
+            : copy.sessionEnded
 
   const typingPanel = (
     <div
@@ -300,35 +309,35 @@ export default function MeridianApp({
 
       <div className="mb-6 flex flex-wrap items-center gap-4 text-sm">
         <LiveStat
-          label="Net WPM"
+          label={copy.netWpmLive}
           value={test.status === 'idle' ? '—' : String(test.liveNet)}
           emphasize
         />
         <LiveStat
-          label="Accuracy"
+          label={copy.accuracy}
           value={test.status === 'idle' ? '—' : `${test.liveAcc}%`}
         />
         <LiveStat
-          label="Raw"
+          label={copy.raw}
           value={test.status === 'idle' ? '—' : String(test.liveRaw)}
         />
         <LiveStat
-          label="Correct words"
+          label={copy.correctWords}
           value={test.status === 'idle' ? '—' : String(test.correctWords)}
         />
         <LiveStat
-          label="Incorrect words"
+          label={copy.incorrectWords}
           value={test.status === 'idle' ? '—' : String(test.incorrectWords)}
         />
         {test.burstCount > 0 && (
-          <LiveStat label="Lines" value={String(test.burstCount)} />
+          <LiveStat label={copy.lines} value={String(test.burstCount)} />
         )}
         {test.wordCount > 0 && (
-          <LiveStat label="Words" value={String(test.wordCount)} />
+          <LiveStat label={copy.words} value={String(test.wordCount)} />
         )}
         {timedView && test.status !== 'finished' && (
           <LiveStat
-            label="Time"
+            label={copy.time}
             value={formatClock(
               test.status === 'running' || test.status === 'paused'
                 ? (test.remainingSec ?? timerMinutes * 60)
@@ -338,7 +347,7 @@ export default function MeridianApp({
           />
         )}
         {test.idleSecLeft != null && test.status === 'running' && (
-          <LiveStat label="Pause in" value={`${test.idleSecLeft}s`} />
+          <LiveStat label={copy.pauseIn} value={`${test.idleSecLeft}s`} />
         )}
         {test.source && (
           <span className="ml-auto text-xs text-pending">{test.source}</span>
@@ -350,7 +359,7 @@ export default function MeridianApp({
               onClick={() => void enterFocus()}
               className="ml-auto inline-flex min-h-11 items-center rounded-lg border border-edge px-3 text-sm font-semibold text-ink-soft hover:bg-panel-muted sm:min-h-0 sm:py-1.5 sm:text-xs"
             >
-              Full screen
+              {copy.fullScreen}
             </button>
           )}
         {focusMode && (
@@ -359,7 +368,7 @@ export default function MeridianApp({
             onClick={() => void exitFocus()}
             className="ml-auto rounded-lg border border-edge px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-panel-muted"
           >
-            Exit full screen (Esc)
+            {copy.exitFullScreen}
           </button>
         )}
       </div>
@@ -369,7 +378,7 @@ export default function MeridianApp({
           role="status"
           className="mb-4 rounded-xl border border-amber/40 bg-amber/15 px-3 py-2 text-sm text-ink"
         >
-          No typing for a bit — pausing in {test.idleSecLeft}s. Type to keep going.
+          {copy.idleWarn} {test.idleSecLeft}s. {copy.continue}
         </p>
       )}
 
@@ -378,13 +387,13 @@ export default function MeridianApp({
           role="status"
           className="mb-4 rounded-xl border border-teal/40 bg-teal/15 px-3 py-2 text-sm font-medium text-ink"
         >
-          Stopped after {test.idleLimitSec}s idle. Press Enter to continue typing.
+          {copy.idleStop}
           <button
             type="button"
             onClick={() => test.resume()}
             className="ml-3 rounded-lg bg-teal px-3 py-1 text-xs font-semibold text-on-strong"
           >
-            Continue
+            {copy.continue}
           </button>
         </p>
       )}
@@ -420,6 +429,9 @@ export default function MeridianApp({
                     : 'hindi'
                   : 'english'
             }
+            remingtonHint={hindiLayout === 'remington' ? remLive.strokes : []}
+            remingtonSpoken={hindiLayout === 'remington' ? remLive.spoken : ''}
+            uiLang={uiLang}
           />
         </>
       ) : (
@@ -428,6 +440,7 @@ export default function MeridianApp({
             result={test.result}
             personalBest={priorBest}
             averageNet={avgNet}
+            uiLang={uiLang}
             onAgain={() => {
               test.reset()
               refreshHistory()
@@ -453,7 +466,7 @@ export default function MeridianApp({
               }}
               className="text-xs font-medium text-pending hover:text-ink"
             >
-              Restart
+              {copy.restart}
             </button>
             <button
               type="button"
@@ -463,7 +476,7 @@ export default function MeridianApp({
               }}
               className="rounded-lg bg-teal px-3 py-1.5 text-xs font-semibold text-on-strong"
             >
-              End session
+              {copy.endSession}
             </button>
           </>
         )}
@@ -482,14 +495,15 @@ export default function MeridianApp({
   }
 
   return (
+    <UiLangProvider lang={uiLang}>
     <div className="mx-auto flex min-h-dvh w-full min-w-0 max-w-5xl flex-col overflow-x-clip px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
       <header className="rise-in flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
-            {t(uiLang).brand}
+            {copy.brand}
           </p>
           <p className="mt-2 max-w-md text-base text-ink-soft/90 sm:text-lg">
-            {t(uiLang).tagline}
+            {copy.tagline}
           </p>
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
@@ -499,11 +513,11 @@ export default function MeridianApp({
           >
             {(
               [
-                ['practice', t(uiLang).nav.practice],
-                ['learn', t(uiLang).nav.learn],
-                ['exam', t(uiLang).nav.exam],
-                ['guide', t(uiLang).nav.guide],
-                ['analysis', t(uiLang).nav.analysis],
+                ['practice', copy.nav.practice],
+                ['learn', copy.nav.learn],
+                ['exam', copy.nav.exam],
+                ['guide', copy.nav.guide],
+                ['analysis', copy.nav.analysis],
               ] as const
             ).map(([id, label]) => (
               <button
@@ -529,7 +543,7 @@ export default function MeridianApp({
             }
             className="rounded-xl border border-edge bg-panel px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-panel-muted"
           >
-            {theme === 'dark' ? t(uiLang).themeLight : t(uiLang).themeDark}
+            {theme === 'dark' ? copy.themeLight : copy.themeDark}
           </button>
           <button
             type="button"
@@ -540,7 +554,7 @@ export default function MeridianApp({
             }}
             className="rounded-xl border border-edge bg-panel px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-panel-muted"
           >
-            {uiLang === 'en' ? t(uiLang).langHi : t(uiLang).langEn}
+            {uiLang === 'en' ? copy.langHi : copy.langEn}
           </button>
         </div>
       </header>
@@ -571,7 +585,7 @@ export default function MeridianApp({
             {view === 'practice' && (
               <>
                 <label className="flex items-center gap-2 rounded-full bg-panel px-3 py-1.5 text-sm text-ink-soft ring-1 ring-edge">
-                  <span>Minutes</span>
+                  <span>{copy.minutes}</span>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -604,13 +618,13 @@ export default function MeridianApp({
                   active={examKind === 'real'}
                   disabled={controlsLocked}
                   onClick={() => setExamKind('real')}
-                  label={t(uiLang).realExam}
+                  label={copy.realExam}
                 />
                 <ModeChip
                   active={examKind === 'live'}
                   disabled={controlsLocked}
                   onClick={() => setExamKind('live')}
-                  label={t(uiLang).livePractice}
+                  label={copy.livePractice}
                 />
               </>
             )}
@@ -620,22 +634,22 @@ export default function MeridianApp({
                   active={examLang === 'english'}
                   disabled={controlsLocked}
                   onClick={() => setExamLang('english')}
-                  label={t(uiLang).english}
+                  label={copy.english}
                 />
                 <ModeChip
                   active={examLang === 'hindi'}
                   disabled={controlsLocked}
                   onClick={() => setExamLang('hindi')}
-                  label={t(uiLang).hindi}
+                  label={copy.hindi}
                 />
                 <ModeChip
                   active={examLang === 'mixed'}
                   disabled={controlsLocked}
                   onClick={() => setExamLang('mixed')}
-                  label={t(uiLang).mixed}
+                  label={copy.mixed}
                 />
                 <label className="ml-1 flex items-center gap-2 rounded-full bg-panel px-3 py-1.5 text-sm text-ink-soft ring-1 ring-edge">
-                  <span>Minutes</span>
+                  <span>{copy.minutes}</span>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -661,7 +675,7 @@ export default function MeridianApp({
                   />
                 </label>
                 <label className="flex items-center gap-2 rounded-full bg-panel px-3 py-1.5 text-sm text-ink-soft ring-1 ring-edge">
-                  <span>Words</span>
+                  <span>{copy.words}</span>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -700,7 +714,7 @@ export default function MeridianApp({
                     }}
                     className="rounded-full px-3 py-1.5 text-xs font-semibold text-teal ring-1 ring-edge hover:bg-panel-muted"
                   >
-                    Match minutes
+                    {copy.matchMinutes}
                   </button>
                 )}
               </>
@@ -714,7 +728,7 @@ export default function MeridianApp({
                     setHindiLayout('inscript')
                     saveHindiLayout('inscript')
                   }}
-                  label={t(uiLang).inscript}
+                  label={copy.inscript}
                 />
                 <ModeChip
                   active={hindiLayout === 'remington'}
@@ -723,7 +737,7 @@ export default function MeridianApp({
                     setHindiLayout('remington')
                     saveHindiLayout('remington')
                   }}
-                  label={t(uiLang).remington}
+                  label={copy.remington}
                 />
               </>
             )}
@@ -748,7 +762,7 @@ export default function MeridianApp({
                     active={chapterId === ch.id}
                     disabled={controlsLocked}
                     onClick={() => selectChapter(ch.id)}
-                    label={`Ch ${ch.id}`}
+                    label={`${copy.ch} ${ch.id}`}
                   />
                 ))}
               </div>
@@ -766,30 +780,23 @@ export default function MeridianApp({
               <p className="text-sm text-ink-soft">
                 <span className="font-semibold text-ink">{chapter.title}</span>
                 {' — '}
-                {chapter.blurb} Level tip: {level.tip} Each chapter has 200–250
-                unique words; L1-L5 stay at this chapter's difficulty and never
-                reuse stems. Difficulty rises across chapters. Idle{' '}
-                {test.idleLimitSec}s pauses — press Enter to continue.
+                {chapter.blurb} {copy.levelTip}: {level.tip} {copy.practiceHint} Idle{' '}
+                {test.idleLimitSec}s {copy.idlePause}
               </p>
             </div>
           )}
 
           {view === 'learn' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} There is no
-              left-hand-only or right-hand-only lesson — those let students cheat
-              with one hand. Upper / lower / mix keep both hands moving. Finish a
-              set and it refills. Idle {test.idleLimitSec}s pauses the run —
-              press Enter to continue.
+              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} {copy.learnHint} Idle{' '}
+              {test.idleLimitSec}s {copy.idlePause}
             </p>
           )}
 
           {view === 'exam' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              {examKind === 'real'
-                ? 'Real exam: passage on top, empty box below, word-level scoring after Submit. Backspace follows the preset (on for SSC, off for CPCT).'
-                : `Live practice colours letters as you go. Idle ${test.idleLimitSec}s pauses — press Enter to continue. Hindi uses your system keyboard; pick InScript or Remington Gail for the on-screen map.`}{' '}
-              {t(uiLang).layoutHint}
+              {examKind === 'real' ? copy.realExamHint : copy.liveExamHint}{' '}
+              {copy.layoutHint}
             </p>
           )}
 
@@ -808,6 +815,7 @@ export default function MeridianApp({
                   history={displayHistory}
                   onCleared={() => setHistory([])}
                   onImported={() => setHistory(loadHistory())}
+                  uiLang={uiLang}
                 />
               </aside>
             </div>
@@ -819,6 +827,7 @@ export default function MeridianApp({
                   history={displayHistory}
                   onCleared={() => setHistory([])}
                   onImported={() => setHistory(loadHistory())}
+                  uiLang={uiLang}
                 />
               </aside>
             </div>
@@ -827,13 +836,14 @@ export default function MeridianApp({
       )}
 
       <footer className="mt-auto pt-12 text-center text-xs text-pending">
-        Meridian · {test.idleLimitSec}s idle → Enter to continue · Esc leaves the box
-        · local progress only ·{' '}
+        {copy.brand} · {test.idleLimitSec}s {copy.footerIdle} · {copy.footerEsc}
+        · {copy.footerLocal} ·{' '}
         <a href="/privacy" className="font-medium text-teal hover:underline">
-          Privacy
+          {copy.privacy}
         </a>
       </footer>
     </div>
+    </UiLangProvider>
   )
 }
 

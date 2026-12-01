@@ -317,84 +317,231 @@ function unshiftPunct(ch: string): string {
   return map[ch] ?? ch
 }
 
-/** Reverse map for next-key hints (common syllables). */
-const CHAR_TO_STROKES: Array<{ ch: string; keys: string }> = [
-  { ch: 'ो', keys: 'ks' },
-  { ch: 'ौ', keys: 'kS' },
-  { ch: 'य', keys: ';' },
-  { ch: 'ज', keys: 't' },
-  { ch: 'न', keys: 'u' },
-  { ch: 'ा', keys: 'k' },
-  { ch: 'क', keys: 'd' },
-  { ch: 'े', keys: 's' },
-  { ch: 'ै', keys: 'S' },
-  { ch: 'ि', keys: 'f' },
-  { ch: 'ी', keys: 'h' },
-  { ch: 'ु', keys: 'q' },
-  { ch: 'ू', keys: 'w' },
-  { ch: 'ं', keys: 'a' },
-  { ch: 'र', keys: 'j' },
-  { ch: 'स', keys: 'l' },
-  { ch: 'त', keys: 'r' },
-  { ch: 'म', keys: 'e' },
-  { ch: 'प', keys: 'i' },
-  { ch: 'व', keys: 'o' },
-  { ch: 'ल', keys: 'y' },
-  { ch: 'ह', keys: 'g' },
-  { ch: 'ग', keys: 'x' },
-  { ch: 'ब', keys: 'c' },
-  { ch: 'द', keys: 'n' },
-  { ch: 'च', keys: 'p' },
-  { ch: 'अ', keys: 'v' },
-  { ch: 'इ', keys: 'b' },
-  { ch: 'उ', keys: 'm' },
-  { ch: 'ए', keys: ',' },
-  { ch: 'ख', keys: '[k' },
-  { ch: 'भ', keys: 'Hk' },
-  { ch: 'थ', keys: 'Fk' },
-  { ch: 'श', keys: "'k" },
-  { ch: 'ष', keys: '"k' },
-  { ch: 'फ', keys: 'Q' },
-  { ch: 'ट', keys: 'V' },
-  { ch: 'ठ', keys: 'B' },
-  { ch: 'छ', keys: 'N' },
-  { ch: 'ड', keys: 'M' },
-  { ch: 'ढ', keys: '<' },
-  { ch: 'झ', keys: '>' },
-  { ch: 'घ', keys: '?k' },
-  { ch: 'ण', keys: '.k' },
-  { ch: 'ज्ञ', keys: 'K' },
-  { ch: 'श्र', keys: 'J' },
-  { ch: 'त्र', keys: '(' },
-  { ch: '्', keys: 'D' },
-  { ch: ' ', keys: ' ' },
-  { ch: '।', keys: '!' },
-]
+const SHIFT_CHARS = '~!@#$%^&*()_+{}|:"<>?'
 
-export function remingtonKeysForChar(ch: string): { key: string; shift: boolean }[] {
-  const hit = CHAR_TO_STROKES.find((row) => row.ch === ch)
-  if (!hit) return []
-  return Array.from(hit.keys).map((k) => ({
-    key: /[A-Z]/.test(k) || '~!@#$%^&*()_+{}|:"<>?'.includes(k) ? unshiftPunct(k) : k.toLowerCase(),
-    shift: /[A-Z]/.test(k) || '~!@#$%^&*()_+{}|:"<>?'.includes(k),
+function keysToStrokes(keys: string): RemingtonStroke[] {
+  return Array.from(keys).map((k) => ({
+    key: /[A-Z]/.test(k) || SHIFT_CHARS.includes(k) ? unshiftPunct(k) : k.toLowerCase(),
+    shift: /[A-Z]/.test(k) || SHIFT_CHARS.includes(k),
   }))
 }
 
-export function remingtonKeysForText(text: string): { key: string; shift: boolean }[] {
-  const out: { key: string; shift: boolean }[] = []
-  const chars = Array.from(text)
-  for (let i = 0; i < chars.length; i++) {
-    const two = chars[i] + (chars[i + 1] ?? '')
-    if (two === '्र' || two === 'र्') {
-      const spec = two === '्र' ? 'z' : 'Z'
-      out.push({ key: 'z', shift: spec === 'Z' })
-      i += 1
-      continue
-    }
-    const strokes = remingtonKeysForChar(chars[i])
-    if (strokes.length) out.push(...strokes)
+const CONS_SET = new Set(
+  'कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ'.split(''),
+)
+
+const FULL_CONS: Record<string, string> = {
+  क: 'd',
+  ख: '[k',
+  ग: 'x',
+  घ: '?k',
+  च: 'p',
+  छ: 'N',
+  ज: 't',
+  झ: '>',
+  ट: 'V',
+  ठ: 'B',
+  ड: 'M',
+  ढ: '<',
+  ण: '.k',
+  त: 'r',
+  थ: 'Fk',
+  द: 'n',
+  ध: '/k',
+  न: 'u',
+  प: 'i',
+  फ: 'Q',
+  ब: 'c',
+  भ: 'Hk',
+  म: 'e',
+  य: ';',
+  र: 'j',
+  ल: 'y',
+  व: 'o',
+  श: "'k",
+  ष: '"k',
+  स: 'l',
+  ह: 'g',
+  ळ: 'G',
+}
+
+const HALF_CONS: Record<string, string> = {
+  क: 'D',
+  ख: '[',
+  ग: 'X',
+  घ: '?',
+  च: 'P',
+  ज: 'T',
+  ण: '.',
+  त: 'R',
+  थ: 'F',
+  ध: '/',
+  न: 'U',
+  प: 'I',
+  ब: 'C',
+  भ: 'H',
+  म: 'E',
+  ल: 'Y',
+  व: 'O',
+  श: "'",
+  ष: '"',
+  स: 'L',
+}
+
+const MATRA_KEYS: Record<string, string> = {
+  '\u093e': 'k',
+  '\u0940': 'h',
+  '\u0941': 'q',
+  '\u0942': 'w',
+  '\u0943': '=',
+  '\u0947': 's',
+  '\u0948': 'S',
+  '\u094b': 'ks',
+  '\u094c': 'kS',
+  '\u0945': 'W',
+  '\u0902': 'a',
+  '\u0903': '#',
+}
+
+const INDEP: Record<string, string> = {
+  अ: 'v',
+  इ: 'b',
+  उ: 'm',
+  ए: ',',
+  ऋ: ')',
+  ' ': ' ',
+  '।': '!',
+  ',': ']',
+  '.': '_',
+}
+
+const CONJUNCTS: Array<{ uni: string; keys: string }> = [
+  { uni: 'क्ष', keys: '{k' },
+  { uni: 'ज्ञ', keys: 'K' },
+  { uni: 'श्र', keys: 'J' },
+  { uni: 'त्र', keys: '(' },
+  { uni: 'द्य', keys: '~' },
+  { uni: 'द्व', keys: '}' },
+  { uni: 'द्ध', keys: '*' },
+]
+
+export function remainingAfterTyped(passage: string, typed: string): string {
+  const p = Array.from(passage)
+  const t = Array.from(typed)
+  let i = 0
+  while (i < p.length && i < t.length && p[i] === t[i]) i += 1
+  return p.slice(i).join('')
+}
+
+function takeCluster(chars: string[]): { cluster: string; rest: string[] } {
+  if (chars.length === 0) return { cluster: '', rest: chars }
+  if (!CONS_SET.has(chars[0]) && chars[0] !== 'र') {
+    return { cluster: chars[0], rest: chars.slice(1) }
   }
-  return out
+  let i = 0
+  if (chars[0] === 'र' && chars[1] === '्' && CONS_SET.has(chars[2] ?? '')) {
+    i = 2
+  }
+  const conj = CONJUNCTS.find((c) => chars.slice(i).join('').startsWith(c.uni))
+  if (conj) {
+    i += Array.from(conj.uni).length
+  } else {
+    while (i < chars.length && CONS_SET.has(chars[i])) {
+      i += 1
+      if (chars[i] === '़') i += 1
+      if (chars[i] === '्' && CONS_SET.has(chars[i + 1] ?? '')) {
+        i += 1
+        continue
+      }
+      break
+    }
+  }
+  if (chars[i] === '़') i += 1
+  if (chars[i] === '्' && chars[i + 1] === 'र') i += 2
+  if (chars[i] && 'ािीुूृेैोौॅ'.includes(chars[i])) i += 1
+  if (chars[i] && 'ंःँ'.includes(chars[i])) i += 1
+  return { cluster: chars.slice(0, i).join(''), rest: chars.slice(i) }
+}
+
+function strokesForCluster(cluster: string): RemingtonStroke[] {
+  if (!cluster) return []
+  if (INDEP[cluster]) return keysToStrokes(INDEP[cluster])
+  const chars = Array.from(cluster)
+  const strokes: RemingtonStroke[] = []
+  let i = 0
+  let reph = false
+  if (chars[0] === 'र' && chars[1] === '्' && CONS_SET.has(chars[2] ?? '')) {
+    reph = true
+    i = 2
+  }
+  let matra = ''
+  let nasal = ''
+  let rakar = false
+  if (chars.length && 'ंःँ'.includes(chars[chars.length - 1] ?? '')) {
+    nasal = chars.pop() ?? ''
+  }
+  if (chars.length && 'ािीुूृेैोौॅ'.includes(chars[chars.length - 1] ?? '')) {
+    matra = chars.pop() ?? ''
+  }
+  if (chars[chars.length - 2] === '्' && chars[chars.length - 1] === 'र' && i < chars.length - 2) {
+    rakar = true
+    chars.pop()
+    chars.pop()
+  }
+  const body = chars.slice(i).join('')
+  const conj = CONJUNCTS.find((c) => body === c.uni || body.startsWith(c.uni))
+  if (matra === 'ि') strokes.push(...keysToStrokes('f'))
+  if (reph) strokes.push(...keysToStrokes('Z'))
+  if (conj && body.startsWith(conj.uni)) {
+    strokes.push(...keysToStrokes(conj.keys))
+  } else {
+    const consOnly = body.split('्').filter((c) => c && CONS_SET.has(c[0]!))
+    consOnly.forEach((c, idx) => {
+      const letter = c[0]!
+      const half = idx < consOnly.length - 1
+      const keys = half ? (HALF_CONS[letter] ?? FULL_CONS[letter]) : FULL_CONS[letter]
+      if (keys) strokes.push(...keysToStrokes(keys))
+    })
+    if (consOnly.length === 0 && INDEP[body]) {
+      strokes.push(...keysToStrokes(INDEP[body]))
+    }
+  }
+  if (rakar) strokes.push(...keysToStrokes('z'))
+  if (matra && matra !== 'ि') strokes.push(...keysToStrokes(MATRA_KEYS[matra] ?? ''))
+  if (nasal) strokes.push(...keysToStrokes(MATRA_KEYS[nasal] ?? ''))
+  return strokes
+}
+
+export function remingtonSequenceForRemaining(remaining: string): {
+  strokes: RemingtonStroke[]
+  spoken: string
+  cluster: string
+} {
+  if (!remaining) return { strokes: [], spoken: '', cluster: '' }
+  const chars = Array.from(remaining)
+  if (chars[0] === ' ') {
+    return {
+      strokes: [{ key: ' ', shift: false }],
+      spoken: 'Next space.',
+      cluster: ' ',
+    }
+  }
+  const { cluster } = takeCluster(chars)
+  const strokes = strokesForCluster(cluster)
+  const spoken = strokes.length
+    ? `Remington order: ${strokes
+        .map((s) => (s.shift ? `Shift+${s.key}` : s.key))
+        .join(' then ')} for ${cluster}`
+    : `Next ${cluster}`
+  return { strokes, spoken, cluster }
+}
+
+export function remingtonKeysForChar(ch: string): RemingtonStroke[] {
+  return remingtonSequenceForRemaining(ch).strokes
+}
+
+export function remingtonKeysForText(text: string): RemingtonStroke[] {
+  return remingtonSequenceForRemaining(text).strokes
 }
 
 export function runRemingtonAcceptance(): string[] {
@@ -403,5 +550,22 @@ export function runRemingtonAcceptance(): string[] {
   if (yojana !== 'योजना') fails.push(`योजना: got ${yojana}`)
   const kaun = remingtonTypeText('dkSu')
   if (kaun !== 'कौन') fails.push(`कौन: got ${kaun}`)
+  const ki = remingtonTypeText('fd')
+  if (ki !== 'कि') fails.push(`कि: got ${ki}`)
+  const ko = remingtonTypeText('dks')
+  if (ko !== 'को') fails.push(`को: got ${ko}`)
+  const ksha = remingtonTypeText('{k')
+  if (ksha !== 'क्ष') fails.push(`क्ष: got ${ksha}`)
+  const kiSeq = remingtonSequenceForRemaining('कि').strokes
+  if (kiSeq[0]?.key !== 'f' || kiSeq[1]?.key !== 'd') {
+    fails.push(`कि sequence: ${JSON.stringify(kiSeq)}`)
+  }
+  const koSeq = remingtonSequenceForRemaining('को').strokes
+  const koKeys = koSeq.map((s) => (s.shift ? s.key.toUpperCase() : s.key)).join('')
+  if (koKeys !== 'dks') fails.push(`को sequence: ${koKeys}`)
+  const kshaSeq = remingtonSequenceForRemaining('क्ष').strokes
+  if (kshaSeq[0]?.key !== '[' || !kshaSeq[0]?.shift) {
+    fails.push(`क्ष sequence: ${JSON.stringify(kshaSeq)}`)
+  }
   return fails
 }
