@@ -1,5 +1,6 @@
 import { requireIdentity } from '../../../../../cursor/identity'
 import {
+  MAX_SESSIONS_PER_ACCOUNT,
   mergeKeyStats,
   saveSessions,
   upsertProfile,
@@ -165,8 +166,10 @@ export async function POST(request: Request) {
     .map(sanitizeKeyStat)
     .filter((k): k is KeyStatInput => k != null)
 
-  if (sessions.length) await saveSessions(identity.sub, sessions)
-  if (keyStats.length) await mergeKeyStats(identity.sub, keyStats)
+  let prunedSessions = 0
+  let prunedKeys = 0
+  if (sessions.length) prunedSessions = await saveSessions(identity.sub, sessions)
+  if (keyStats.length) prunedKeys = await mergeKeyStats(identity.sub, keyStats)
 
   return withSecurityHeaders(
     Response.json(
@@ -174,6 +177,9 @@ export async function POST(request: Request) {
         ok: true,
         savedSessions: sessions.length,
         savedKeys: keyStats.length,
+        prunedSessions,
+        prunedKeys,
+        maxSessionsPerAccount: MAX_SESSIONS_PER_ACCOUNT,
       },
       { headers: { 'cache-control': 'private, no-store' } },
     ),
