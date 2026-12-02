@@ -77,7 +77,7 @@ self.addEventListener('fetch', (event) => {
           const home = await caches.match('/')
           if (home) return home
         }
-        return new Response('Meridian is offline. Open the app once on a network to cache passages.', {
+        return new Response('Typing Desk is offline. Open the app once on a network to cache passages.', {
           status: 503,
           headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         })

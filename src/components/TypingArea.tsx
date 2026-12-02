@@ -162,7 +162,7 @@ export function TypingArea({
             dense ? 'text-justify hyphens-none' : ''
           } ${
             emphasize
-              ? 'rounded-2xl border border-edge/80 bg-panel-muted/40 px-4 py-5 sm:px-6 sm:py-6'
+              ? 'rounded border border-edge bg-panel-muted px-4 py-5 sm:px-6 sm:py-6'
               : ''
           } ${
             devanagari

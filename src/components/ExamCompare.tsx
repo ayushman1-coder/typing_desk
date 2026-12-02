@@ -28,7 +28,7 @@ export function ExamCompare({ comparison, lang }: Props) {
   const copy = t(lang)
   const [open, setOpen] = useState<number | null>(null)
   return (
-    <section className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+    <section className="desk-panel p-5 sm:p-6">
       <p className="font-display text-lg font-bold text-ink">{copy.comparison}</p>
       <p className="mt-1 text-xs text-pending">{copy.tapMistake}</p>
       <p

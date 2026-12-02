@@ -41,7 +41,7 @@ export function ProgressCharts({
   }, [rows])
 
   return (
-    <section className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+    <section className="desk-panel p-5 sm:p-6">
       <div className="flex flex-wrap items-center gap-2">
         <p className="font-display text-lg font-bold text-ink">{copy.progress}</p>
         {([7, 30, 90] as const).map((r) => (

@@ -300,7 +300,7 @@ export default function MeridianApp({
   const typingPanel = (
     <div
       ref={focusRef}
-      className={`min-w-0 rounded-2xl border border-edge bg-panel p-5 shadow-[0_24px_60px_-36px_rgba(0,0,0,0.35)] backdrop-blur-md sm:p-8 ${
+      className={`desk-panel min-w-0 p-5 sm:p-8 ${
         focusMode
           ? 'flex min-h-dvh w-full flex-col justify-center rounded-none border-0 shadow-none'
           : ''
@@ -502,17 +502,20 @@ export default function MeridianApp({
     <div className="mx-auto flex min-h-dvh w-full min-w-0 max-w-5xl flex-col overflow-x-clip px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
       <header className="rise-in flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-display text-4xl font-extrabold tracking-tight text-ink sm:text-5xl">
+          <p className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
             {copy.brand}
           </p>
-          <p className="mt-2 max-w-md text-base text-ink-soft/90 sm:text-lg">
+          <p className="mt-2 max-w-lg text-base text-ink-soft sm:text-lg">
             {copy.tagline}
+          </p>
+          <p className="mt-2 max-w-lg border-l-2 border-teal/50 pl-3 text-sm italic text-ink-soft">
+            {copy.hallTip}
           </p>
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           <nav
             aria-label="Sections"
-            className="flex w-full min-w-0 max-w-full flex-wrap gap-1 rounded-xl border border-edge bg-panel p-1 backdrop-blur-sm sm:w-auto"
+            className="desk-panel flex w-full min-w-0 max-w-full flex-wrap gap-0.5 p-1 sm:w-auto"
           >
             {(
               [
@@ -528,7 +531,7 @@ export default function MeridianApp({
                 type="button"
                 onClick={() => goView(id)}
                 aria-current={view === id ? 'page' : undefined}
-                className={`shrink-0 whitespace-nowrap rounded-lg px-3.5 py-2 text-sm font-semibold transition min-h-11 sm:min-h-0 ${
+                className={`shrink-0 whitespace-nowrap rounded px-3.5 py-2 text-sm font-semibold transition min-h-11 sm:min-h-0 ${
                   view === id
                     ? 'bg-ink text-mist'
                     : 'text-ink-soft hover:bg-panel-muted'
@@ -544,7 +547,7 @@ export default function MeridianApp({
             aria-label={
               theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
             }
-            className="rounded-xl border border-edge bg-panel px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-panel-muted"
+            className="desk-panel px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-panel-muted"
           >
             {theme === 'dark' ? copy.themeLight : copy.themeDark}
           </button>
@@ -555,7 +558,7 @@ export default function MeridianApp({
               setUiLang(next)
               saveUiLang(next)
             }}
-            className="rounded-xl border border-edge bg-panel px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-panel-muted"
+            className="desk-panel px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-panel-muted"
           >
             {uiLang === 'en' ? copy.langHi : copy.langEn}
           </button>
@@ -587,7 +590,7 @@ export default function MeridianApp({
           <div className="rise-in-delay-1 mt-8 flex flex-wrap items-center gap-2">
             {view === 'practice' && (
               <>
-                <label className="flex items-center gap-2 rounded-full bg-panel px-3 py-1.5 text-sm text-ink-soft ring-1 ring-edge">
+                <label className="desk-panel flex items-center gap-2 px-3 py-1.5 text-sm text-ink-soft">
                   <span>{copy.minutes}</span>
                   <input
                     type="number"
@@ -651,7 +654,7 @@ export default function MeridianApp({
                   onClick={() => setExamLang('mixed')}
                   label={copy.mixed}
                 />
-                <label className="ml-1 flex items-center gap-2 rounded-full bg-panel px-3 py-1.5 text-sm text-ink-soft ring-1 ring-edge">
+                <label className="desk-panel ml-1 flex items-center gap-2 px-3 py-1.5 text-sm text-ink-soft">
                   <span>{copy.minutes}</span>
                   <input
                     type="number"
@@ -677,7 +680,7 @@ export default function MeridianApp({
                     className="w-14 rounded-md border border-edge bg-panel-muted px-2 py-0.5 text-center font-semibold tabular-nums text-ink outline-none focus:border-teal"
                   />
                 </label>
-                <label className="flex items-center gap-2 rounded-full bg-panel px-3 py-1.5 text-sm text-ink-soft ring-1 ring-edge">
+                <label className="desk-panel flex items-center gap-2 px-3 py-1.5 text-sm text-ink-soft">
                   <span>{copy.words}</span>
                   <input
                     type="number"
@@ -715,7 +718,7 @@ export default function MeridianApp({
                       setExamWordsInput(String(w))
                       setWordsFollowMinutes(true)
                     }}
-                    className="rounded-full px-3 py-1.5 text-xs font-semibold text-teal ring-1 ring-edge hover:bg-panel-muted"
+                    className="desk-panel px-3 py-1.5 text-xs font-semibold text-teal hover:bg-panel-muted"
                   >
                     {copy.matchMinutes}
                   </button>
@@ -805,7 +808,7 @@ export default function MeridianApp({
 
           {view === 'exam' && examKind === 'real' ? (
             <div className="mt-6 space-y-4">
-              <main className="rise-in-delay-1 min-w-0 rounded-2xl border border-edge bg-panel p-5 shadow-[0_24px_60px_-36px_rgba(0,0,0,0.35)] backdrop-blur-md sm:p-8">
+              <main className="desk-panel rise-in-delay-1 min-w-0 p-5 sm:p-8">
                 <RealExam uiLang={uiLang} />
               </main>
               <aside className="rise-in-delay-2">
@@ -864,10 +867,10 @@ function ModeChip({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      className={`min-h-11 rounded-full px-3.5 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 ${
+      className={`min-h-11 rounded px-3.5 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 ${
         active
-          ? 'bg-teal text-on-strong shadow-sm'
-          : 'bg-panel text-ink-soft ring-1 ring-edge hover:bg-panel-muted'
+          ? 'bg-teal text-on-strong'
+          : 'desk-panel text-ink-soft hover:bg-panel-muted'
       }`}
     >
       {label}

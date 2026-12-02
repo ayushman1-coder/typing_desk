@@ -6,12 +6,12 @@ import { PwaRegister } from '../components/PwaRegister'
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'Meridian — SSC & CPCT typing practice',
+  title: 'Typing Desk — SSC & CPCT typing practice',
   description:
-    'Practice and real-exam mocks for SSC CGL DEST, CHSL, CPCT, High Court and railway typing tests. Local-only progress.',
+    'Desk practice and real-exam mocks for SSC CGL DEST, CHSL, CPCT, High Court and railway typing. Progress stays on this device.',
   appleWebApp: {
     capable: true,
-    title: 'Meridian',
+    title: 'Typing Desk',
     statusBarStyle: 'default',
   },
 }
@@ -34,7 +34,7 @@ export default async function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@500;700&family=Outfit:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@500;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
           rel="stylesheet"
         />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
