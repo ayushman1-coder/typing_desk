@@ -115,28 +115,39 @@ export async function GET(request: Request) {
           totalChars: s.total_chars,
           consistency: s.consistency,
           tip: s.tip,
-          weakKeys:
-            typeof s.weak_keys === 'string'
-              ? JSON.parse(s.weak_keys)
-              : s.weak_keys,
+          weakKeys: (() => {
+            try {
+              const raw =
+                typeof s.weak_keys === 'string'
+                  ? JSON.parse(s.weak_keys)
+                  : s.weak_keys
+              return Array.isArray(raw) ? raw : []
+            } catch {
+              return []
+            }
+          })(),
         })),
-        keyStats: Object.fromEntries(
-          keys.map((k) => [
-            k.key_id,
-            {
-              correct: k.correct,
-              incorrect: k.incorrect,
-              correctMs: Number(k.correct_ms),
-              samples:
-                typeof k.samples === 'string'
-                  ? JSON.parse(k.samples)
-                  : k.samples ?? [],
-              outcomes:
-                typeof k.outcomes === 'string'
-                  ? JSON.parse(k.outcomes)
-                  : k.outcomes ?? [],
-            },
-          ]),
+          keyStats: Object.fromEntries(
+          keys.map((k) => {
+            const parseArr = (raw: unknown) => {
+              try {
+                const v = typeof raw === 'string' ? JSON.parse(raw) : raw
+                return Array.isArray(v) ? v : []
+              } catch {
+                return []
+              }
+            }
+            return [
+              k.key_id,
+              {
+                correct: k.correct,
+                incorrect: k.incorrect,
+                correctMs: Number(k.correct_ms),
+                samples: parseArr(k.samples),
+                outcomes: parseArr(k.outcomes),
+              },
+            ]
+          }),
         ),
       },
       { headers: { 'cache-control': 'private, no-store' } },
