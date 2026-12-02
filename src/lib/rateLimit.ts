@@ -52,21 +52,21 @@ export function rateLimit(
 }
 
 /**
- * Prefer platform-set client IP headers. Never trust the first X-Forwarded-For
- * hop alone — browsers can set that. Use the rightmost hop (added by the edge)
- * or dedicated proxy headers when present.
+ * Platform-set client IP only. Do not prefer spoofable client headers such as
+ * a lone X-Real-IP or the leftmost X-Forwarded-For hop — browsers can set those.
+ * Prefer edge-injected headers, then the rightmost XFF hop (added by the proxy).
  */
 export function clientKey(request: Request, suffix = ''): string {
-  const realIp = request.headers.get('x-real-ip')?.trim()
-  const vercel =
+  const platformIp =
+    request.headers.get('cf-connecting-ip')?.trim() ||
     request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
-    request.headers.get('cf-connecting-ip')?.trim()
+    ''
   const hops = (request.headers.get('x-forwarded-for') || '')
     .split(',')
     .map((part) => part.trim())
     .filter(Boolean)
   const edgeIp = hops.length > 0 ? hops[hops.length - 1] : ''
-  const ip = realIp || vercel || edgeIp || 'unknown'
+  const ip = platformIp || edgeIp || 'unknown'
   return `${ip}${suffix ? `:${suffix}` : ''}`
 }
 
