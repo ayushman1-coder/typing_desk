@@ -2,15 +2,9 @@ export type UiLang = 'en' | 'hi'
 
 const EN = {
   brand: 'Typing Desk',
-  tagline: 'A quiet place to get faster before the hall clock starts.',
-  hallTip: 'If your hands feel cold, do the 30s warm-up first.',
-  hallTips: [
-    'If your hands feel cold, do the 30s warm-up first.',
-    'Read the next word before you finish this one.',
-    'Accuracy first — speed shows up on its own.',
-    'Miss a letter? Leave it. Keep the rhythm.',
-    'Export your log before you change phones.',
-  ],
+  tagline: '',
+  hallTip: '',
+  hallTips: [] as string[],
   warmUp: '30s warm-up',
   warmUpHint: 'Home-row only. Sit straight, then start the chapter.',
   mistypedThisRun: 'Mistyped this run',
@@ -235,15 +229,9 @@ const EN = {
 
 const HI: typeof EN = {
   brand: 'टाइपिंग डेस्क',
-  tagline: 'हॉल की घड़ी शुरू होने से पहले तेज़ होने की शांत जगह।',
-  hallTip: 'हाथ ठंडे लगें तो पहले 30 सेकंड वार्म-अप कर लो।',
-  hallTips: [
-    'हाथ ठंडे लगें तो पहले 30 सेकंड वार्म-अप कर लो।',
-    'यह शब्द खत्म करने से पहले अगला पढ़ लो।',
-    'पहले शुद्धता — गति अपने आप आती है।',
-    'अक्षर छूट गया? छोड़ो। लय मत तोड़ो।',
-    'फ़ोन बदलने से पहले अपना लॉग निर्यात कर लो।',
-  ],
+  tagline: '',
+  hallTip: '',
+  hallTips: [],
   warmUp: '30 सेकंड वार्म-अप',
   warmUpHint: 'केवल होम-रो। पीठ सीधी, फिर अध्याय शुरू करें।',
   mistypedThisRun: 'इस रन में गलत शब्द',
