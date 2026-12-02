@@ -6,9 +6,9 @@ Built for Indian government exam aspirants: SSC CGL DEST, SSC CHSL, CPCT (MP), H
 
 ## What’s included
 
-- **Practice** — 10 chapters × 5 levels, **200–250 unique words per chapter**, no repeats across the curriculum. L1–L5 stay in that chapter’s difficulty band; L5 adds capitals and punctuation.
-- **Learn** — Both-hand drills, plus InScript / Remington Gail on-screen layouts.
-- **Exam → Real exam** — Passage on top, empty box below (SSC/CPCT style). No live red/green, free cursor, countdown, Submit. Backspace on for SSC, off for CPCT. Word-level alignment (skip/extra does not wreck the rest). Full/half mistake table in `src/data/examRules.ts`. Presets in `src/data/examPresets.ts`.
+- **Practice** — 10 chapters × 3 levels by **difficulty** (frequency + light length), **~230 unique words per chapter**, no repeats. Stems stay lowercase; capitals and punctuation stay off in early chapters, then appear randomly as difficulty rises.
+- **Learn** — English finger-map drills; caret advances only on the correct key.
+- **Exam → Real exam** — Passage on top, empty box below (SSC/CPCT style). No live red/green, free cursor, countdown, Submit. Backspace off — every keystroke is final. Word-level alignment (skip/extra does not wreck the rest). Full/half mistake table in `src/data/examRules.ts`. Presets in `src/data/examPresets.ts`.
 - **Exam → Live practice** — The original coloured, auto-advancing timed passage.
 - **30 English + 30 Hindi** exam-style passages (notices, schemes, numbers, dates, proper nouns), tagged with word count and key depressions.
 - **Remington Gail** IME that outputs Unicode (Mangal-style Noto Sans Devanagari). `योजना` = `;kstuk`, `कौन` = `dkSu`. Next-key hints follow Remington order: `ि` before the consonant (`कि` = `f` then `d`), `ो`/`ौ` as `ks`/`kS`, half letters with Shift, conjuncts such as `क्ष`.

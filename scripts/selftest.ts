@@ -10,6 +10,7 @@ const fails: string[] = [
 ]
 
 for (const ch of PRACTICE_CHAPTERS) {
+  if (ch.levels.length !== 3) fails.push(`ch ${ch.id} has ${ch.levels.length} levels (want 3)`)
   const stems = ch.levels.flatMap((l) =>
     l.words.map((w) => w.replace(/[^a-z]/gi, '').toLowerCase()),
   )
@@ -17,6 +18,13 @@ for (const ch of PRACTICE_CHAPTERS) {
     fails.push(`ch ${ch.id} has ${stems.length} stems`)
   }
   if (new Set(stems).size !== stems.length) fails.push(`ch ${ch.id} has repeats`)
+  // Stems must stay plain — formatting is applied at fill time.
+  for (const w of ch.levels.flatMap((l) => l.words)) {
+    if (w !== w.toLowerCase() || /[^a-z]/.test(w)) {
+      fails.push(`ch ${ch.id} has preformatted stem ${w}`)
+      break
+    }
+  }
 }
 
 const all = PRACTICE_CHAPTERS.flatMap((ch) =>

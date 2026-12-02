@@ -106,7 +106,10 @@ export default function MeridianApp({
   const focusRef = useRef<HTMLDivElement>(null)
 
   const chapter = getChapter(chapterId)
-  const level = chapter.levels.find((l) => l.id === levelId) ?? chapter.levels[0]
+  const safeLevelId = chapter.levels.some((l) => l.id === levelId)
+    ? levelId
+    : 1
+  const level = chapter.levels.find((l) => l.id === safeLevelId) ?? chapter.levels[0]
 
   useEffect(() => {
     setHistory(loadHistory())
@@ -139,7 +142,7 @@ export default function MeridianApp({
       examLang,
       examWords: view === 'exam' ? examWords : 0,
       chapterId,
-      levelId,
+      levelId: safeLevelId,
       captureKeys: view === 'practice' || view === 'learn' || view === 'exam',
       uiLang,
     }),
@@ -153,7 +156,7 @@ export default function MeridianApp({
       examWords,
       practiceMinutes,
       chapterId,
-      levelId,
+      safeLevelId,
       uiLang,
     ],
   )
@@ -768,9 +771,9 @@ export default function MeridianApp({
               </div>
               <div className="flex flex-wrap gap-2">
                 {chapter.levels.map((lv) => (
-                  <ModeChip
+                <ModeChip
                     key={lv.id}
-                    active={levelId === lv.id}
+                    active={safeLevelId === lv.id}
                     disabled={controlsLocked}
                     onClick={() => setLevelId(lv.id)}
                     label={lv.title}
@@ -801,14 +804,10 @@ export default function MeridianApp({
           )}
 
           {view === 'exam' && examKind === 'real' ? (
-            <div className="mt-6">
+            <div className="mt-6 space-y-4">
               <main className="rise-in-delay-1 min-w-0 rounded-2xl border border-edge bg-panel p-5 shadow-[0_24px_60px_-36px_rgba(0,0,0,0.35)] backdrop-blur-md sm:p-8">
                 <RealExam uiLang={uiLang} />
               </main>
-            </div>
-          ) : view === 'practice' ? (
-            <div className="mt-6 space-y-4">
-              <main className="rise-in-delay-1 min-w-0">{typingPanel}</main>
               <aside className="rise-in-delay-2">
                 <HistoryPanel
                   layout="horizontal"
@@ -820,10 +819,11 @@ export default function MeridianApp({
               </aside>
             </div>
           ) : (
-            <div className="mt-6 grid min-w-0 gap-6 lg:grid-cols-[minmax(0,1fr)_260px]">
+            <div className="mt-6 space-y-4">
               <main className="rise-in-delay-1 min-w-0">{typingPanel}</main>
-              <aside className="rise-in-delay-2 space-y-4">
+              <aside className="rise-in-delay-2">
                 <HistoryPanel
+                  layout="horizontal"
                   history={displayHistory}
                   onCleared={() => setHistory([])}
                   onImported={() => setHistory(loadHistory())}

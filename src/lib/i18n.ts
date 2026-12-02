@@ -164,7 +164,7 @@ const EN = {
   learnHint:
     'English keyboard only. The caret moves only when you hit the correct key; a wrong key counts as an error and stays on that letter. Idle pauses — press Enter to continue.',
   practiceHint:
-    'Each chapter has 200–250 unique words. L1–L5 stay at this chapter’s difficulty and never reuse stems. Difficulty rises across chapters.',
+    'Each chapter has ~230 unique words ranked by difficulty (not length). L1–L3 never reuse stems. Capitals and punctuation stay off early, then appear randomly as chapters get harder.',
   footerIdle: 'idle → Enter to continue',
   footerEsc: 'Esc leaves the box',
   footerLocal: 'local progress only',
@@ -379,7 +379,7 @@ const HI: typeof EN = {
   learnHint:
     'केवल अंग्रेज़ी कीबोर्ड। कर्सर सही कुंजी दबाने पर ही आगे बढ़ता है; गलत कुंजी त्रुटि गिनी जाती है और उसी अक्षर पर रहती है। निष्क्रियता पर रुकता है — Enter से जारी।',
   practiceHint:
-    'हर अध्याय में 200–250 अनोखे शब्द हैं। L1–L5 उसी कठिनाई पर रहते हैं और शब्द नहीं दोहराते। कठिनाई अध्यायों के साथ बढ़ती है।',
+    'हर अध्याय में ~230 अनोखे शब्द कठिनाई के अनुसार हैं (लंबाई से नहीं)। L1–L3 शब्द नहीं दोहराते। शुरुआती अध्यायों में कैपिटल/विराम चिह्न नहीं; कठिनाई बढ़ने पर ये यादृच्छिक रूप से आते हैं।',
   footerIdle: 'निष्क्रिय → Enter से जारी',
   footerEsc: 'Esc बॉक्स छोड़ता है',
   footerLocal: 'केवल स्थानीय प्रगति',

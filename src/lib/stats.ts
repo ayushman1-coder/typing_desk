@@ -182,7 +182,7 @@ export function coachingTip(
   if (netWpm < 70) {
     return hi
       ? 'अच्छी गति। अभ्यास के ऊँचे अध्याय आज़माएँ — लंबे शब्द ही स्थानांतरणीय गति बनाते हैं।'
-      : 'Good pace. Push Practice into higher chapters — longer words are where transferable speed is built.'
+      : 'Good pace. Push Practice into higher chapters — harder stems and denser formatting build transferable speed.'
   }
   return hi
     ? 'मज़बूत अंक। वास्तविक परीक्षा मॉक पर इसे साबित करें।'
