@@ -70,6 +70,61 @@ export type SessionInput = {
   weakKeys: { key: string; misses: number }[]
 }
 
+/** Hard ceiling per signed-in account — oldest sessions are dropped after sync. */
+export const MAX_SESSIONS_PER_ACCOUNT = 200
+
+/** Keyboard key rows per account (one row per physical key id). */
+export const MAX_KEY_STATS_PER_ACCOUNT = 100
+
+/**
+ * Keep only the newest `keep` sessions for this user.
+ * Returns how many older rows were deleted.
+ */
+export async function trimSessions(
+  sub: string,
+  keep: number = MAX_SESSIONS_PER_ACCOUNT,
+): Promise<number> {
+  const limit = Math.max(1, Math.min(2000, Math.floor(keep)))
+  const deleted = await sql<{ id: string }>(
+    `with ranked as (
+       select id,
+              row_number() over (order by at_ms desc, id desc) as rn
+         from typing_sessions
+        where user_sub = $1
+     )
+     delete from typing_sessions
+      where user_sub = $1
+        and id in (select id from ranked where rn > $2)
+     returning id`,
+    [sub, limit],
+  )
+  return deleted.length
+}
+
+/** Drop least-used key rows when an account somehow exceeds the key map size. */
+export async function trimKeyStats(
+  sub: string,
+  keep: number = MAX_KEY_STATS_PER_ACCOUNT,
+): Promise<number> {
+  const limit = Math.max(1, Math.min(500, Math.floor(keep)))
+  const deleted = await sql<{ key_id: string }>(
+    `with ranked as (
+       select key_id,
+              row_number() over (
+                order by (correct + incorrect) desc, updated_at desc, key_id asc
+              ) as rn
+         from key_stats
+        where user_sub = $1
+     )
+     delete from key_stats
+      where user_sub = $1
+        and key_id in (select key_id from ranked where rn > $2)
+     returning key_id`,
+    [sub, limit],
+  )
+  return deleted.length
+}
+
 export async function saveSessions(sub: string, sessions: SessionInput[]) {
   for (const s of sessions) {
     await sql(
@@ -98,6 +153,7 @@ export async function saveSessions(sub: string, sessions: SessionInput[]) {
       ],
     )
   }
+  return trimSessions(sub, MAX_SESSIONS_PER_ACCOUNT)
 }
 
 export async function listSessions(sub: string, limit = 50) {
@@ -172,6 +228,7 @@ export async function mergeKeyStats(sub: string, stats: KeyStatInput[]) {
       ],
     )
   }
+  return trimKeyStats(sub, MAX_KEY_STATS_PER_ACCOUNT)
 }
 
 export async function listKeyStats(sub: string) {
@@ -211,7 +268,7 @@ export async function deleteUserData(sub: string): Promise<{
 }
 
 export async function accountSummary(sub: string) {
-  const sessions = await listSessions(sub, 200)
+  const sessions = await listSessions(sub, MAX_SESSIONS_PER_ACCOUNT)
   const best = sessions.reduce((m, s) => Math.max(m, s.net_wpm), 0)
   const recent = sessions.slice(0, 10)
   const avg =
