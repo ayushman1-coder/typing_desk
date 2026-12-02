@@ -88,7 +88,7 @@ export function GuidePanel({
 
   return (
     <section className="rise-in mt-8 space-y-6">
-      <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-8">
+      <div className="desk-panel p-5 sm:p-8">
         <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-teal">
           {copy.onboardingTitle}
         </p>
@@ -174,7 +174,7 @@ export function GuidePanel({
       </div>
 
       {onboard && (
-        <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-8">
+        <div className="desk-panel p-5 sm:p-8">
           <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-teal">
             {copy.gapTitle}
           </p>
@@ -199,11 +199,11 @@ export function GuidePanel({
       )}
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-edge bg-panel p-5">
+        <div className="desk-panel p-5">
           <p className="font-display text-lg font-bold text-ink">{copy.dailyPlan}</p>
           <p className="mt-2 text-sm text-ink-soft">{plan}</p>
         </div>
-        <div className="rounded-2xl border border-edge bg-panel p-5">
+        <div className="desk-panel p-5">
           <p className="font-display text-lg font-bold text-ink">{copy.streak}</p>
           <p className="mt-2 font-display text-3xl font-bold text-teal">{streak.count}</p>
           <p className="text-xs text-pending">{streak.lastDay || '—'}</p>
@@ -211,7 +211,7 @@ export function GuidePanel({
       </div>
 
       {ranked.length > 0 && (
-        <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+        <div className="desk-panel p-5 sm:p-6">
           <h3 className="font-display text-lg font-bold text-ink">{copy.coachingTypes}</h3>
           <ul className="mt-4 space-y-3">
             {ranked.slice(0, 6).map((r) => (
@@ -245,7 +245,7 @@ export function GuidePanel({
         </div>
       )}
 
-      <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-8">
+      <div className="desk-panel p-5 sm:p-8">
         <p className="font-display text-xs font-semibold uppercase tracking-[0.18em] text-teal">
           {copy.personalGuide}
         </p>
@@ -263,7 +263,7 @@ export function GuidePanel({
       </div>
 
       {guide.weakKeys.length > 0 && (
-        <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+        <div className="desk-panel p-5 sm:p-6">
           <h3 className="font-display text-lg font-bold text-ink">{copy.weakKeys}</h3>
           <p className="mt-1 text-sm text-pending">{guide.summary}</p>
           <ul className="mt-4 space-y-2">

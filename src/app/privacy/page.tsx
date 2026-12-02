@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   const deleteCloudData = async () => {
     if (
       !window.confirm(
-        'Delete all Meridian cloud data for your signed-in account? This cannot be undone. Local browser progress is separate — clear it from Your lane if you want that gone too.',
+        'Delete all Typing Desk cloud data for your signed-in account? This cannot be undone. Local browser progress is separate — clear it from Your lane if you want that gone too.',
       )
     ) {
       return
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
         Privacy
       </p>
       <p className="mt-2 text-ink-soft">
-        How Meridian handles typing data on this website — no ads, no trackers,
+        How Typing Desk handles typing data on this website — no ads, no trackers,
         no sale of personal information.
       </p>
 

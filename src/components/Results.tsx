@@ -29,7 +29,7 @@ export function Results({
 
   if (result.counted === false) {
     return (
-      <section className="overflow-hidden rounded-2xl border border-edge bg-panel px-5 py-8 text-center sm:px-8">
+      <section className="desk-panel overflow-hidden px-5 py-8 text-center sm:px-8">
         <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-amber">
           {copy.notSaved}
         </p>
@@ -55,7 +55,7 @@ export function Results({
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="overflow-hidden rounded-2xl border border-edge bg-panel shadow-[0_20px_50px_-28px_rgba(0,0,0,0.45)] backdrop-blur-sm"
+      className="desk-panel overflow-hidden"
     >
       <div className="border-b border-edge bg-ink px-5 py-4 text-mist sm:px-8 dark:bg-panel-muted dark:text-ink">
         <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-teal-bright">

@@ -35,25 +35,25 @@ export function MockAnalysis({ uiLang = 'en' }: { uiLang?: UiLang }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-edge bg-panel px-4 py-3">
+        <div className="desk-panel px-4 py-3">
           <p className="text-[11px] uppercase tracking-wider text-pending">{copy.enExamNet}</p>
           <p className="mt-1 font-display text-2xl font-bold text-ink">
             {byLang.english.n ? byLang.english.wpm : '—'}
           </p>
         </div>
-        <div className="rounded-2xl border border-edge bg-panel px-4 py-3">
+        <div className="desk-panel px-4 py-3">
           <p className="text-[11px] uppercase tracking-wider text-pending">{copy.hiExamNet}</p>
           <p className="mt-1 font-display text-2xl font-bold text-ink">
             {byLang.hindi.n ? byLang.hindi.wpm : '—'}
           </p>
         </div>
-        <div className="rounded-2xl border border-edge bg-panel px-4 py-3">
+        <div className="desk-panel px-4 py-3">
           <p className="text-[11px] uppercase tracking-wider text-pending">{copy.enError}</p>
           <p className="mt-1 font-display text-2xl font-bold text-ink">
             {byLang.english.n ? `${byLang.english.error}%` : '—'}
           </p>
         </div>
-        <div className="rounded-2xl border border-edge bg-panel px-4 py-3">
+        <div className="desk-panel px-4 py-3">
           <p className="text-[11px] uppercase tracking-wider text-pending">{copy.hiError}</p>
           <p className="mt-1 font-display text-2xl font-bold text-ink">
             {byLang.hindi.n ? `${byLang.hindi.error}%` : '—'}
@@ -67,7 +67,7 @@ export function MockAnalysis({ uiLang = 'en' }: { uiLang?: UiLang }) {
         targetError={target.error}
       />
 
-      <section className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+      <section className="desk-panel p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-xl font-bold text-ink">{copy.mockHistory}</h2>
           <div className="flex gap-1">
@@ -139,7 +139,7 @@ export function MockAnalysis({ uiLang = 'en' }: { uiLang?: UiLang }) {
         )}
       </section>
 
-      <section className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+      <section className="desk-panel p-5 sm:p-6">
         <h2 className="font-display text-xl font-bold text-ink">{copy.mistakeBreak}</h2>
         <p className="mt-1 text-sm text-pending">{copy.noMistakeData}</p>
         <div className="mt-4 grid gap-6 lg:grid-cols-2">

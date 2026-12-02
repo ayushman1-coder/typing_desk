@@ -42,7 +42,7 @@ export function HistoryPanel({
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `meridian-progress-${new Date().toISOString().slice(0, 10)}.json`
+    a.download = `typing-desk-progress-${new Date().toISOString().slice(0, 10)}.json`
     a.click()
     URL.revokeObjectURL(url)
     setMsg(copy.exported)
@@ -67,9 +67,7 @@ export function HistoryPanel({
 
   return (
     <div
-      className={`rounded-2xl border border-edge bg-panel backdrop-blur-sm ${
-        horizontal ? 'p-4 sm:p-5' : 'p-5'
-      }`}
+      className={`desk-panel ${horizontal ? 'p-4 sm:p-5' : 'p-5'}`}
     >
       <div
         className={`flex gap-3 ${

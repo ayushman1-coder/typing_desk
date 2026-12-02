@@ -1,4 +1,4 @@
-# Meridian — SSC, CPCT and High Court typing practice
+# Typing Desk — SSC, CPCT and High Court typing practice
 
 Open the site and type immediately — no login. Progress stays in this browser (Export / Import to move devices). Install it as a PWA; after the first visit it works offline.
 

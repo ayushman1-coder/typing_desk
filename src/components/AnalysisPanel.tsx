@@ -194,7 +194,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
 
       <MockAnalysis uiLang={uiLang} />
 
-      <section className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+      <section className="desk-panel p-5 sm:p-6">
         <h2 className="font-display text-xl font-bold text-ink">{copy.byType}</h2>
         <p className="mt-1 text-sm text-pending">{copy.byTypeHint}</p>
         {modeStats.length === 0 ? (
@@ -223,7 +223,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         )}
       </section>
 
-      <section className="rounded-2xl border border-edge bg-panel p-5 sm:p-6">
+      <section className="desk-panel p-5 sm:p-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-bold text-ink">{copy.keyMap}</h2>
@@ -307,7 +307,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         ))}
       </section>
 
-      <section className="rounded-2xl border border-edge bg-panel p-5">
+      <section className="desk-panel p-5">
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-display text-lg font-bold text-ink">{copy.recentSessions}</h3>
           <button
@@ -367,7 +367,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-2xl border border-edge bg-panel px-4 py-3">
+    <div className="desk-panel px-4 py-3">
       <p className="text-[11px] uppercase tracking-wider text-pending">{label}</p>
       <p className="mt-1 font-display text-2xl font-bold text-ink">{value}</p>
     </div>
@@ -406,7 +406,7 @@ function TierCard({
   empty: string
 }) {
   return (
-    <div className="rounded-2xl border border-edge bg-panel p-5">
+    <div className="desk-panel p-5">
       <h3 className="font-display text-lg font-bold text-ink">{title}</h3>
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-pending">{empty}</p>

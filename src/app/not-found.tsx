@@ -10,7 +10,7 @@ export default function NotFound() {
         This page is not on the map
       </h1>
       <p className="mt-3 text-base text-ink-soft">
-        That address does not match a Meridian section. Head back to Practice and
+        That address does not match a Typing Desk section. Head back to Practice and
         keep typing.
       </p>
       <Link

@@ -70,12 +70,12 @@ export function ScorecardShare({ mock, lang }: Props) {
     if (!canvas) return
     const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/png'))
     if (!blob) return
-    const file = new File([blob], 'meridian-scorecard.png', { type: 'image/png' })
+    const file = new File([blob], 'typing-desk-scorecard.png', { type: 'image/png' })
     try {
       if (navigator.share && navigator.canShare?.({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: 'Meridian scorecard',
+          title: 'Typing Desk scorecard',
           text: `${mock.presetName}: ${mock.score.netWpm} exam net WPM, ${mock.score.errorPercent}% errors`,
         })
         setMsg('Opened share sheet')
@@ -87,7 +87,7 @@ export function ScorecardShare({ mock, lang }: Props) {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = 'meridian-scorecard.png'
+    a.download = 'typing-desk-scorecard.png'
     a.click()
     URL.revokeObjectURL(url)
     setMsg('Downloaded PNG — attach it in WhatsApp or Telegram')

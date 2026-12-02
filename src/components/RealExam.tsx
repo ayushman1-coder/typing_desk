@@ -248,7 +248,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
         <div>
           <p className="mb-1 text-[11px] uppercase tracking-wider text-pending">{copy.passage}</p>
           <div
-            className="max-h-56 overflow-auto rounded-2xl border border-edge bg-panel p-4 text-[15px] leading-7 text-ink sm:max-h-72 sm:text-base"
+            className="max-h-56 overflow-auto rounded border border-edge bg-panel-muted p-4 text-[15px] leading-7 text-ink sm:max-h-72 sm:text-base"
             style={{
               fontFamily: hindiExam
                 ? '"Noto Sans Devanagari", sans-serif'
@@ -276,7 +276,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
               setTyped(e.target.value)
               noteStroke()
             }}
-            className="min-h-40 w-full resize-y rounded-2xl border border-edge bg-panel-muted p-4 text-[15px] leading-7 text-ink outline-none focus:border-teal sm:min-h-48 sm:text-base"
+            className="min-h-40 w-full resize-y rounded border border-edge bg-panel-muted p-4 text-[15px] leading-7 text-ink outline-none focus:border-teal sm:min-h-48 sm:text-base"
             style={{
               fontFamily: hindiExam
                 ? '"Noto Sans Devanagari", sans-serif'
@@ -311,10 +311,10 @@ export function RealExam({ uiLang, onSaved }: Props) {
               key={p.id}
               type="button"
               onClick={() => setPresetId(p.id)}
-              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+              className={`rounded px-3 py-1.5 text-sm font-medium ${
                 presetId === p.id
                   ? 'bg-teal text-on-strong'
-                  : 'bg-panel text-ink-soft ring-1 ring-edge'
+                  : 'desk-panel text-ink-soft'
               }`}
             >
               {uiLang === 'hi' ? p.nameHi : p.name}
@@ -344,10 +344,10 @@ export function RealExam({ uiLang, onSaved }: Props) {
                 setLanguage(l)
                 setCustom((c) => ({ ...c, language: l }))
               }}
-              className={`rounded-full px-3 py-1.5 text-sm font-medium ${
+              className={`rounded px-3 py-1.5 text-sm font-medium ${
                 language === l
                   ? 'bg-teal text-on-strong'
-                  : 'bg-panel text-ink-soft ring-1 ring-edge'
+                  : 'desk-panel text-ink-soft'
               }`}
             >
               {l === 'english' ? copy.english : copy.hindi}
@@ -362,8 +362,8 @@ export function RealExam({ uiLang, onSaved }: Props) {
           <button
             type="button"
             onClick={() => setLayout('inscript')}
-            className={`rounded-full px-3 py-1.5 text-sm ${
-              layout === 'inscript' ? 'bg-teal text-on-strong' : 'bg-panel ring-1 ring-edge'
+            className={`rounded px-3 py-1.5 text-sm ${
+              layout === 'inscript' ? 'bg-teal text-on-strong' : 'desk-panel'
             }`}
           >
             {copy.inscript}
@@ -371,8 +371,8 @@ export function RealExam({ uiLang, onSaved }: Props) {
           <button
             type="button"
             onClick={() => setLayout('remington')}
-            className={`rounded-full px-3 py-1.5 text-sm ${
-              layout === 'remington' ? 'bg-teal text-on-strong' : 'bg-panel ring-1 ring-edge'
+            className={`rounded px-3 py-1.5 text-sm ${
+              layout === 'remington' ? 'bg-teal text-on-strong' : 'desk-panel'
             }`}
           >
             {copy.remington}
@@ -445,10 +445,10 @@ function ExamDone({
   const s = mock.score
   return (
     <div className="space-y-5">
-      <div className="rounded-2xl border border-edge bg-panel p-5 sm:p-8">
+      <div className="desk-panel p-5 sm:p-8">
         <p
-          className={`font-display text-xs font-semibold uppercase tracking-[0.2em] ${
-            s.qualified ? 'text-teal' : 'text-coral'
+          className={`exam-stamp mb-3 text-sm ${
+            s.qualified ? 'text-correct' : 'text-coral'
           }`}
         >
           {s.qualified ? copy.qualified : copy.notQualified}

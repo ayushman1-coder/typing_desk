@@ -1,9 +1,11 @@
 export type UiLang = 'en' | 'hi'
 
 const EN = {
-  brand: 'Meridian',
+  brand: 'Typing Desk',
   tagline:
-    'Honest typing practice for SSC, CPCT, High Court and railway tests — real exam scoring stays on this device.',
+    'SSC DEST · CPCT · High Court · Railway — type like the lab, score on this device.',
+  hallTip:
+    'Proctor tip: keep the cable in the bag, sit straight, and don’t chase the clock on the first paragraph.',
   nav: {
     practice: 'Practice',
     learn: 'Learn',
@@ -28,7 +30,7 @@ const EN = {
   inscript: 'InScript',
   remington: 'Remington Gail',
   layoutHint:
-    'Also switch your system keyboard to the same layout. Meridian shows Unicode in a Mangal-style Devanagari font.',
+    'Also switch your system keyboard to the same layout. Typing Desk shows Unicode in a Mangal-style Devanagari font.',
   checkNotice: 'Check the official notification',
   qualified: 'QUALIFIED',
   notQualified: 'NOT QUALIFIED',
@@ -65,7 +67,7 @@ const EN = {
   ready: 'Ready — start typing',
   export: 'Export',
   import: 'Import',
-  yourLane: 'Your lane',
+  yourLane: 'Desk log',
   localOnly: 'Saved on this device only.',
   finishRun: 'Finish a run to unlock local progress — no account required.',
   privacy: 'Privacy',
@@ -84,7 +86,7 @@ const EN = {
   weakKeyMin: 'based on',
   mocks: 'mocks',
   keystrokes: 'keystrokes',
-  install: 'Install Meridian',
+  install: 'Install Typing Desk',
   offline: 'Works offline after this visit. Passages are cached on the device.',
   accuracy: 'Accuracy',
   raw: 'Raw',
@@ -217,9 +219,11 @@ const EN = {
 }
 
 const HI: typeof EN = {
-  brand: 'मेरिडियन',
+  brand: 'टाइपिंग डेस्क',
   tagline:
-    'एसएससी, सीपीसीटी, उच्च न्यायालय और रेलवे परीक्षाओं के लिए ईमानदार टाइपिंग अभ्यास — अंक इसी उपकरण पर रहते हैं।',
+    'एसएससी DEST · सीपीसीटी · उच्च न्यायालय · रेलवे — लैब जैसा टाइप करें, अंक इसी उपकरण पर।',
+  hallTip:
+    'निरीक्षक सुझाव: केबल बैग में रखें, पीठ सीधी, पहले अनुच्छेद पर घड़ी मत देखो।',
   nav: {
     practice: 'अभ्यास',
     learn: 'सीखें',
@@ -244,7 +248,7 @@ const HI: typeof EN = {
   inscript: 'इनस्क्रिप्ट',
   remington: 'रेमिंगटन गेल',
   layoutHint:
-    'अपना सिस्टम कीबोर्ड भी उसी लेआउट पर बदलें। मेरिडियन यूनिकोड को मंगल-शैली देवनागरी में दिखाता है।',
+    'अपना सिस्टम कीबोर्ड भी उसी लेआउट पर बदलें। टाइपिंग डेस्क यूनिकोड को मंगल-शैली देवनागरी में दिखाता है।',
   checkNotice: 'आधिकारिक अधिसूचना देखें',
   qualified: 'उत्तीर्ण',
   notQualified: 'अनुत्तीर्ण',
@@ -281,7 +285,7 @@ const HI: typeof EN = {
   ready: 'तैयार — टाइप शुरू करें',
   export: 'निर्यात',
   import: 'आयात',
-  yourLane: 'आपकी लेन',
+  yourLane: 'डेस्क लॉग',
   localOnly: 'केवल इसी उपकरण पर सहेजा गया।',
   finishRun: 'स्थानीय प्रगति के लिए एक रन पूरा करें — खाता नहीं चाहिए।',
   privacy: 'गोपनीयता',
@@ -299,7 +303,7 @@ const HI: typeof EN = {
   weakKeyMin: 'आधार',
   mocks: 'मॉक',
   keystrokes: 'कीस्ट्रोक',
-  install: 'मेरिडियन स्थापित करें',
+  install: 'टाइपिंग डेस्क स्थापित करें',
   offline: 'पहली यात्रा के बाद ऑफ़लाइन चलता है। अनुच्छेद उपकरण पर संचित हैं।',
   accuracy: 'शुद्धता',
   raw: 'सकल',
