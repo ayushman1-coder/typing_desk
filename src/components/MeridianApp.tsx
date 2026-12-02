@@ -418,19 +418,19 @@ export default function MeridianApp({
             pressedKey={test.pressedKey}
             layout={
               view === 'learn'
-                ? hindiLayout === 'remington'
-                  ? 'remington'
-                  : hindiLayout === 'inscript'
-                    ? 'hindi'
-                    : 'english'
+                ? 'english'
                 : view === 'exam' && examLang !== 'english'
                   ? hindiLayout === 'remington'
                     ? 'remington'
                     : 'hindi'
                   : 'english'
             }
-            remingtonHint={hindiLayout === 'remington' ? remLive.strokes : []}
-            remingtonSpoken={hindiLayout === 'remington' ? remLive.spoken : ''}
+            remingtonHint={
+              view !== 'learn' && hindiLayout === 'remington' ? remLive.strokes : []
+            }
+            remingtonSpoken={
+              view !== 'learn' && hindiLayout === 'remington' ? remLive.spoken : ''
+            }
             uiLang={uiLang}
           />
         </>
@@ -719,7 +719,7 @@ export default function MeridianApp({
                 )}
               </>
             )}
-            {(view === 'learn' || (view === 'exam' && examKind === 'live')) && (
+            {view === 'exam' && examKind === 'live' && (
               <>
                 <ModeChip
                   active={hindiLayout === 'inscript'}

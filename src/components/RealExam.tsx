@@ -31,7 +31,6 @@ import { scoreExam, type MinuteSample } from '../lib/examScore'
 import { t, type UiLang } from '../lib/i18n'
 import {
   emptyRemington,
-  remingtonBackspace,
   remingtonSequenceForRemaining,
   remainingAfterTyped,
   remingtonType,
@@ -40,7 +39,8 @@ import {
 
 type Phase = 'setup' | 'running' | 'done'
 
-const CATEGORIES: ExamCategory[] = ['UR', 'OBC', 'EWS', 'SC', 'ST', 'PwD']
+/** Scoring uses UR error limits; category is no longer chosen in the UI. */
+const SCORE_CATEGORY: ExamCategory = 'UR'
 
 type Props = {
   uiLang: UiLang
@@ -50,11 +50,12 @@ type Props = {
 export function RealExam({ uiLang, onSaved }: Props) {
   const copy = t(uiLang)
   const [presetId, setPresetId] = useState<ExamPresetId>('ssc-cgl-dest')
-  const [category, setCategory] = useState<ExamCategory>('UR')
   const [language, setLanguage] = useState<ExamLangCode>('english')
   const [layout, setLayout] = useState<HindiLayout>(() => loadHindiLayout())
-  const [backspace, setBackspace] = useState(true)
-  const [custom, setCustom] = useState<CustomExamSettings>(DEFAULT_CUSTOM)
+  const [custom, setCustom] = useState<CustomExamSettings>({
+    ...DEFAULT_CUSTOM,
+    backspace: false,
+  })
   const [phase, setPhase] = useState<Phase>('setup')
   const [passage, setPassage] = useState('')
   const [source, setSource] = useState('')
@@ -73,15 +74,12 @@ export function RealExam({ uiLang, onSaved }: Props) {
   const preset = getPreset(presetId)
   const hindiExam = language === 'hindi'
   const durationMin =
-    presetId === 'custom' ? custom.durationMin : durationFor(preset, category)
-  const allowBackspace = presetId === 'custom' ? custom.backspace : backspace
-
+    presetId === 'custom' ? custom.durationMin : durationFor(preset, SCORE_CATEGORY)
   useEffect(() => {
     if (preset.language === 'english' || preset.language === 'hindi') {
       setLanguage(preset.language)
     }
-    setBackspace(preset.backspace)
-  }, [presetId, preset.language, preset.backspace])
+  }, [presetId, preset.language])
 
   useEffect(() => {
     saveHindiLayout(layout)
@@ -141,7 +139,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
       typed,
       durationSec: used,
       preset,
-      category,
+      category: SCORE_CATEGORY,
       language: lang,
       customMaxError: presetId === 'custom' ? custom.maxErrorPct : undefined,
       customWpm: presetId === 'custom' ? custom.wpmTarget : undefined,
@@ -154,7 +152,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
       at: Date.now(),
       presetId,
       presetName: preset.name,
-      category,
+      category: SCORE_CATEGORY,
       language: lang,
       layout,
       device,
@@ -181,7 +179,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
       e.preventDefault()
       return
     }
-    if (!allowBackspace && e.key === 'Backspace') {
+    if (e.key === 'Backspace') {
       e.preventDefault()
       return
     }
@@ -190,13 +188,6 @@ export function RealExam({ uiLang, onSaved }: Props) {
       return
     }
     if (!(hindiExam && layout === 'remington')) return
-    if (e.key === 'Backspace') {
-      e.preventDefault()
-      remRef.current = remingtonBackspace({ ...remRef.current, text: typed })
-      setTyped(remRef.current.text)
-      noteStroke()
-      return
-    }
     if (e.key.length !== 1) return
     e.preventDefault()
     remRef.current = remingtonType(remRef.current, e.key.toLowerCase(), e.shiftKey)
@@ -343,27 +334,6 @@ export function RealExam({ uiLang, onSaved }: Props) {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        <span className="self-center text-xs text-pending">{copy.category}</span>
-        {CATEGORIES.map((c) => (
-          <button
-            key={c}
-            type="button"
-            onClick={() => setCategory(c)}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium ${
-              category === c
-                ? 'bg-ink text-mist'
-                : 'bg-panel text-ink-soft ring-1 ring-edge'
-            }`}
-          >
-            {c}
-            <span className="ml-1 text-[10px] opacity-70">
-              {maxErrorFor(preset, c)}%
-            </span>
-          </button>
-        ))}
-      </div>
-
       {(preset.language === 'either' || presetId === 'custom') && (
         <div className="flex flex-wrap gap-2">
           {(['english', 'hindi'] as const).map((l) => (
@@ -411,17 +381,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
         </div>
       )}
 
-      <label className="flex items-center gap-2 text-sm text-ink">
-        <input
-          type="checkbox"
-          checked={allowBackspace}
-          onChange={(e) => {
-            setBackspace(e.target.checked)
-            setCustom((c) => ({ ...c, backspace: e.target.checked }))
-          }}
-        />
-        {copy.backspace}
-      </label>
+      <p className="text-sm text-ink-soft">{copy.noBackspaceFinal}</p>
 
       {presetId === 'custom' && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -457,10 +417,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
       )}
 
       <p className="text-xs text-pending">
-        {durationMin} min · {language} · {category} max error {maxErrorFor(preset, category)}%
-        {preset.pwdExtraMin > 0 && category === 'PwD'
-          ? ` · +${preset.pwdExtraMin} min extra time`
-          : ''}
+        {durationMin} min · {language} · max error {maxErrorFor(preset, SCORE_CATEGORY)}%
         {device === 'phone' ? ` · ${copy.phoneTag}` : ''}
       </p>
 
@@ -497,7 +454,7 @@ function ExamDone({
           {s.qualified ? copy.qualified : copy.notQualified}
         </p>
         <h2 className="mt-1 font-display text-2xl font-bold text-ink">
-          {mock.presetName} · {mock.category}
+          {mock.presetName}
         </h2>
         <p className="mt-1 text-sm text-ink-soft">
           {s.failReasons.join(' ')} {s.qualified ? '' : ''}
