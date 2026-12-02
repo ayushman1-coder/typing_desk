@@ -196,20 +196,37 @@ export function importAllProgress(
     return { ok: false, error: 'Unsupported file version' }
   }
   if (!Array.isArray(data.history)) return { ok: false, error: 'Invalid history' }
-  if (!data.keyStats || typeof data.keyStats !== 'object') {
+  if (
+    !data.keyStats ||
+    typeof data.keyStats !== 'object' ||
+    Array.isArray(data.keyStats) ||
+    Object.getPrototypeOf(data.keyStats) !== Object.prototype
+  ) {
     return { ok: false, error: 'Invalid key stats' }
   }
-  localStorage.setItem('meridian-history-v1', JSON.stringify(data.history.slice(0, 50)))
-  saveKeyStats(data.keyStats)
+  // Drop prototype-polluting keys before writing localStorage.
+  const safeHistory = data.history.slice(0, 50).filter((row) => row && typeof row === 'object')
+  localStorage.setItem('meridian-history-v1', JSON.stringify(safeHistory))
+  const safeKeys: KeyPerfMap = {}
+  for (const [key, value] of Object.entries(data.keyStats)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue
+    if (!value || typeof value !== 'object') continue
+    safeKeys[key.slice(0, 8)] = value as KeyPerfMap[string]
+  }
+  saveKeyStats(safeKeys)
   if (data.version === 2) {
     const v2 = data as ProgressExportV2
     if (Array.isArray(v2.mocks)) {
       localStorage.setItem(MOCKS_KEY, JSON.stringify(v2.mocks.slice(0, MAX_MOCKS)))
     }
-    if (v2.onboarding) saveOnboarding(v2.onboarding)
-    if (v2.uiLang) saveUiLang(v2.uiLang)
-    if (v2.hindiLayout) saveHindiLayout(v2.hindiLayout)
-    if (v2.streak) localStorage.setItem(STREAK_KEY, JSON.stringify(v2.streak))
+    if (v2.onboarding && typeof v2.onboarding === 'object') saveOnboarding(v2.onboarding)
+    if (v2.uiLang === 'en' || v2.uiLang === 'hi') saveUiLang(v2.uiLang)
+    if (v2.hindiLayout === 'inscript' || v2.hindiLayout === 'remington') {
+      saveHindiLayout(v2.hindiLayout)
+    }
+    if (v2.streak && typeof v2.streak === 'object') {
+      localStorage.setItem(STREAK_KEY, JSON.stringify(v2.streak))
+    }
   }
   return { ok: true }
 }

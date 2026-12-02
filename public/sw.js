@@ -1,4 +1,4 @@
-const CACHE = 'meridian-v4'
+const CACHE = 'typing-desk-v5'
 const PRECACHE = [
   '/',
   '/learn',
