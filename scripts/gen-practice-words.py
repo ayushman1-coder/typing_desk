@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Build unique Practice chapter word banks (200–250 per chapter, L1–L5)."""
+"""Build Practice chapters by difficulty (not word length), L1–L3 only.
+
+Words are ranked easiest → hardest using frequency (google-10000 order)
+plus a light length penalty. Each chapter takes the next unused band.
+Stems stay lowercase and punctuation-free — fillText applies random
+capitals / marks based on chapter difficulty.
+"""
 
 from __future__ import annotations
 
@@ -12,95 +18,105 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "src/data/practiceWords.ts"
 WORDS_FILE = ROOT / "scripts/google-10000.txt"
 
-TITLES = [
-    ("Ch 1 · First steps", "Short everyday words. Peak adds simple capitals and punctuation."),
-    ("Ch 2 · Everyday objects", "Familiar four-letter words. Peak adds polite phrases."),
-    ("Ch 3 · Places & people", "Five-letter school, place and people words. Peak brings punctuation."),
-    ("Ch 4 · Action words", "Six-letter verbs and nouns. Peak capitalizes them."),
-    ("Ch 5 · Longer forms", "Seven-letter class words. Peak mixes emphasis punctuation."),
-    ("Ch 6 · Multi-syllable", "Eight-letter multi-syllable words. Peak punctuates them."),
-    ("Ch 7 · Academic", "Nine-letter academic vocabulary. Peak asks hard question forms."),
-    ("Ch 8 · Professional", "Ten-letter professional terms. Peak is dense punctuation."),
-    ("Ch 9 · Advanced clusters", "Eleven and twelve letter formal words. Peak is exam-hard punctuation."),
-    ("Ch 10 · Mastery", "Longest words in the path. Peak is the curriculum maximum."),
+CHAPTERS = [
+    (
+        "Ch 1 · First steps",
+        "Easiest everyday words. All lowercase — no punctuation yet.",
+    ),
+    (
+        "Ch 2 · Steady hands",
+        "Still-easy common words. Keep lowercase; still no punctuation.",
+    ),
+    (
+        "Ch 3 · Common flow",
+        "Familiar vocabulary at a calm pace. Still plain lowercase.",
+    ),
+    (
+        "Ch 4 · Rising reach",
+        "Slightly harder stems. Occasional random capitals begin here.",
+    ),
+    (
+        "Ch 5 · Mixed case",
+        "Medium difficulty. Capitals appear at random — not every word.",
+    ),
+    (
+        "Ch 6 · First marks",
+        "Harder words. Light punctuation starts mixing in with capitals.",
+    ),
+    (
+        "Ch 7 · Marked pace",
+        "Tougher vocabulary with more punctuation and mixed case.",
+    ),
+    (
+        "Ch 8 · Exam density",
+        "Professional-length difficulty. Punctuation and capitals denser.",
+    ),
+    (
+        "Ch 9 · Cluster pressure",
+        "Advanced stems. Heavy random capitals and punctuation.",
+    ),
+    (
+        "Ch 10 · Mastery",
+        "Hardest band. Capitals and punctuation appear often and randomly.",
+    ),
 ]
+
+LEVEL_NAMES = ["Warm-up", "Build", "Stretch"]
 
 TIPS = [
     [
-        "Short three-letter words — settle on the home row.",
-        "Same short-word difficulty, new unique words — keep both hands sharing the work.",
-        "More unique three-letter words — stay accurate before speeding up.",
-        "Still this chapter's length — prepare for capitals next.",
-        "Capitals and light punctuation on unused short words — end of chapter peak.",
+        "Easiest stems — settle on the home row. All lowercase, no marks.",
+        "Same easy band, new unique words — stay accurate.",
+        "Finish the easiest chapter — still plain lowercase.",
     ],
     [
-        "Common four-letter object and action words.",
-        "Same length band — rooms, tools, outdoor words.",
-        "Everyday four-letter nouns — rhythm over rush.",
-        "More unique four-letter words — finish cleanly.",
-        "Polite four-letter phrases with punctuation — chapter peak.",
+        "Common easy words — keep both hands sharing the work.",
+        "More unique easy stems — rhythm over rush.",
+        "Close chapter 2 still without punctuation.",
     ],
     [
-        "Five-letter places and people words.",
-        "School and civic five-letter vocabulary.",
-        "Direction and community words at this length.",
-        "More unique five-letter words — stretch reaches.",
-        "Capitals with marks — peak difficulty, same word length.",
+        "Familiar everyday vocabulary.",
+        "More common stems at this difficulty.",
+        "Last plain-lowercase chapter before capitals appear.",
     ],
     [
-        "Six-letter action verbs and nouns.",
-        "Quality and respect words at this length.",
-        "More unique six-letter verbs.",
-        "Analyze and confirm — mental stretch at this length.",
-        "Capitalized six-letter words with marks — peak.",
+        "Slightly harder words — random capitals may appear.",
+        "Build speed on this band with occasional capitals.",
+        "Stretch: same difficulty, still light capital chance.",
     ],
     [
-        "Seven-letter foundations.",
-        "Language and strength words.",
-        "Absolute and brilliant class vocabulary.",
-        "Essential unique seven-letter words.",
-        "Emphatic capitals — chapter peak.",
+        "Medium stems with mixed case at random.",
+        "Capitals are random — do not expect a fixed pattern.",
+        "Stretch the mixed-case band before marks arrive.",
     ],
     [
-        "Eight-letter multi-syllable words.",
-        "Technique and signature words.",
-        "Architecture-length vocabulary.",
-        "Dictionary-level stretch, same difficulty.",
-        "Punctuated eight-letter words — peak.",
+        "Harder words — light punctuation starts here.",
+        "Capitals and a few marks, randomly placed.",
+        "Stretch: denser chance of a trailing mark.",
     ],
     [
-        "Nine-letter academic starters.",
-        "Responsibility-length words.",
-        "Sophisticated nine-letter forms.",
-        "Demonstration stretch.",
-        "Academic peak with punctuation.",
+        "Tougher vocabulary with regular marks.",
+        "Mixed case plus commas, periods, and questions.",
+        "Stretch this marked band before exam density.",
     ],
     [
-        "Ten-letter professional vocabulary.",
-        "Pharmaceutical-length stretch.",
-        "Simultaneously-class words.",
-        "Environmental ten-letter terms.",
-        "Dense punctuated peak.",
+        "Exam-dense stems — capitals and marks often.",
+        "Type whatever case and mark appears — no pattern.",
+        "Stretch: denser punctuation on hard stems.",
     ],
     [
-        "Eleven and twelve letter cluster words.",
-        "Neurotransmitter-length territory.",
-        "Transcontinental stretch.",
-        "Telecommunications-class length.",
-        "Exam-hard punctuated peak.",
+        "Advanced clusters under heavy random formatting.",
+        "Expect frequent capitals and trailing marks.",
+        "Stretch the hardest-but-one band.",
     ],
     [
-        "Mastery warm-up giants (13+ letters).",
-        "Immunoelectrophoresis class.",
-        "Psychopharmacological stretch.",
-        "Incomprehensibility territory.",
-        "Maximum difficulty — curriculum peak.",
+        "Mastery warm-up on the hardest stems.",
+        "Build: frequent random capitals and punctuation.",
+        "Curriculum peak — densest random formatting.",
     ],
 ]
 
-MARKS = [".", ",", "!", "?", ";", ":"]
-
-# Extra 13+ letter words so Chapter 10 still reaches 200 unique stems.
+# Extra long / hard stems so later chapters stay stocked.
 LONG_EXTRA = """
 antidisestablishmentarianism compartmentalization counterrevolutionary
 electroencephalogram immunoelectrophoresis interdenominational
@@ -131,302 +147,81 @@ configurations congratulations congressional consecutively
 considerations consolidations constitutions consultations
 contemporarily continuations contradictions contributions
 controversial correspondences corroborations crystallizations
-decompositions deforestations degenerations demonstrations
-denominations departmentally depreciations designations
-deteriorations determinations differentiations disagreements
-disappointments disciplinarily discontinuities discriminations
-disintegrations displacements distinguished documentations
-ecclesiastical economically educationally electronically
-elementarily emancipations embarrassments encyclopedias
-entertainments enthusiastically entrepreneurs environments
-epidemiologies equalizations establishments evolutionarily
-exaggerations examinations exceptionally exclusively
-expeditions experimentally explanations exponentially
-extraordinarily facilitations fascinatingly fermentations
-fertilizations figuratively fluctuations foundationally
-fragmentations functionally fundamentally generalizations
-geographically globalizations governmentally gratification
-gravitational historically humanitarian identifications
-ideologically illustrations immigrations implementations
-implications impossibilities inconveniences independently
-indications individually industrialization influentially
-informations infrastructures ingredients inheritances
-initiatives inspections inspirations installations
-instinctively institutions instructions instrumentally
-insufficient insulations integrations intellectually
-intelligences intentionally interactions interchanges
-interestingly interferences intermediate internationally
-interpretations interruptions interventions introductions
-investigations investments invincibility invitations
-involvements irrationality irrespective irresponsible
-justifications laboratories legislations liabilities
-liberalizations localizations locomotives magnificently
-maintenances managements manifestations manufactures
-mathematics measurements mechanically medications
-memberships metropolitan millennium ministerial miraculously
-missionaries modernizations modifications monumentally
-mysteriously nationalities navigations necessarily
-neighborhoods nominations noticeably objections
-obligations observations occupations occurrences
-operational opportunities oppositions orchestras
-organizations outstanding participants particularly
-partnerships passengers perceptions performances
-permanently permissions personalities perspectives
-phenomenally philosophies photographers politicians
-populations possessions potentially practically
-preferences preparations prescriptions presentations
-presidential preventions principally procedures
-productions professions professors programmings
-progressively prohibitions projections prominently
-pronunciations propositions prosperities protections
-psychologists publications qualifications quantitatively
-questionnaires realistically realizations recognitions
-recreations refrigerators registrations regulations
-relationships relatively relaxations remarkably
-replacements representatives reproductions reputations
-requirements researchers resemblances residences
-resistances resolutions respectively restaurants
-restorations restrictions retirements revelations
-revolutionaries satisfactions scientifically secretaries
-securities selections sensational separately sequences
-settlements significantly similarities specialists
-speculations statistically subsequently substantially
-substitutes successfully sufficient suggestions
-supervisions supermarkets surroundings survivals
-suspiciously symbolically sympathetically systematically
-technicians technologies telephones televisions
-temperatures temporarily tendencies territories
-testimonies theoretically tournaments traditionally
-transactions transformations translations transparently
-transportations tremendously typically ultimately
-underground unfortunately universities unprecedented
-autobiographical biodegradability counterproductive disproportionate
-electromagnetism photosynthesize intercontinental jurisprudentially
-knowledgeability lithographically miscommunication neurotransmitter
-overcompensation psychotherapeutic quintessentially radiotelegraphy
-straightforwardly transcontinental underdevelopment extracurricular
-characterization disestablishment electrocardiogram indistinguishable
-telecommunications multidimensional paleontological spectroscopically
-ultrasonography superimposition counterclockwise circumnavigation
-conceptualization contemporaneous decentralization decontamination
-differentiation discontinuation disorganization dissatisfaction
-diversification electrification experimentation excommunication
-extraterrestrial generalization identifiability implementation
-incompatibility inconsequential indemnification industrialization
-infrastructural intellectually interpretation interrogation
-invulnerability irresponsibility manifestation metamorphosis
-microorganism misinterpretation modernization multiplication
-nationalization naturalization organizational overpopulation
-personification philanthropist precipitation predisposition
-privatization procrastination professionalization proportionality
-qualification quantification rationalization reconciliation
-reconstitution reconstruction reforestation rehabilitation
-reorganization representation socialization specialization
-standardization subordination supplementation systematically
-technological theoretically transfiguration transformation
-transplantation transportation unconstitutionally underestimation
-unemployment urbanization visualization vulnerability
-accountability administration ambassadorial authentication
-authorization biodiversity bureaucratic civilization
-collaboration commemoration commercialization communication
-compensation comprehension computational concentration
-condensation configuration confirmation confrontation
-conservation consideration consolidation constitution
-construction consultation contemporary continuation
-contradiction contribution conversation coordination
-corporation correspondence corroboration cosmopolitan
-crystallization declaration decomposition deforestation
-degeneration demonstration denomination depreciation
-description designation destination deterioration
-determination development disagreement disappointment
-disapproval disciplinary discontinuity discrimination
-disintegration displacement distinguished distribution
-documentation ecclesiastical ecological educational
-effectiveness electrician electronically elementary
-elimination emancipation embarrassment empirically
-encouragement encyclopedia endorsement engineering
-entertainment enthusiastic entrepreneur environment
-epidemiology equalization equilibrium establishment
-evaluation evolutionary exaggeration examination
-exceptionally exclusively exhibition expedition
-experimental explanation exploration exponentially
-expression extraordinary facilitation fascinating
-federation fermentation fertilization figuratively
-fluctuation foundational fragmentation functionally
-fundamentally geographically globalization governmental
-gradually gratification gravitational headquarters
-historically humanitarian identification ideological
-illustration imagination immediately immigration
-implication importantly impossibility impression
-improvement incidentally inconvenience independence
-independently individually inevitably infection
-inflation influential information infrastructure
-ingredient inhabitant inheritance initially
-initiative innovation inquiry inspection inspiration
-installation instinctively institution instruction
-instrumental insufficient insulation integration
-intellectual intelligence intentionally interaction
-interchange interesting interference intermediate
-international interruption intervention introduction
-invaluable invention investigation investment
-invitation involvement journalist justification
-kindergarten laboratory legislation liability
-liberation literature localization locomotive
-magnificent maintenance management manifestation
-manufacture measurement mechanical medication
-membership metropolitan ministerial miraculous
-missionary monumental mysterious nationality
-naturally navigation neighborhood nomination
-noticeable objection obligation observation
-occupation occurrence officially operation
-opportunity opposition orchestra organization
-originally outstanding paragraph participant
-partnership passenger perception performance
-permanent permission personality perspective
-phenomenon philosophy photographer physically
-politician population possession potentially
-preference preparation prescription presentation
-presidential prevention principally procedure
-production profession professor programming
-progressive prohibition projection prominently
-pronunciation proposition prosperity protection
-psychologist publication quantitative questionnaire
-realistically realization recognition recreation
-reduction refrigerator registration regulation
-relationship relatively relaxation remarkable
-replacement representative reproduction reputation
-requirement researcher resemblance residence
-resistance resolution respectively restaurant
-restoration restriction retirement revelation
-revolutionary satisfaction scientifically secretary
-security selection sensation separately sequence
-settlement significant similarity situation
-something sometimes somewhere specialist speculation
-statement statistically subsequent substantial
-substitute successful sufficient suggestion
-supervision supermarket surrounding survival
-suspicious swimming symbolic sympathetic
-systematic technician technology telephone
-television temperature temporary tendency
-territory testimony therefore thousand
-throughout tournament traditional transaction
-transfer translation transparent tremendous
-typically ultimately unfortunate university
-unusual vacuum variation vegetable vehicle
-ventilation verification vicinity violence
-virtually visible vocabulary voluntary
-warehouse watermelon whenever wherever
-widespread wonderful yesterday
-electrocardiographic spectrophotometrically
-counterrevolutionaries interdenominationalism
-psychopharmacologically neurophysiologic
-microminiaturizations radioimmunoassays
-thermoelectricities videoconferencings
-ophthalmologicals jurisprudentialisms
-superconductivities ultracentrifuges
-viscoelasticities xeroradiographies
 """.split()
 
-BANDS = [
-    (3, 3),
-    (4, 4),
-    (5, 5),
-    (6, 6),
-    (7, 7),
-    (8, 8),
-    (9, 9),
-    (10, 10),
-    (11, 12),
-    (13, 40),
-]
-
 TARGET = 230
+LEVELS = 3
 
 
-def load_words() -> list[str]:
+def load_ranked() -> list[str]:
+    """Return unique a-z stems, easiest first (frequency then length)."""
     raw = WORDS_FILE.read_text(encoding="utf-8").splitlines()
     seen: set[str] = set()
-    out: list[str] = []
-    for w in raw + LONG_EXTRA:
+    ranked: list[tuple[float, str]] = []
+    for i, w in enumerate(raw):
         w = re.sub(r"[^a-z]", "", w.strip().lower())
         if len(w) < 3 or w in seen:
             continue
         seen.add(w)
-        out.append(w)
-    return out
-
-
-def wrap_peak(words: list[str]) -> list[str]:
-    return [w[:1].upper() + w[1:] + MARKS[i % len(MARKS)] for i, w in enumerate(words)]
+        # Frequency dominates; longer words get a mild penalty so hard
+        # chapters skew longer without being pure length bands.
+        score = i + max(0, len(w) - 5) * 40
+        ranked.append((score, w))
+    for w in LONG_EXTRA:
+        w = re.sub(r"[^a-z]", "", w.strip().lower())
+        if len(w) < 3 or w in seen:
+            continue
+        seen.add(w)
+        ranked.append((50_000 + len(w) * 10, w))
+    ranked.sort(key=lambda t: t[0])
+    return [w for _, w in ranked]
 
 
 def split_levels(words: list[str]) -> list[list[str]]:
     n = len(words)
-    peak_n = max(40, n // 5)
-    base = words[: n - peak_n]
-    peak = words[n - peak_n :]
-    q, r = divmod(len(base), 4)
-    slices = []
+    q, r = divmod(n, LEVELS)
+    slices: list[list[str]] = []
     idx = 0
-    for li in range(4):
+    for li in range(LEVELS):
         take = q + (1 if li < r else 0)
-        slices.append(base[idx : idx + take])
+        slices.append(words[idx : idx + take])
         idx += take
-    slices.append(wrap_peak(peak))
     return slices
 
 
 def main() -> None:
-    pool = load_words()
-    by_len: dict[int, list[str]] = {}
-    for w in pool:
-        by_len.setdefault(len(w), []).append(w)
+    pool = load_ranked()
+    if len(pool) < TARGET * len(CHAPTERS):
+        raise SystemExit(f"Need {TARGET * len(CHAPTERS)} words, have {len(pool)}")
 
-    used: set[str] = set()
     chapters = []
     counts = []
-    for i, (lo, hi) in enumerate(BANDS, start=1):
-        bucket: list[str] = []
-        for L in range(lo, hi + 1):
-            for w in by_len.get(L, []):
-                if w not in used:
-                    bucket.append(w)
-        if len(bucket) < 200:
-            # pull unused longer words if the band is thin
-            for L in range(hi + 1, 41):
-                for w in by_len.get(L, []):
-                    if w not in used:
-                        bucket.append(w)
-                    if len(bucket) >= TARGET:
-                        break
-                if len(bucket) >= TARGET:
-                    break
-        if len(bucket) < 200:
-            raise SystemExit(f"Chapter {i} only {len(bucket)} words in band {lo}-{hi}")
-        take = bucket[: min(250, max(TARGET, 200))]
-        for w in take:
-            used.add(w)
+    for i, (title, blurb) in enumerate(CHAPTERS, start=1):
+        start = (i - 1) * TARGET
+        take = pool[start : start + TARGET]
+        if len(take) < TARGET:
+            raise SystemExit(f"Chapter {i} only {len(take)} words")
         slices = split_levels(take)
-        title, blurb = TITLES[i - 1]
         levels = []
-        names = ["Warm-up", "Build", "Stretch", "Pressure", "Peak"]
         for li, sl in enumerate(slices):
             levels.append(
                 {
                     "id": li + 1,
-                    "title": f"L{li + 1} · {names[li]}",
+                    "title": f"L{li + 1} · {LEVEL_NAMES[li]}",
                     "tip": TIPS[i - 1][li],
                     "words": sl,
                 }
             )
         chapters.append({"id": i, "title": title, "blurb": blurb, "levels": levels})
-        counts.append((i, len(take), [len(s) for s in slices], lo, hi))
+        avg_len = round(sum(len(w) for w in take) / len(take), 1)
+        counts.append((i, len(take), [len(s) for s in slices], avg_len, take[0], take[-1]))
 
-    all_norm = []
-    for ch in chapters:
-        for lv in ch["levels"]:
-            for w in lv["words"]:
-                all_norm.append(re.sub(r"[^a-z]", "", w.lower()))
+    all_norm = [
+        re.sub(r"[^a-z]", "", w.lower())
+        for ch in chapters
+        for lv in ch["levels"]
+        for w in lv["words"]
+    ]
     if len(all_norm) != len(set(all_norm)):
         from collections import Counter
 
@@ -436,8 +231,8 @@ def main() -> None:
     parts = [
         "/**",
         " * Unique Practice word banks. Generated by scripts/gen-practice-words.py",
-        " * 10 chapters × 5 levels, 200–250 unique stems per chapter, no repeats.",
-        " * L1–L5 of a chapter stay in the same length / difficulty band.",
+        " * 10 chapters × 3 levels by difficulty (frequency + length), no repeats.",
+        " * Stems are lowercase; capitals/punctuation applied at fill time.",
         " */",
         "",
         "export type PracticeLevel = {",
@@ -452,6 +247,27 @@ def main() -> None:
         "  title: string",
         "  blurb: string",
         "  levels: PracticeLevel[]",
+        "}",
+        "",
+        "/** Per-chapter formatting intensity used by fillText (0 = plain). */",
+        "export type ChapterFormat = {",
+        "  /** Chance each word starts with a capital (0–1). */",
+        "  capitalChance: number",
+        "  /** Chance each word gets a trailing mark (0–1). */",
+        "  punctChance: number",
+        "}",
+        "",
+        "export const CHAPTER_FORMAT: Record<number, ChapterFormat> = {",
+        "  1: { capitalChance: 0, punctChance: 0 },",
+        "  2: { capitalChance: 0, punctChance: 0 },",
+        "  3: { capitalChance: 0, punctChance: 0 },",
+        "  4: { capitalChance: 0.18, punctChance: 0 },",
+        "  5: { capitalChance: 0.32, punctChance: 0 },",
+        "  6: { capitalChance: 0.35, punctChance: 0.12 },",
+        "  7: { capitalChance: 0.42, punctChance: 0.22 },",
+        "  8: { capitalChance: 0.5, punctChance: 0.32 },",
+        "  9: { capitalChance: 0.58, punctChance: 0.42 },",
+        "  10: { capitalChance: 0.65, punctChance: 0.55 },",
         "}",
         "",
         "export const PRACTICE_CHAPTERS: PracticeChapter[] = [",
@@ -491,6 +307,10 @@ export function getLevel(chapterId: number, levelId: number): PracticeLevel {
   return chapter.levels.find((l) => l.id === levelId) ?? chapter.levels[0]
 }
 
+export function getChapterFormat(chapterId: number): ChapterFormat {
+  return CHAPTER_FORMAT[chapterId] ?? CHAPTER_FORMAT[1]
+}
+
 /** Suggested practice minutes grows mildly with chapter difficulty. */
 export function suggestedPracticeMinutes(chapterId: number): number {
   return Math.min(15, Math.max(1, Math.ceil(chapterId / 2) + 1))
@@ -498,8 +318,8 @@ export function suggestedPracticeMinutes(chapterId: number): number {
 """.strip()
     )
     OUT.write_text("\n".join(parts) + "\n", encoding="utf-8")
-    for i, n, sizes, lo, hi in counts:
-        print(f"Ch {i}: {n} unique  band={lo}-{hi}  levels={sizes}")
+    for i, n, sizes, avg_len, first, last in counts:
+        print(f"Ch {i}: {n} unique  levels={sizes}  avgLen={avg_len}  {first}…{last}")
     print("wrote", OUT)
 
 

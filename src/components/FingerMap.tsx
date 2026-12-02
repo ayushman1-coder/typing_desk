@@ -149,13 +149,14 @@ export function FingerMap({
         role="img"
         aria-label={spoken}
       >
-        <div className="mx-auto flex w-full max-w-[44rem] flex-col items-center gap-1">
+        {/* Cap width so keys stay compact — stretch to fill on phones, not ultra-wide desktops. */}
+        <div className="mx-auto flex w-full max-w-[22.5rem] flex-col items-center gap-1 sm:max-w-[32rem] md:max-w-[36rem]">
           {rows.map((row, ri) => (
             <div
               key={ri}
               className="flex w-full justify-center gap-0.5 sm:gap-1"
               style={{
-                paddingLeft: ri === 1 ? '2%' : ri === 2 ? '5%' : ri === 3 ? '8%' : 0,
+                paddingLeft: ri === 1 ? '1.5%' : ri === 2 ? '4%' : ri === 3 ? '6%' : 0,
               }}
             >
               {row.map((key) => {
@@ -191,13 +192,13 @@ export function FingerMap({
                   <div
                     key={`${ri}-${key}`}
                     className={[
-                      'relative flex min-w-0 flex-1 flex-col items-center justify-center rounded-md border transition-all duration-75',
-                      hindi ? 'h-10 sm:h-12' : 'h-7 sm:h-9',
+                      'relative flex min-w-0 flex-col items-center justify-center rounded-md border transition-all duration-75',
+                      hindi ? 'h-9 sm:h-11' : 'h-7 sm:h-8',
                       key === ' '
-                        ? 'basis-[42%] sm:w-52 sm:flex-none sm:basis-auto'
+                        ? 'min-w-0 flex-[4.2] basis-0'
                         : isShift
-                          ? 'basis-[18%] sm:w-16 sm:flex-none sm:basis-auto'
-                          : 'sm:w-9 sm:flex-none sm:basis-auto',
+                          ? 'min-w-0 flex-[1.85] basis-0'
+                          : 'min-w-0 flex-1 basis-0',
                       isPressed ? 'translate-y-[1px] scale-95 brightness-125' : '',
                       isTarget
                         ? 'ring-2 ring-ink ring-offset-1 ring-offset-[var(--panel)]'

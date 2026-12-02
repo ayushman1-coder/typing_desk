@@ -1,4 +1,4 @@
-import { getLevel } from '../data/chapters'
+import { getChapterFormat, getLevel } from '../data/chapters'
 import { buildExamText, examCount, type ExamLang } from '../data/exams'
 import {
   COMMON_WORDS,
@@ -6,6 +6,52 @@ import {
   REAL_WORDS,
   type TextMode,
 } from '../data/texts'
+
+const PRACTICE_MARKS = ['.', ',', '!', '?', ';', ':'] as const
+
+/** Level slightly boosts chapter formatting (L1 = base, L3 = denser). */
+function levelBoost(levelId: number): number {
+  if (levelId <= 1) return 0
+  if (levelId === 2) return 0.06
+  return 0.12
+}
+
+function formatPracticeWord(
+  stem: string,
+  capitalChance: number,
+  punctChance: number,
+  random: boolean,
+  salt: number,
+): string {
+  const clean = stem.replace(/[^a-zA-Z]/g, '').toLowerCase()
+  if (!clean) return stem
+  const roll = (offset: number) =>
+    random ? Math.random() : ((salt * 17 + offset * 31) % 1000) / 1000
+  let out = clean
+  if (capitalChance > 0 && roll(1) < capitalChance) {
+    out = out.charAt(0).toUpperCase() + out.slice(1)
+  }
+  if (punctChance > 0 && roll(2) < punctChance) {
+    const mark = PRACTICE_MARKS[Math.floor(roll(3) * PRACTICE_MARKS.length)]
+    out += mark
+  }
+  return out
+}
+
+function formatPracticeWords(
+  stems: string[],
+  chapterId: number,
+  levelId: number,
+  random: boolean,
+): string[] {
+  const fmt = getChapterFormat(chapterId)
+  const boost = levelBoost(levelId)
+  const capitalChance = Math.min(0.85, fmt.capitalChance + boost * 0.5)
+  const punctChance = Math.min(0.7, fmt.punctChance + boost)
+  return stems.map((w, i) =>
+    formatPracticeWord(w, capitalChance, punctChance, random, i + chapterId * 97),
+  )
+}
 
 export type FillConfig = {
   textMode: TextMode
@@ -109,9 +155,10 @@ function practiceFill(
   random: boolean,
 ): { text: string; source: string; wordCount: number } {
   const level = getLevel(chapterId, levelId)
-  const words = random
+  const stems = random
     ? takeWords(level.words, count, true)
     : cycleWords(level.words, Math.min(count, level.words.length))
+  const words = formatPracticeWords(stems, chapterId, levelId, random)
   return {
     text: words.join(' '),
     source: `Ch ${chapterId} · ${level.title}`,
