@@ -2,16 +2,14 @@ export type UiLang = 'en' | 'hi'
 
 const EN = {
   brand: 'Typing Desk',
-  tagline:
-    'SSC DEST · CPCT · High Court · Railway — type like the lab, score on this device.',
-  hallTip:
-    'Proctor tip: keep the cable in the bag, sit straight, and don’t chase the clock on the first paragraph.',
+  tagline: 'A quiet place to get faster before the hall clock starts.',
+  hallTip: 'If your hands feel cold, do the 30s warm-up first.',
   hallTips: [
-    'Proctor tip: keep the cable in the bag, sit straight, and don’t chase the clock on the first paragraph.',
-    'Proctor tip: type at your steady pace — rushing the first line costs more than it gains.',
-    'Proctor tip: eyes on the passage, not the keys. The finger map is for when you get stuck.',
-    'Proctor tip: when the clock gets loud, finish the word you are on before you glance up.',
-    'Proctor tip: backspace is off in the real hall — treat every key as final in Real exam.',
+    'If your hands feel cold, do the 30s warm-up first.',
+    'Read the next word before you finish this one.',
+    'Accuracy first — speed shows up on its own.',
+    'Miss a letter? Leave it. Keep the rhythm.',
+    'Export your log before you change phones.',
   ],
   warmUp: '30s warm-up',
   warmUpHint: 'Home-row only. Sit straight, then start the chapter.',
@@ -237,16 +235,14 @@ const EN = {
 
 const HI: typeof EN = {
   brand: 'टाइपिंग डेस्क',
-  tagline:
-    'एसएससी DEST · सीपीसीटी · उच्च न्यायालय · रेलवे — लैब जैसा टाइप करें, अंक इसी उपकरण पर।',
-  hallTip:
-    'निरीक्षक सुझाव: केबल बैग में रखें, पीठ सीधी, पहले अनुच्छेद पर घड़ी मत देखो।',
+  tagline: 'हॉल की घड़ी शुरू होने से पहले तेज़ होने की शांत जगह।',
+  hallTip: 'हाथ ठंडे लगें तो पहले 30 सेकंड वार्म-अप कर लो।',
   hallTips: [
-    'निरीक्षक सुझाव: केबल बैग में रखें, पीठ सीधी, पहले अनुच्छेद पर घड़ी मत देखो।',
-    'निरीक्षक सुझाव: अपनी स्थिर गति से टाइप करें — पहली पंक्ति की जल्दबाज़ी नुकसान करती है।',
-    'निरीक्षक सुझाव: नज़र अनुच्छेद पर, कुंजियों पर नहीं। उंगली का नक्शा अटकने पर देखें।',
-    'निरीक्षक सुझाव: घड़ी ज़ोर से लगे तो पहले शब्द पूरा करें, फिर ऊपर देखें।',
-    'निरीक्षक सुझाव: असली हॉल में बैकस्पेस बंद — Real exam में हर कुंजी अंतिम मानें।',
+    'हाथ ठंडे लगें तो पहले 30 सेकंड वार्म-अप कर लो।',
+    'यह शब्द खत्म करने से पहले अगला पढ़ लो।',
+    'पहले शुद्धता — गति अपने आप आती है।',
+    'अक्षर छूट गया? छोड़ो। लय मत तोड़ो।',
+    'फ़ोन बदलने से पहले अपना लॉग निर्यात कर लो।',
   ],
   warmUp: '30 सेकंड वार्म-अप',
   warmUpHint: 'केवल होम-रो। पीठ सीधी, फिर अध्याय शुरू करें।',

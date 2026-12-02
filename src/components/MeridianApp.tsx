@@ -182,9 +182,6 @@ export default function MeridianApp({
 
   const test = useTypingTest(config)
   const copy = t(uiLang)
-  const tipOfDay =
-    copy.hallTips[Math.floor(Date.now() / 86_400_000) % copy.hallTips.length] ??
-    copy.hallTip
   const remLive = useMemo(
     () => remingtonSequenceForRemaining(remainingAfterTyped(test.text, test.typed)),
     [test.text, test.typed],
@@ -555,11 +552,8 @@ export default function MeridianApp({
           <p className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
             {copy.brand}
           </p>
-          <p className="mt-2 max-w-lg text-base text-ink-soft sm:text-lg">
+          <p className="mt-2 max-w-md text-base leading-snug text-ink-soft sm:text-lg">
             {copy.tagline}
-          </p>
-          <p className="mt-2 max-w-lg border-l-2 border-teal/50 pl-3 text-sm italic text-ink-soft">
-            {tipOfDay}
           </p>
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
