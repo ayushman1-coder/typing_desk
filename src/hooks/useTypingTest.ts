@@ -78,9 +78,13 @@ function fillFrom(config: Config, random: boolean, passageIndex?: number) {
 
 export function useTypingTest(config: Config) {
   const [status, setStatus] = useState<Status>('idle')
-  const [text, setText] = useState('')
-  const [source, setSource] = useState<string | undefined>(undefined)
-  const [wordCount, setWordCount] = useState(0)
+  const [text, setText] = useState(() => fillFrom(config, false).text)
+  const [source, setSource] = useState<string | undefined>(
+    () => fillFrom(config, false).source,
+  )
+  const [wordCount, setWordCount] = useState(
+    () => fillFrom(config, false).wordCount,
+  )
   const [caret, setCaret] = useState(0)
   const [typed, setTyped] = useState('')
   const [elapsedMs, setElapsedMs] = useState(0)
@@ -121,7 +125,7 @@ export function useTypingTest(config: Config) {
   const samplesRef = useRef<number[]>([])
   const caretRef = useRef(0)
   const statusRef = useRef<Status>('idle')
-  const textRef = useRef('')
+  const textRef = useRef(text)
   const statsSavedRef = useRef(false)
   const backspaceAtRef = useRef(0)
   const insertedRef = useRef('')

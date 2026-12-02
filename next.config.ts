@@ -3,37 +3,11 @@ import type { NextConfig } from 'next'
 const isProd = process.env.NODE_ENV === 'production'
 
 /**
- * Production CSP avoids script 'unsafe-inline' (theme boot is /theme-boot.js).
- * style-src keeps 'unsafe-inline' only where the CSS runtime needs it for fonts/theme.
+ * CSP (with per-request script nonce) is set in src/proxy.ts so Next can
+ * stamp hydration scripts. Do not also send a static CSP here — browsers
+ * AND multiple policies and a nonce-less one would block the page again.
  */
-function contentSecurityPolicy(): string {
-  const scriptSrc = isProd
-    ? "script-src 'self' https://vercel.live"
-    : "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live"
-
-  return [
-    "default-src 'self'",
-    scriptSrc,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob:",
-    "connect-src 'self' https://vercel.live wss://vercel.live",
-    "object-src 'none'",
-    "frame-src https://vercel.live",
-    "frame-ancestors 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "worker-src 'self' blob:",
-    "manifest-src 'self'",
-    ...(isProd ? ['upgrade-insecure-requests'] : []),
-  ].join('; ')
-}
-
 const securityHeaders = [
-  {
-    key: 'Content-Security-Policy',
-    value: contentSecurityPolicy(),
-  },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-Frame-Options', value: 'DENY' },
