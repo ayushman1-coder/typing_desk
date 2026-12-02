@@ -1,4 +1,4 @@
-const CACHE = 'meridian-v3'
+const CACHE = 'meridian-v4'
 const PRECACHE = [
   '/',
   '/learn',
@@ -11,6 +11,12 @@ const PRECACHE = [
   '/icon-512.png',
   '/icon.svg',
 ]
+
+function shouldCache(url) {
+  if (url.pathname.startsWith('/api/')) return false
+  if (url.pathname.startsWith('/account')) return false
+  return true
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -32,6 +38,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
+  if (!shouldCache(url)) return
 
   const isNav = req.mode === 'navigate'
   const isAsset =
@@ -48,7 +55,7 @@ self.addEventListener('fetch', (event) => {
       if (cached && (isAsset || !isNav)) {
         fetch(req)
           .then((res) => {
-            if (res.ok) {
+            if (res.ok && shouldCache(url)) {
               const copy = res.clone()
               caches.open(CACHE).then((cache) => cache.put(req, copy))
             }
@@ -58,7 +65,7 @@ self.addEventListener('fetch', (event) => {
       }
       try {
         const res = await fetch(req)
-        if (res.ok) {
+        if (res.ok && shouldCache(url)) {
           const copy = res.clone()
           const cache = await caches.open(CACHE)
           await cache.put(req, copy)
