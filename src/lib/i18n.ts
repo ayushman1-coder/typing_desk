@@ -20,6 +20,8 @@ const EN = {
   startExam: 'Start mock',
   submit: 'Submit',
   backspace: 'Backspace allowed',
+  noBackspaceFinal:
+    'No backspace — every keystroke is final, like the real exam hall.',
   category: 'Category',
   preset: 'Exam preset',
   layout: 'Hindi layout',
@@ -158,9 +160,9 @@ const EN = {
   liveExamHint:
     'Live practice colours letters as you go. Hindi uses your system keyboard; pick InScript or Remington Gail for the on-screen map.',
   realExamHint:
-    'Real exam: passage on top, empty box below, word-level scoring after Submit. Backspace follows the preset (on for SSC, off for CPCT).',
+    'Real exam: passage on top, empty box below, word-level scoring after Submit. Backspace is off — every keystroke is final.',
   learnHint:
-    'There is no left-hand-only or right-hand-only lesson. Finish a set and it refills. Idle pauses the run — press Enter to continue.',
+    'English keyboard only. The caret moves only when you hit the correct key; a wrong key counts as an error and stays on that letter. Idle pauses — press Enter to continue.',
   practiceHint:
     'Each chapter has 200–250 unique words. L1–L5 stay at this chapter’s difficulty and never reuse stems. Difficulty rises across chapters.',
   footerIdle: 'idle → Enter to continue',
@@ -234,6 +236,8 @@ const HI: typeof EN = {
   startExam: 'मॉक शुरू करें',
   submit: 'जमा करें',
   backspace: 'बैकस्पेस अनुमत',
+  noBackspaceFinal:
+    'बैकस्पेस नहीं — हर कीस्ट्रोक अंतिम है, जैसे असली परीक्षा हॉल में।',
   category: 'श्रेणी',
   preset: 'परीक्षा प्रीसेट',
   layout: 'हिंदी लेआउट',
@@ -371,9 +375,9 @@ const HI: typeof EN = {
   liveExamHint:
     'लाइव अभ्यास अक्षर रंगता है। हिंदी के लिए सिस्टम कीबोर्ड लगाएँ; मानचित्र के लिए इनस्क्रिप्ट या रेमिंगटन चुनें।',
   realExamHint:
-    'वास्तविक परीक्षा: ऊपर अनुच्छेद, नीचे खाली बॉक्स, जमा के बाद शब्द-स्तर अंक। बैकस्पेस प्रीसेट के अनुसार।',
+    'वास्तविक परीक्षा: ऊपर अनुच्छेद, नीचे खाली बॉक्स, जमा के बाद शब्द-स्तर अंक। बैकस्पेस बंद — हर कीस्ट्रोक अंतिम।',
   learnHint:
-    'केवल बाएँ या केवल दाएँ हाथ का पाठ नहीं है। सेट खत्म होने पर फिर भरता है। निष्क्रियता पर रुकता है — Enter से जारी।',
+    'केवल अंग्रेज़ी कीबोर्ड। कर्सर सही कुंजी दबाने पर ही आगे बढ़ता है; गलत कुंजी त्रुटि गिनी जाती है और उसी अक्षर पर रहती है। निष्क्रियता पर रुकता है — Enter से जारी।',
   practiceHint:
     'हर अध्याय में 200–250 अनोखे शब्द हैं। L1–L5 उसी कठिनाई पर रहते हैं और शब्द नहीं दोहराते। कठिनाई अध्यायों के साथ बढ़ती है।',
   footerIdle: 'निष्क्रिय → Enter से जारी',

@@ -49,7 +49,7 @@ export function ScorecardShare({ mock, lang }: Props) {
       year: 'numeric',
     })
     ctx.fillText(
-      `${day} · ${mock.language === 'hindi' ? 'Hindi' : 'English'} · ${mock.category}${
+      `${day} · ${mock.language === 'hindi' ? 'Hindi' : 'English'}${
         mock.device === 'phone' ? ' · phone' : ''
       }`,
       72,

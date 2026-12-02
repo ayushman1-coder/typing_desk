@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { EXAM_PRESETS, type ExamCategory, type ExamLangCode, type ExamPresetId } from '../data/examPresets'
+import { EXAM_PRESETS, type ExamLangCode, type ExamPresetId } from '../data/examPresets'
 import { EXAM_MISTAKE_RULES } from '../data/examRules'
 import { buildPersonalGuide, fingerHintForKey, type GuideTip } from '../lib/guide'
 import {
@@ -32,8 +32,6 @@ type Props = {
   onOpenLesson?: (lessonId: string) => void
   uiLang?: UiLang
 }
-
-const CATEGORIES: ExamCategory[] = ['UR', 'OBC', 'EWS', 'SC', 'ST', 'PwD']
 
 export function GuidePanel({
   sessionKeyStats = {},
@@ -99,8 +97,9 @@ export function GuidePanel({
             className="mt-4 space-y-3"
             onSubmit={(e) => {
               e.preventDefault()
-              saveOnboarding(draft)
-              setOnboard(draft)
+              const next = { ...draft, category: 'UR' as const }
+              saveOnboarding(next)
+              setOnboard(next)
               setEditing(false)
             }}
           >
@@ -134,20 +133,6 @@ export function GuidePanel({
                 </button>
               ))}
             </div>
-            <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map((c) => (
-                <button
-                  key={c}
-                  type="button"
-                  onClick={() => setDraft((d) => ({ ...d, category: c }))}
-                  className={`rounded-full px-3 py-1.5 text-sm ${
-                    draft.category === c ? 'bg-ink text-mist' : 'bg-panel-muted'
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
             <label className="block text-sm text-ink-soft">
               {copy.examDate}
               <input
@@ -173,7 +158,7 @@ export function GuidePanel({
                   : EXAM_PRESETS.find((p) => p.id === onboard.presetId)?.name}
               </h2>
               <p className="text-sm text-ink-soft">
-                {onboard.language} · {onboard.category}
+                {onboard.language}
                 {onboard.examDate ? ` · ${onboard.examDate}` : ''}
               </p>
             </div>

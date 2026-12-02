@@ -55,7 +55,7 @@ export function FingerMap({
   const hindi = layout === 'hindi' || layout === 'remington'
   const remington = layout === 'remington'
   const remTargets = new Set(remingtonHint.map((s) => s.key))
-  const remShift = remingtonHint.some((s) => s.shift)
+  const remNeedsShift = remington && Boolean(remingtonHint[0]?.shift)
   const targetBase = remington
     ? remingtonHint[0]?.key ?? resolvePhysical(targetKey)
     : resolvePhysical(targetKey)
@@ -68,14 +68,17 @@ export function FingerMap({
     !targetFinger &&
     !(hindi && isDevanagari(targetKey) && physicalKeyForChar(targetKey))
   const shiftOn =
-    targetKey != null &&
-    (inscriptUsesShift(targetKey) ||
-      (!isDevanagari(targetKey) && latinNeedsShift(targetKey)))
+    remNeedsShift ||
+    (targetKey != null &&
+      (inscriptUsesShift(targetKey) ||
+        (!isDevanagari(targetKey) && latinNeedsShift(targetKey))))
+  /** Opposite-hand Shift only — never highlight both Shift keys. */
   const shiftKey = shiftOn && targetBase ? preferredShiftKey(targetBase) : null
   const rows = [...FINGER_KEYBOARD.slice(0, 4), ['shift-l', ' ', 'shift-r']]
+  const shiftLabel = (key: string) => (key === 'shift-l' ? '⇧ L' : '⇧ R')
 
   const shiftSide =
-    shiftKey === 'shift-l' ? 'left Shift' : shiftKey === 'shift-r' ? 'right Shift' : 'Shift'
+    shiftKey === 'shift-l' ? 'left Shift (⇧ L)' : shiftKey === 'shift-r' ? 'right Shift (⇧ R)' : 'Shift'
   const remingtonOrder =
     remingtonSpoken ||
     (remington && remingtonHint.length
@@ -163,14 +166,26 @@ export function FingerMap({
                     )
                   : fingerFor(key)
                 const isTarget =
-                  (remington && (remTargets.has(key) || (isShift && remShift))) ||
+                  (remington &&
+                    (remTargets.has(key) || (isShift && shiftKey === key))) ||
                   (!remington && (targetBase === key || shiftKey === key))
+                const pressedNeedsShift =
+                  pressedKey != null &&
+                  !isDevanagari(pressedKey) &&
+                  latinNeedsShift(pressedKey)
+                const pressedShiftKey =
+                  pressedNeedsShift && pressedBase
+                    ? preferredShiftKey(pressedBase)
+                    : null
                 const isPressed =
                   pressedBase === key ||
                   (isShift &&
-                    (pressedKey === 'shift' ||
-                      pressedKey === 'Shift' ||
-                      pressedBase === key))
+                    (pressedShiftKey === key ||
+                      ((pressedKey === 'shift' ||
+                        pressedKey === 'Shift' ||
+                        pressedKey === 'ShiftLeft' ||
+                        pressedKey === 'ShiftRight') &&
+                        shiftKey === key)))
                 const inscript = INSCRIPT_BY_KEY[key]
                 return (
                   <div
@@ -198,16 +213,20 @@ export function FingerMap({
                       opacity: isTarget || isPressed ? 1 : 0.9,
                     }}
                   >
-                    {remington && key !== ' ' ? (
+                    {isShift ? (
+                      <span className="font-mono text-[10px] font-bold tracking-tight sm:text-xs">
+                        {shiftLabel(key)}
+                      </span>
+                    ) : remington && key !== ' ' ? (
                       <>
                         <span className="absolute left-0.5 top-0.5 font-mono text-[8px] uppercase opacity-80 sm:text-[9px]">
-                          {isShift ? 'shift' : fingerKeyLabel(key)}
+                          {fingerKeyLabel(key)}
                         </span>
                         <span className="absolute right-0.5 top-0.5 font-['Noto_Sans_Devanagari',sans-serif] text-[9px] leading-none opacity-90 sm:text-[10px]">
                           {remingtonLabel(key, true)}
                         </span>
                         <span className="mt-1 font-['Noto_Sans_Devanagari',sans-serif] text-[13px] font-semibold leading-none sm:text-[15px]">
-                          {isShift ? 'shift' : remingtonLabel(key, false)}
+                          {remingtonLabel(key, false)}
                         </span>
                       </>
                     ) : hindi && inscript && key !== ' ' ? (
@@ -224,7 +243,7 @@ export function FingerMap({
                       </>
                     ) : (
                       <span className="font-mono text-[9px] font-semibold uppercase sm:text-xs">
-                        {isShift ? 'shift' : fingerKeyLabel(key)}
+                        {fingerKeyLabel(key)}
                       </span>
                     )}
                   </div>

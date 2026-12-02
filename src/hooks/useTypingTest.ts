@@ -426,10 +426,22 @@ export function useTypingTest(config: Config) {
     const strokeMs = noteStroke(now)
     showIdle(null)
 
+    const ok = charsMatch(inputChar, expected)
+    const learnStrict = configRef.current.textMode === 'learn'
+
+    // Learn: wrong key counts as a miss and does not move the caret.
+    if (learnStrict && !ok) {
+      incorrectRef.current += 1
+      setIncorrectChars(incorrectRef.current)
+      recordKey(expected, false, strokeMs)
+      updateLive(Math.max(scoredMsRef.current, 1))
+      syncTarget(textRef.current, caretRef.current)
+      return
+    }
+
     const nextTyped = typedRef.current + inputChar
     typedRef.current = nextTyped
     setTyped(nextTyped)
-    const ok = charsMatch(inputChar, expected)
     if (ok) {
       correctRef.current += 1
       setCorrectChars(correctRef.current)
