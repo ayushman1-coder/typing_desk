@@ -552,9 +552,6 @@ export default function MeridianApp({
           <p className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
             {copy.brand}
           </p>
-          <p className="mt-2 max-w-md text-base leading-snug text-ink-soft sm:text-lg">
-            {copy.tagline}
-          </p>
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           <nav
