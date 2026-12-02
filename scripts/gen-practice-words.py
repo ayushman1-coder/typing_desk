@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build Practice chapters by difficulty (not word length), L1–L3 only.
+"""Build Practice chapters by *typing* difficulty, L1–L3 only.
 
-Words are ranked easiest → hardest using frequency (google-10000 order)
-plus a light length penalty. Each chapter takes the next unused band.
-Stems stay lowercase and punctuation-free — fillText applies random
-capitals / marks based on chapter difficulty.
+Ranks stems by how hard they are to type (reach keys, same-hand digraphs,
+uncommon letters, length) with frequency as a tie-breaker — not by length
+bands. Chapters take evenly spaced slices of that ranked list so Ch 10 is
+clearly harder than Ch 1. Stems stay lowercase; fillText applies random
+capitals / marks from CHAPTER_FORMAT.
 """
 
 from __future__ import annotations
@@ -19,46 +20,16 @@ OUT = ROOT / "src/data/practiceWords.ts"
 WORDS_FILE = ROOT / "scripts/google-10000.txt"
 
 CHAPTERS = [
-    (
-        "Ch 1 · First steps",
-        "Easiest everyday words. All lowercase — no punctuation yet.",
-    ),
-    (
-        "Ch 2 · Steady hands",
-        "Still-easy common words. Keep lowercase; still no punctuation.",
-    ),
-    (
-        "Ch 3 · Common flow",
-        "Familiar vocabulary at a calm pace. Still plain lowercase.",
-    ),
-    (
-        "Ch 4 · Rising reach",
-        "Slightly harder stems. Occasional random capitals begin here.",
-    ),
-    (
-        "Ch 5 · Mixed case",
-        "Medium difficulty. Capitals appear at random — not every word.",
-    ),
-    (
-        "Ch 6 · First marks",
-        "Harder words. Light punctuation starts mixing in with capitals.",
-    ),
-    (
-        "Ch 7 · Marked pace",
-        "Tougher vocabulary with more punctuation and mixed case.",
-    ),
-    (
-        "Ch 8 · Exam density",
-        "Professional-length difficulty. Punctuation and capitals denser.",
-    ),
-    (
-        "Ch 9 · Cluster pressure",
-        "Advanced stems. Heavy random capitals and punctuation.",
-    ),
-    (
-        "Ch 10 · Mastery",
-        "Hardest band. Capitals and punctuation appear often and randomly.",
-    ),
+    ("Ch 1 · First steps", "Easiest stems. All lowercase — no punctuation yet."),
+    ("Ch 2 · Steady hands", "Still easy common patterns. Keep lowercase; no marks."),
+    ("Ch 3 · Common flow", "Familiar vocabulary. Still plain lowercase."),
+    ("Ch 4 · Rising reach", "Slightly harder reaches. Occasional random capitals begin."),
+    ("Ch 5 · Mixed case", "Medium stems. Capitals appear at random — not every word."),
+    ("Ch 6 · First marks", "Harder patterns. Light punctuation starts mixing in."),
+    ("Ch 7 · Marked pace", "Tougher clusters with more punctuation and mixed case."),
+    ("Ch 8 · Exam density", "Dense professional patterns. Capitals and marks often."),
+    ("Ch 9 · Cluster pressure", "Advanced same-hand / reach clusters under heavy formatting."),
+    ("Ch 10 · Mastery", "Hardest stems in the bank. Capitals and marks appear often."),
 ]
 
 LEVEL_NAMES = ["Warm-up", "Build", "Stretch"]
@@ -70,7 +41,7 @@ TIPS = [
         "Finish the easiest chapter — still plain lowercase.",
     ],
     [
-        "Common easy words — keep both hands sharing the work.",
+        "Common easy patterns — keep both hands sharing the work.",
         "More unique easy stems — rhythm over rush.",
         "Close chapter 2 still without punctuation.",
     ],
@@ -80,7 +51,7 @@ TIPS = [
         "Last plain-lowercase chapter before capitals appear.",
     ],
     [
-        "Slightly harder words — random capitals may appear.",
+        "Slightly harder reaches — random capitals may appear.",
         "Build speed on this band with occasional capitals.",
         "Stretch: same difficulty, still light capital chance.",
     ],
@@ -90,12 +61,12 @@ TIPS = [
         "Stretch the mixed-case band before marks arrive.",
     ],
     [
-        "Harder words — light punctuation starts here.",
+        "Harder patterns — light punctuation starts here.",
         "Capitals and a few marks, randomly placed.",
         "Stretch: denser chance of a trailing mark.",
     ],
     [
-        "Tougher vocabulary with regular marks.",
+        "Tougher clusters with regular marks.",
         "Mixed case plus commas, periods, and questions.",
         "Stretch this marked band before exam density.",
     ],
@@ -116,7 +87,6 @@ TIPS = [
     ],
 ]
 
-# Extra long / hard stems so later chapters stay stocked.
 LONG_EXTRA = """
 antidisestablishmentarianism compartmentalization counterrevolutionary
 electroencephalogram immunoelectrophoresis interdenominational
@@ -137,47 +107,70 @@ particularization personifications philanthropists photosynthetic
 predispositions privatizations procrastinations professionalization
 proportionalities quantifications rationalizations reconstitutions
 reconstructions rehabilitations reorganizations representations
-republicanism respectabilities responsibilities revolutionaries
-specializations standardizations subordinations supplementations
-transfigurations transplantations uncharacteristic unconstitutional
-underestimations unintelligible accountabilities authentications
-authorizations bureaucratically characterizations commemorations
-commercializations communications concentrations conceptualizations
-configurations congratulations congressional consecutively
-considerations consolidations constitutions consultations
-contemporarily continuations contradictions contributions
-controversial correspondences corroborations crystallizations
 """.split()
 
+LEFT = set("qwertasdfgzxcvb")
+HARD = set("zqjxkvbpy")
+REACH = set("qazplm")  # outer pinky / far reaches
 TARGET = 230
 LEVELS = 3
 
 
+def typing_difficulty(w: str, freq_idx: int) -> float:
+    """Higher = harder to type. Frequency is a mild tie-breaker only."""
+    s = 0.0
+    s += max(0, len(w) - 3) * 2.8
+    s += min(freq_idx, 9000) / 120.0  # uncommonness, capped
+    for c in w:
+        if c in HARD:
+            s += 3.2
+        if c in REACH:
+            s += 1.6
+    for i in range(len(w) - 1):
+        a, b = w[i], w[i + 1]
+        if (a in LEFT) == (b in LEFT):
+            s += 1.35  # same-hand digraph
+        if a == b:
+            s += 0.9
+        # adjacent finger stretch on top row
+        if a in "qwertyuiop" and b in "qwertyuiop" and abs(ord(a) - ord(b)) >= 3:
+            s += 0.45
+    # consonant clusters
+    vowels = set("aeiou")
+    run = 0
+    for c in w:
+        if c not in vowels:
+            run += 1
+            if run >= 3:
+                s += 0.7
+        else:
+            run = 0
+    return s
+
+
 def load_ranked() -> list[str]:
-    """Return unique a-z stems, easiest first (frequency then length)."""
     raw = WORDS_FILE.read_text(encoding="utf-8").splitlines()
     seen: set[str] = set()
-    ranked: list[tuple[float, str]] = []
+    scored: list[tuple[float, str]] = []
     for i, w in enumerate(raw):
         w = re.sub(r"[^a-z]", "", w.strip().lower())
-        if len(w) < 3 or w in seen:
+        # Skip acronym-like stems with no vowels (edt, cms, pdf…).
+        if len(w) < 3 or w in seen or not any(c in "aeiou" for c in w):
             continue
         seen.add(w)
-        # Frequency dominates; longer words get a mild penalty so hard
-        # chapters skew longer without being pure length bands.
-        score = i + max(0, len(w) - 5) * 40
-        ranked.append((score, w))
-    for w in LONG_EXTRA:
+        scored.append((typing_difficulty(w, i), w))
+    for j, w in enumerate(LONG_EXTRA):
         w = re.sub(r"[^a-z]", "", w.strip().lower())
-        if len(w) < 3 or w in seen:
+        if len(w) < 3 or w in seen or not any(c in "aeiou" for c in w):
             continue
         seen.add(w)
-        ranked.append((50_000 + len(w) * 10, w))
-    ranked.sort(key=lambda t: t[0])
-    return [w for _, w in ranked]
+        scored.append((typing_difficulty(w, 9500 + j), w))
+    scored.sort(key=lambda t: t[0])
+    return [w for _, w in scored]
 
 
 def split_levels(words: list[str]) -> list[list[str]]:
+    """Within a chapter, L1 = easiest third, L3 = hardest third."""
     n = len(words)
     q, r = divmod(n, LEVELS)
     slices: list[list[str]] = []
@@ -191,16 +184,38 @@ def split_levels(words: list[str]) -> list[list[str]]:
 
 def main() -> None:
     pool = load_ranked()
-    if len(pool) < TARGET * len(CHAPTERS):
-        raise SystemExit(f"Need {TARGET * len(CHAPTERS)} words, have {len(pool)}")
+    n_ch = len(CHAPTERS)
+    if len(pool) < TARGET * n_ch:
+        raise SystemExit(f"Need {TARGET * n_ch} words, have {len(pool)}")
 
+    # Pull each chapter from a different decile of the full ranked list so
+    # Ch 10 is clearly harder than Ch 1 (not a flat mid-list plateau).
     chapters = []
     counts = []
+    used: set[str] = set()
     for i, (title, blurb) in enumerate(CHAPTERS, start=1):
-        start = (i - 1) * TARGET
-        take = pool[start : start + TARGET]
+        start = (i - 1) * (len(pool) // n_ch)
+        take: list[str] = []
+        j = start
+        while len(take) < TARGET and j < len(pool):
+            w = pool[j]
+            j += 1
+            if w in used:
+                continue
+            used.add(w)
+            take.append(w)
+        if len(take) < TARGET:
+            for w in reversed(pool):
+                if w in used:
+                    continue
+                used.add(w)
+                take.append(w)
+                if len(take) >= TARGET:
+                    break
         if len(take) < TARGET:
             raise SystemExit(f"Chapter {i} only {len(take)} words")
+        take = take[:TARGET]
+        take.sort(key=lambda w: typing_difficulty(w, 0))
         slices = split_levels(take)
         levels = []
         for li, sl in enumerate(slices):
@@ -213,8 +228,10 @@ def main() -> None:
                 }
             )
         chapters.append({"id": i, "title": title, "blurb": blurb, "levels": levels})
+        diffs = [typing_difficulty(w, 0) for w in take]
+        avg_diff = round(sum(diffs) / len(diffs), 2)
         avg_len = round(sum(len(w) for w in take) / len(take), 1)
-        counts.append((i, len(take), [len(s) for s in slices], avg_len, take[0], take[-1]))
+        counts.append((i, len(take), [len(s) for s in slices], avg_len, avg_diff, take[0], take[-1]))
 
     all_norm = [
         re.sub(r"[^a-z]", "", w.lower())
@@ -231,8 +248,8 @@ def main() -> None:
     parts = [
         "/**",
         " * Unique Practice word banks. Generated by scripts/gen-practice-words.py",
-        " * 10 chapters × 3 levels by difficulty (frequency + length), no repeats.",
-        " * Stems are lowercase; capitals/punctuation applied at fill time.",
+        " * 10 chapters × 3 levels by typing difficulty (reach, same-hand, uncommon),",
+        " * not length bands. Stems are lowercase; capitals/punctuation at fill time.",
         " */",
         "",
         "export type PracticeLevel = {",
@@ -318,8 +335,10 @@ export function suggestedPracticeMinutes(chapterId: number): number {
 """.strip()
     )
     OUT.write_text("\n".join(parts) + "\n", encoding="utf-8")
-    for i, n, sizes, avg_len, first, last in counts:
-        print(f"Ch {i}: {n} unique  levels={sizes}  avgLen={avg_len}  {first}…{last}")
+    for i, n, sizes, avg_len, avg_diff, first, last in counts:
+        print(
+            f"Ch {i}: {n} unique  levels={sizes}  avgLen={avg_len}  avgDiff={avg_diff}  {first}…{last}"
+        )
     print("wrote", OUT)
 
 
