@@ -23,6 +23,8 @@ export type TestResult = {
   consistency: number
   weakKeys: { key: string; misses: number }[]
   tip: string
+  /** Finished words that contained at least one wrong character. */
+  mistypedWords?: string[]
   /** False when the run was too short to save or affect best/average. */
   counted?: boolean
   endedReason?: 'idle' | 'manual' | 'complete' | 'timer' | 'short'
@@ -59,10 +61,11 @@ export function charsMatch(typed: string, expected: string): boolean {
 export function countWordOutcomes(
   expected: string,
   typed: string,
-): { correctWords: number; incorrectWords: number } {
+): { correctWords: number; incorrectWords: number; mistypedWords: string[] } {
   const expWords = expected.split(/(\s+)/)
   let correctWords = 0
   let incorrectWords = 0
+  const mistypedWords: string[] = []
   let offset = 0
   for (const part of expWords) {
     if (!part || /^\s+$/.test(part)) {
@@ -82,10 +85,13 @@ export function countWordOutcomes(
       }
     }
     if (ok) correctWords += 1
-    else incorrectWords += 1
+    else {
+      incorrectWords += 1
+      mistypedWords.push(part)
+    }
     offset = end
   }
-  return { correctWords, incorrectWords }
+  return { correctWords, incorrectWords, mistypedWords }
 }
 
 /** Standard: 1 word = 5 characters including spaces. */

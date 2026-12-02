@@ -10,6 +10,7 @@ type Props = {
   averageNet?: number
   onAgain: () => void
   onDiscard: () => void
+  onReplayMistakes?: (words: string[]) => void
   uiLang?: UiLang
 }
 
@@ -19,6 +20,7 @@ export function Results({
   averageNet = 0,
   onAgain,
   onDiscard,
+  onReplayMistakes,
   uiLang = 'en',
 }: Props) {
   const copy = t(uiLang)
@@ -26,6 +28,7 @@ export function Results({
     personalBest > 0 ? result.netWpm - personalBest : null
   const idleEnded = result.endedReason === 'idle'
   const timerEnded = result.endedReason === 'timer'
+  const mistyped = result.mistypedWords ?? []
 
   if (result.counted === false) {
     return (
@@ -113,6 +116,22 @@ export function Results({
         <p className="text-sm font-medium text-ink-soft">{copy.coaching}</p>
         <p className="mt-1 text-base leading-relaxed text-ink">{result.tip}</p>
 
+        {mistyped.length > 0 && (
+          <div className="mt-5">
+            <p className="text-sm font-medium text-ink-soft">{copy.mistypedThisRun}</p>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {mistyped.slice(0, 24).map((w, i) => (
+                <li
+                  key={`${w}-${i}`}
+                  className="rounded border border-edge bg-panel-muted px-2.5 py-1 font-mono text-sm text-ink"
+                >
+                  {w}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         {result.weakKeys.length > 0 && (
           <div className="mt-5">
             <p className="text-sm font-medium text-ink-soft">{copy.weakThisRun}</p>
@@ -140,6 +159,15 @@ export function Results({
           >
             {copy.practiceAgain}
           </button>
+          {mistyped.length > 0 && onReplayMistakes && (
+            <button
+              type="button"
+              onClick={() => onReplayMistakes(mistyped)}
+              className="rounded-xl border border-edge bg-panel-muted px-5 py-2.5 text-sm font-semibold text-ink hover:border-teal"
+            >
+              {copy.replayMistakes}
+            </button>
+          )}
           <button
             type="button"
             onClick={onDiscard}

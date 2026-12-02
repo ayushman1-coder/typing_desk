@@ -6,6 +6,23 @@ const EN = {
     'SSC DEST · CPCT · High Court · Railway — type like the lab, score on this device.',
   hallTip:
     'Proctor tip: keep the cable in the bag, sit straight, and don’t chase the clock on the first paragraph.',
+  hallTips: [
+    'Proctor tip: keep the cable in the bag, sit straight, and don’t chase the clock on the first paragraph.',
+    'Proctor tip: type at your steady pace — rushing the first line costs more than it gains.',
+    'Proctor tip: eyes on the passage, not the keys. The finger map is for when you get stuck.',
+    'Proctor tip: when the clock gets loud, finish the word you are on before you glance up.',
+    'Proctor tip: backspace is off in the real hall — treat every key as final in Real exam.',
+  ],
+  warmUp: '30s warm-up',
+  warmUpHint: 'Home-row only. Sit straight, then start the chapter.',
+  mistypedThisRun: 'Mistyped this run',
+  replayMistakes: 'Retype mistakes',
+  fingerIntroEyebrow: 'Before you start',
+  fingerIntroTitle: 'Learn the finger map once',
+  fingerIntroBody:
+    'Each colour is a finger. The ringed key is next. Watch the map on your first runs so the habit sticks — then type without looking down.',
+  fingerIntroTip: 'Proctor tip: right index owns J. Home row first, speed later.',
+  fingerIntroCta: 'Got it — start typing',
   nav: {
     practice: 'Practice',
     learn: 'Learn',
@@ -166,7 +183,7 @@ const EN = {
   learnHint:
     'English keyboard only. The caret moves only when you hit the correct key; a wrong key counts as an error and stays on that letter.',
   practiceHint:
-    'Each chapter has ~230 unique words ranked by difficulty (not length). L1–L3 never reuse stems. Capitals and punctuation stay off early, then appear randomly as chapters get harder.',
+    'Each chapter has ~230 unique words ranked by typing difficulty (reach, same-hand, uncommon letters). L1–L3 never reuse stems. Capitals and punctuation stay off early, then appear randomly as chapters get harder. Ch 10 is several times harder than Ch 1.',
   footerIdle: 'idle → Enter to continue',
   footerEsc: 'Esc leaves the box',
   footerLocal: 'local progress only',
@@ -224,6 +241,23 @@ const HI: typeof EN = {
     'एसएससी DEST · सीपीसीटी · उच्च न्यायालय · रेलवे — लैब जैसा टाइप करें, अंक इसी उपकरण पर।',
   hallTip:
     'निरीक्षक सुझाव: केबल बैग में रखें, पीठ सीधी, पहले अनुच्छेद पर घड़ी मत देखो।',
+  hallTips: [
+    'निरीक्षक सुझाव: केबल बैग में रखें, पीठ सीधी, पहले अनुच्छेद पर घड़ी मत देखो।',
+    'निरीक्षक सुझाव: अपनी स्थिर गति से टाइप करें — पहली पंक्ति की जल्दबाज़ी नुकसान करती है।',
+    'निरीक्षक सुझाव: नज़र अनुच्छेद पर, कुंजियों पर नहीं। उंगली का नक्शा अटकने पर देखें।',
+    'निरीक्षक सुझाव: घड़ी ज़ोर से लगे तो पहले शब्द पूरा करें, फिर ऊपर देखें।',
+    'निरीक्षक सुझाव: असली हॉल में बैकस्पेस बंद — Real exam में हर कुंजी अंतिम मानें।',
+  ],
+  warmUp: '30 सेकंड वार्म-अप',
+  warmUpHint: 'केवल होम-रो। पीठ सीधी, फिर अध्याय शुरू करें।',
+  mistypedThisRun: 'इस रन में गलत शब्द',
+  replayMistakes: 'गलतियाँ फिर टाइप करें',
+  fingerIntroEyebrow: 'शुरू करने से पहले',
+  fingerIntroTitle: 'एक बार उंगली का नक्शा सीखें',
+  fingerIntroBody:
+    'हर रंग एक उंगली है। घेरी हुई कुंजी अगली है। पहले रन में नक्शा देखें ताकि आदत बने — फिर बिना नीचे देखे टाइप करें।',
+  fingerIntroTip: 'निरीक्षक सुझाव: दाएँ तर्जनी का J। पहले होम-रो, बाद में गति।',
+  fingerIntroCta: 'समझ गया — टाइप शुरू करें',
   nav: {
     practice: 'अभ्यास',
     learn: 'सीखें',
@@ -383,7 +417,7 @@ const HI: typeof EN = {
   learnHint:
     'केवल अंग्रेज़ी कीबोर्ड। कर्सर सही कुंजी दबाने पर ही आगे बढ़ता है; गलत कुंजी त्रुटि गिनी जाती है और उसी अक्षर पर रहती है।',
   practiceHint:
-    'हर अध्याय में ~230 अनोखे शब्द कठिनाई के अनुसार हैं (लंबाई से नहीं)। L1–L3 शब्द नहीं दोहराते। शुरुआती अध्यायों में कैपिटल/विराम चिह्न नहीं; कठिनाई बढ़ने पर ये यादृच्छिक रूप से आते हैं।',
+    'हर अध्याय में ~230 अनोखे शब्द टाइपिंग कठिनाई के अनुसार हैं। L1–L3 शब्द नहीं दोहराते। शुरुआती अध्यायों में कैपिटल/विराम चिह्न नहीं; कठिनाई बढ़ने पर ये यादृच्छिक रूप से आते हैं। अध्याय 10, अध्याय 1 से कई गुना कठिन है।',
   footerIdle: 'निष्क्रिय → Enter से जारी',
   footerEsc: 'Esc बॉक्स छोड़ता है',
   footerLocal: 'केवल स्थानीय प्रगति',

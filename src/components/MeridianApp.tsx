@@ -10,6 +10,7 @@ import {
 import { suggestedExamWords, type ExamLang } from '../data/exams'
 import { LEARN_LESSONS } from '../data/texts'
 import { AnalysisPanel } from './AnalysisPanel'
+import { FingerIntro } from './FingerIntro'
 import { FingerMap } from './FingerMap'
 import { GuidePanel } from './GuidePanel'
 import { HistoryPanel } from './HistoryPanel'
@@ -17,6 +18,12 @@ import { PhoneNotice } from './PhoneNotice'
 import { RealExam } from './RealExam'
 import { Results } from './Results'
 import { TypingArea } from './TypingArea'
+
+const FINGER_INTRO_KEY = 'typing-desk-finger-intro-v1'
+/** Home-row warm-up — short words using asdf/jkl keys. */
+const WARMUP_TEXT = Array.from({ length: 8 }, () =>
+  'ask dad fall jak salad flask hall jade lass had',
+).join(' ')
 import { useTheme } from '../hooks/useTheme'
 import { useTypingTest } from '../hooks/useTypingTest'
 import {
@@ -100,6 +107,8 @@ export default function MeridianApp({
     String(suggestedPracticeMinutes(1)),
   )
   const [history, setHistory] = useState<TestResult[]>([])
+  const [forceText, setForceText] = useState<string | null>(null)
+  const [showFingerIntro, setShowFingerIntro] = useState(false)
   const view = pathname ? viewFromPath(pathname) : initialView
   const [focusMode, setFocusMode] = useState(false)
   const [boxWidth, setBoxWidth] = useState(0)
@@ -115,6 +124,13 @@ export default function MeridianApp({
     setHistory(loadHistory())
     setUiLang(loadUiLang())
     setHindiLayout(loadHindiLayout())
+    try {
+      if (typeof window !== 'undefined' && !localStorage.getItem(FINGER_INTRO_KEY)) {
+        setShowFingerIntro(true)
+      }
+    } catch {
+      /* ignore */
+    }
   }, [])
 
   const goView = (id: View) => {
@@ -130,8 +146,9 @@ export default function MeridianApp({
           : view === 'exam'
             ? ('exam' as const)
             : ('practice' as const),
-      duration:
-        view === 'exam'
+      duration: forceText
+        ? 30
+        : view === 'exam'
           ? examMinutes * 60
           : view === 'practice'
             ? practiceMinutes * 60
@@ -145,6 +162,7 @@ export default function MeridianApp({
       levelId: safeLevelId,
       captureKeys: view === 'practice' || view === 'learn' || view === 'exam',
       uiLang,
+      forceText,
     }),
     [
       view,
@@ -158,15 +176,38 @@ export default function MeridianApp({
       chapterId,
       safeLevelId,
       uiLang,
+      forceText,
     ],
   )
 
   const test = useTypingTest(config)
   const copy = t(uiLang)
+  const tipOfDay =
+    copy.hallTips[Math.floor(Date.now() / 86_400_000) % copy.hallTips.length] ??
+    copy.hallTip
   const remLive = useMemo(
     () => remingtonSequenceForRemaining(remainingAfterTyped(test.text, test.typed)),
     [test.text, test.typed],
   )
+
+  const clearForceText = () => setForceText(null)
+  const startWarmUp = () => {
+    setForceText(WARMUP_TEXT)
+  }
+  const replayMistakes = (words: string[]) => {
+    const unique = [...new Set(words.map((w) => w.replace(/[^a-zA-Z']/g, '')).filter(Boolean))]
+    if (!unique.length) return
+    const drill = Array.from({ length: 4 }, () => unique.join(' ')).join(' ')
+    setForceText(drill)
+  }
+  const finishFingerIntro = () => {
+    try {
+      localStorage.setItem(FINGER_INTRO_KEY, '1')
+    } catch {
+      /* ignore */
+    }
+    setShowFingerIntro(false)
+  }
   const controlsLocked = test.status === 'running' || test.status === 'paused'
   const refreshHistory = () => setHistory(loadHistory())
 
@@ -445,11 +486,17 @@ export default function MeridianApp({
             averageNet={avgNet}
             uiLang={uiLang}
             onAgain={() => {
+              clearForceText()
               test.reset()
               refreshHistory()
               if (focusMode) void exitFocus()
             }}
+            onReplayMistakes={(words) => {
+              if (focusMode) void exitFocus()
+              replayMistakes(words)
+            }}
             onDiscard={() => {
+              clearForceText()
               test.discardRun()
               refreshHistory()
               if (focusMode) void exitFocus()
@@ -500,6 +547,9 @@ export default function MeridianApp({
   return (
     <UiLangProvider lang={uiLang}>
     <div className="mx-auto flex min-h-dvh w-full min-w-0 max-w-5xl flex-col overflow-x-clip px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
+      {showFingerIntro && (view === 'practice' || view === 'learn') && (
+        <FingerIntro uiLang={uiLang} onDone={finishFingerIntro} />
+      )}
       <header className="rise-in flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
@@ -509,7 +559,7 @@ export default function MeridianApp({
             {copy.tagline}
           </p>
           <p className="mt-2 max-w-lg border-l-2 border-teal/50 pl-3 text-sm italic text-ink-soft">
-            {copy.hallTip}
+            {tipOfDay}
           </p>
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
@@ -762,12 +812,21 @@ export default function MeridianApp({
           {view === 'practice' && (
             <div className="rise-in mt-4 space-y-3">
               <div className="flex flex-wrap gap-2">
+                <ModeChip
+                  active={Boolean(forceText && forceText === WARMUP_TEXT)}
+                  disabled={controlsLocked}
+                  onClick={() => startWarmUp()}
+                  label={copy.warmUp}
+                />
                 {PRACTICE_CHAPTERS.map((ch) => (
                   <ModeChip
                     key={ch.id}
-                    active={chapterId === ch.id}
+                    active={!forceText && chapterId === ch.id}
                     disabled={controlsLocked}
-                    onClick={() => selectChapter(ch.id)}
+                    onClick={() => {
+                      clearForceText()
+                      selectChapter(ch.id)
+                    }}
                     label={`${copy.ch} ${ch.id}`}
                   />
                 ))}
@@ -776,18 +835,37 @@ export default function MeridianApp({
                 {chapter.levels.map((lv) => (
                 <ModeChip
                     key={lv.id}
-                    active={safeLevelId === lv.id}
-                    disabled={controlsLocked}
-                    onClick={() => setLevelId(lv.id)}
+                    active={!forceText && safeLevelId === lv.id}
+                    disabled={controlsLocked || Boolean(forceText)}
+                    onClick={() => {
+                      clearForceText()
+                      setLevelId(lv.id)
+                    }}
                     label={lv.title}
                   />
                 ))}
               </div>
               <p className="text-sm text-ink-soft">
-                <span className="font-semibold text-ink">{chapter.title}</span>
-                {' — '}
-                {chapter.blurb} {copy.levelTip}: {level.tip} {copy.practiceHint} Idle{' '}
-                {test.idleLimitSec}s {copy.idlePause}
+                {forceText === WARMUP_TEXT ? (
+                  <>
+                    <span className="font-semibold text-ink">{copy.warmUp}</span>
+                    {' — '}
+                    {copy.warmUpHint}
+                  </>
+                ) : forceText ? (
+                  <>
+                    <span className="font-semibold text-ink">{copy.replayMistakes}</span>
+                    {' — '}
+                    {copy.mistypedThisRun}
+                  </>
+                ) : (
+                  <>
+                    <span className="font-semibold text-ink">{chapter.title}</span>
+                    {' — '}
+                    {chapter.blurb} {copy.levelTip}: {level.tip} {copy.practiceHint} Idle{' '}
+                    {test.idleLimitSec}s {copy.idlePause}
+                  </>
+                )}
               </p>
             </div>
           )}

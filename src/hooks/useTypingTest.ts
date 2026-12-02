@@ -45,6 +45,8 @@ export type Config = {
   /** When false, ignore global key capture (Analysis, Guide). */
   captureKeys: boolean
   uiLang?: 'en' | 'hi'
+  /** Override passage (warm-up / mistake replay). */
+  forceText?: string | null
 }
 
 /** After this idle gap, pause and ask for Enter to continue. */
@@ -55,6 +57,14 @@ const IDLE_WARN_AFTER_MS = 5_000
 const GAP_CAP_MS = 1_500
 
 function fillFrom(config: Config, random: boolean, passageIndex?: number) {
+  if (config.forceText && config.forceText.trim()) {
+    const text = config.forceText.trim()
+    return {
+      text,
+      source: 'Drill',
+      wordCount: text.split(/\s+/).filter(Boolean).length,
+    }
+  }
   const index =
     config.textMode === 'exam'
       ? (passageIndex ??
@@ -297,6 +307,7 @@ export function useTypingTest(config: Config) {
     const totalIncorrectWords = incorrectWordsRef.current + liveWords.incorrectWords
     setCorrectWords(totalCorrectWords)
     setIncorrectWords(totalIncorrectWords)
+    const mistypedWords = liveWords.mistypedWords.slice(0, 40)
 
     const modeLabel =
       cfg.textMode === 'learn'
@@ -322,6 +333,7 @@ export function useTypingTest(config: Config) {
       incorrectWords: totalIncorrectWords,
       consistency,
       weakKeys,
+      mistypedWords,
       tip: coachingTip(netWpm, accuracy, weakKeys, priorBest, cfg.uiLang ?? 'en'),
       endedReason: reason,
       counted: true,
@@ -546,6 +558,7 @@ export function useTypingTest(config: Config) {
     config.duration,
     config.chapterId,
     config.levelId,
+    config.forceText,
     reset,
   ])
 
