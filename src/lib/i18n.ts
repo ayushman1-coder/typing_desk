@@ -162,7 +162,7 @@ const EN = {
   realExamHint:
     'Real exam: passage on top, empty box below, word-level scoring after Submit. Backspace is off — every keystroke is final.',
   learnHint:
-    'English keyboard only. The caret moves only when you hit the correct key; a wrong key counts as an error and stays on that letter. Idle pauses — press Enter to continue.',
+    'English keyboard only. The caret moves only when you hit the correct key; a wrong key counts as an error and stays on that letter.',
   practiceHint:
     'Each chapter has ~230 unique words ranked by difficulty (not length). L1–L3 never reuse stems. Capitals and punctuation stay off early, then appear randomly as chapters get harder.',
   footerIdle: 'idle → Enter to continue',
@@ -377,7 +377,7 @@ const HI: typeof EN = {
   realExamHint:
     'वास्तविक परीक्षा: ऊपर अनुच्छेद, नीचे खाली बॉक्स, जमा के बाद शब्द-स्तर अंक। बैकस्पेस बंद — हर कीस्ट्रोक अंतिम।',
   learnHint:
-    'केवल अंग्रेज़ी कीबोर्ड। कर्सर सही कुंजी दबाने पर ही आगे बढ़ता है; गलत कुंजी त्रुटि गिनी जाती है और उसी अक्षर पर रहती है। निष्क्रियता पर रुकता है — Enter से जारी।',
+    'केवल अंग्रेज़ी कीबोर्ड। कर्सर सही कुंजी दबाने पर ही आगे बढ़ता है; गलत कुंजी त्रुटि गिनी जाती है और उसी अक्षर पर रहती है।',
   practiceHint:
     'हर अध्याय में ~230 अनोखे शब्द कठिनाई के अनुसार हैं (लंबाई से नहीं)। L1–L3 शब्द नहीं दोहराते। शुरुआती अध्यायों में कैपिटल/विराम चिह्न नहीं; कठिनाई बढ़ने पर ये यादृच्छिक रूप से आते हैं।',
   footerIdle: 'निष्क्रिय → Enter से जारी',
