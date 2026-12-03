@@ -1,0 +1,488 @@
+import {
+  EXAM_MISTAKE_RULES,
+  type MistakeKind,
+} from '../data/examRules'
+import { getPreset, type ExamCategory, type ExamPreset, type ScoringUnit } from '../data/examPresets'
+
+export type WordToken = {
+  core: string
+  prefixPunct: string
+  suffixPunct: string
+  wsAfter: string
+}
+
+export type AlignedMistake = {
+  kind: MistakeKind
+  severity: 'full' | 'half'
+  expected?: string
+  typed?: string
+  /** Index in the expected word list (omitted / match) or typed list (extra). */
+  index: number
+  ruleId: MistakeKind
+  explain: string
+  label: string
+}
+
+export type ExamComparison = {
+  passageWords: number
+  attemptedWords: number
+  fullMistakes: number
+  halfMistakes: number
+  errorPercent: number
+  mistakes: AlignedMistake[]
+  /** Parallel to expected tokens: aligned typed token or null if omitted. */
+  expectedAlign: Array<{ expected: WordToken; typed: WordToken | null; kinds: MistakeKind[] }>
+  extraTyped: Array<{ token: WordToken; afterExpectedIndex: number }>
+}
+
+export type MinuteSample = {
+  minute: number
+  keystrokes: number
+  wpm: number
+  mistakesSoFar: number
+}
+
+export type ExamScore = {
+  grossWpm: number
+  netWpm: number
+  wpmFormula: 'exam-net' | 'practice-net'
+  keyDepressions: number
+  keyDepressionsPerHour: number
+  fullMistakes: number
+  halfMistakes: number
+  errorPercent: number
+  qualified: boolean
+  failReasons: string[]
+  comparison: ExamComparison
+  durationSec: number
+  language: 'english' | 'hindi'
+}
+
+const WORD_RE = /[A-Za-z0-9\u0900-\u097F]/
+
+export function keyDepressions(text: string): number {
+  return Array.from(text).length
+}
+
+export function tokenizePassage(text: string): { leadingWs: string; words: WordToken[] } {
+  const leading = text.match(/^\s*/)?.[0] ?? ''
+  const rest = text.slice(leading.length)
+  const parts = rest.split(/(\s+)/)
+  const words: WordToken[] = []
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i]
+    if (!part || /^\s+$/.test(part)) continue
+    const wsAfter = parts[i + 1] && /^\s+$/.test(parts[i + 1]) ? parts[i + 1] : ''
+    let start = 0
+    let end = part.length
+    while (start < end && !WORD_RE.test(part[start])) start += 1
+    while (end > start && !WORD_RE.test(part[end - 1])) end -= 1
+    const prefixPunct = part.slice(0, start)
+    const suffixPunct = part.slice(end)
+    const core = part.slice(start, end) || part
+    words.push({ core, prefixPunct, suffixPunct, wsAfter })
+  }
+  return { leadingWs: leading, words }
+}
+
+function norm(core: string): string {
+  return core.toLocaleLowerCase()
+}
+
+function levenshtein(a: string, b: string): number {
+  if (a === b) return 0
+  const m = a.length
+  const n = b.length
+  if (m === 0) return n
+  if (n === 0) return m
+  const prev = new Array<number>(n + 1)
+  const cur = new Array<number>(n + 1)
+  for (let j = 0; j <= n; j++) prev[j] = j
+  for (let i = 1; i <= m; i++) {
+    cur[0] = i
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost)
+    }
+    for (let j = 0; j <= n; j++) prev[j] = cur[j]
+  }
+  return prev[n]
+}
+
+function similar(a: string, b: string): boolean {
+  if (!a || !b) return false
+  if (a === b) return true
+  if (a.startsWith(b) || b.startsWith(a)) return true
+  const maxLen = Math.max(a.length, b.length)
+  return levenshtein(a, b) <= Math.max(1, Math.floor(maxLen * 0.34))
+}
+
+function lcsPairs(a: string[], b: string[]): Array<[number, number]> {
+  const m = a.length
+  const n = b.length
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0))
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] =
+        a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] + 1 : Math.max(dp[i - 1][j], dp[i][j - 1])
+    }
+  }
+  const pairs: Array<[number, number]> = []
+  let i = m
+  let j = n
+  while (i > 0 && j > 0) {
+    if (a[i - 1] === b[j - 1]) {
+      pairs.push([i - 1, j - 1])
+      i -= 1
+      j -= 1
+    } else if (dp[i - 1][j] >= dp[i][j - 1]) {
+      i -= 1
+    } else {
+      j -= 1
+    }
+  }
+  pairs.reverse()
+  return pairs
+}
+
+function classifyPair(exp: WordToken, typ: WordToken): MistakeKind[] {
+  const kinds: MistakeKind[] = []
+  const na = norm(exp.core)
+  const nb = norm(typ.core)
+  if (na === nb) {
+    if (exp.core !== typ.core) kinds.push('capital')
+  } else if (na.startsWith(nb) || nb.startsWith(na)) {
+    kinds.push('incomplete')
+  } else if (similar(na, nb)) {
+    kinds.push('spelling')
+  } else {
+    kinds.push('substituted')
+  }
+  if (exp.prefixPunct !== typ.prefixPunct || exp.suffixPunct !== typ.suffixPunct) {
+    kinds.push('punctuation')
+  }
+  const expBreak = /\n\n/.test(exp.wsAfter)
+  const typBreak = /\n\n/.test(typ.wsAfter)
+  if (expBreak !== typBreak) kinds.push('paragraph')
+  const expSpaces = exp.wsAfter.replace(/\n/g, ' ')
+  const typSpaces = typ.wsAfter.replace(/\n/g, ' ')
+  if (!expBreak && !typBreak && expSpaces !== typSpaces) {
+    kinds.push('spacing')
+  } else if (exp.wsAfter.length !== typ.wsAfter.length && !expBreak && !typBreak) {
+    kinds.push('spacing')
+  }
+  return kinds
+}
+
+function pushMistake(
+  list: AlignedMistake[],
+  kind: MistakeKind,
+  index: number,
+  expected?: string,
+  typed?: string,
+) {
+  const rule = EXAM_MISTAKE_RULES[kind]
+  list.push({
+    kind,
+    severity: rule.severity,
+    expected,
+    typed,
+    index,
+    ruleId: kind,
+    explain: rule.explain,
+    label: rule.label,
+  })
+}
+
+/**
+ * Word-level alignment (LCS on normalised cores) so a skipped or extra word
+ * does not throw off the rest of the passage.
+ */
+export function compareExamText(
+  passage: string,
+  typed: string,
+  errorBase: 'passage' | 'attempted' = 'passage',
+): ExamComparison {
+  const expTok = tokenizePassage(passage)
+  const typTok = tokenizePassage(typed)
+  const a = expTok.words.map((w) => norm(w.core))
+  const b = typTok.words.map((w) => norm(w.core))
+  const pairs = lcsPairs(a, b)
+  const matchedA = new Set(pairs.map(([i]) => i))
+  const matchedB = new Set(pairs.map(([, j]) => j))
+
+  const mistakes: AlignedMistake[] = []
+  const expectedAlign: ExamComparison['expectedAlign'] = expTok.words.map((expected) => ({
+    expected,
+    typed: null,
+    kinds: [] as MistakeKind[],
+  }))
+  const extraTyped: ExamComparison['extraTyped'] = []
+
+  // Greedily pair similar unmatched words in each gap (spelling / incomplete).
+  const substB = new Set<number>()
+  const substA = new Set<number>()
+  let pi = 0
+  let pj = 0
+  const anchors: Array<[number, number]> = [[-1, -1], ...pairs, [a.length, b.length]]
+  for (let k = 1; k < anchors.length; k++) {
+    const [ai, bj] = anchors[k]
+    const gapA = []
+    const gapB = []
+    for (let i = anchors[k - 1][0] + 1; i < ai; i++) gapA.push(i)
+    for (let j = anchors[k - 1][1] + 1; j < bj; j++) gapB.push(j)
+    const usedB = new Set<number>()
+    for (const i of gapA) {
+      const hit = gapB.find((j) => !usedB.has(j) && similar(a[i], b[j]))
+      if (hit != null) {
+        usedB.add(hit)
+        substA.add(i)
+        substB.add(hit)
+        matchedA.add(i)
+        matchedB.add(hit)
+        pairs.push([i, hit])
+      }
+    }
+    void pi
+    void pj
+  }
+  pairs.sort((x, y) => x[0] - y[0])
+
+  const pairByA = new Map<number, number>()
+  for (const [i, j] of pairs) pairByA.set(i, j)
+
+  let lastA = -1
+  for (let i = 0; i < expTok.words.length; i++) {
+    for (let j = lastA + 1; j < (pairByA.get(i) ?? -1); j++) {
+      if (matchedB.has(j)) continue
+      const tok = typTok.words[j]
+      extraTyped.push({ token: tok, afterExpectedIndex: i - 1 })
+      const prev = i > 0 ? norm(expTok.words[i - 1].core) : ''
+      const kind: MistakeKind = prev && norm(tok.core) === prev ? 'repeated' : 'extra'
+      pushMistake(mistakes, kind, j, undefined, displayToken(tok))
+      matchedB.add(j)
+    }
+    const j = pairByA.get(i)
+    if (j == null) {
+      expectedAlign[i].kinds = ['omitted']
+      pushMistake(mistakes, 'omitted', i, displayToken(expTok.words[i]))
+      continue
+    }
+    lastA = j
+    const kinds = classifyPair(expTok.words[i], typTok.words[j])
+    expectedAlign[i].typed = typTok.words[j]
+    expectedAlign[i].kinds = kinds
+    for (const kind of kinds) {
+      pushMistake(
+        mistakes,
+        kind,
+        i,
+        displayToken(expTok.words[i]),
+        displayToken(typTok.words[j]),
+      )
+    }
+  }
+  for (let j = lastA + 1; j < typTok.words.length; j++) {
+    if (matchedB.has(j)) continue
+    const tok = typTok.words[j]
+    extraTyped.push({ token: tok, afterExpectedIndex: expTok.words.length - 1 })
+    const prev =
+      expTok.words.length > 0 ? norm(expTok.words[expTok.words.length - 1].core) : ''
+    const kind: MistakeKind = prev && norm(tok.core) === prev ? 'repeated' : 'extra'
+    pushMistake(mistakes, kind, j, undefined, displayToken(tok))
+  }
+
+  if (expTok.leadingWs.replace(/\n/g, ' ') !== tokenizePassage(typed).leadingWs.replace(/\n/g, ' ')) {
+    if (expTok.leadingWs.length !== tokenizePassage(typed).leadingWs.length) {
+      // leading space mismatch counts once
+      const el = expTok.leadingWs
+      const tl = tokenizePassage(typed).leadingWs
+      if (/\n\n/.test(el) !== /\n\n/.test(tl)) {
+        pushMistake(mistakes, 'paragraph', 0)
+      } else if (el !== tl) {
+        pushMistake(mistakes, 'spacing', 0)
+      }
+    }
+  }
+
+  const fullMistakes = mistakes.filter((m) => m.severity === 'full').length
+  const halfMistakes = mistakes.filter((m) => m.severity === 'half').length
+  const passageWords = expTok.words.length
+  const attemptedWords = Math.min(
+    passageWords,
+    typTok.words.length + expectedAlign.filter((r) => r.kinds.includes('omitted')).length,
+  )
+  const denom =
+    errorBase === 'attempted'
+      ? Math.max(1, typTok.words.length || attemptedWords)
+      : Math.max(1, passageWords)
+  const errorPercent =
+    Math.round(((fullMistakes + halfMistakes / 2) * 100 * 10) / denom) / 10
+
+  return {
+    passageWords,
+    attemptedWords: typTok.words.length,
+    fullMistakes,
+    halfMistakes,
+    errorPercent,
+    mistakes,
+    expectedAlign,
+    extraTyped,
+  }
+}
+
+export function displayToken(t: WordToken): string {
+  return `${t.prefixPunct}${t.core}${t.suffixPunct}`
+}
+
+export function examGrossWpm(keystrokes: number, durationSec: number): number {
+  if (durationSec <= 0) return 0
+  return Math.round(keystrokes / 5 / (durationSec / 60))
+}
+
+/** Exam net WPM: gross minus (full + half/2) words per minute. */
+export function examNetWpm(
+  keystrokes: number,
+  durationSec: number,
+  full: number,
+  half: number,
+): number {
+  if (durationSec <= 0) return 0
+  const minutes = durationSec / 60
+  const gross = keystrokes / 5 / minutes
+  const penalty = (full + half / 2) / minutes
+  return Math.max(0, Math.round(gross - penalty))
+}
+
+export function kdPerHour(keystrokes: number, durationSec: number): number {
+  if (durationSec <= 0) return 0
+  return Math.round(keystrokes / (durationSec / 3600))
+}
+
+export function qualifyExam(opts: {
+  preset: ExamPreset
+  category: ExamCategory
+  language: 'english' | 'hindi'
+  score: Pick<
+    ExamScore,
+    'netWpm' | 'errorPercent' | 'keyDepressionsPerHour' | 'grossWpm'
+  >
+  customMaxError?: number
+  customWpm?: number
+}): { qualified: boolean; failReasons: string[] } {
+  const { preset, category, language, score } = opts
+  const maxError = opts.customMaxError ?? preset.maxErrorPct[category]
+  const reasons: string[] = []
+  if (score.errorPercent > maxError + 1e-9) {
+    reasons.push(
+      `Error ${score.errorPercent}% exceeds the ${category} limit of ${maxError}%`,
+    )
+  }
+  const unit: ScoringUnit = preset.scoringUnit
+  if (unit === 'wpm') {
+    const target =
+      opts.customWpm ??
+      (language === 'hindi' ? preset.wpmHindi : preset.wpmEnglish)
+    if (target > 0 && score.netWpm < target) {
+      reasons.push(`Exam net WPM ${score.netWpm} is below the ${target} WPM target`)
+    }
+  }
+  if (unit === 'kd-per-hour' || unit === 'key-depressions') {
+    if (preset.kdPerHour > 0 && score.keyDepressionsPerHour < preset.kdPerHour) {
+      reasons.push(
+        `${score.keyDepressionsPerHour} key depressions/hour is below ${preset.kdPerHour}`,
+      )
+    }
+  }
+  return { qualified: reasons.length === 0, failReasons: reasons }
+}
+
+export function scoreExam(opts: {
+  passage: string
+  typed: string
+  durationSec: number
+  preset: ExamPreset
+  category: ExamCategory
+  language: 'english' | 'hindi'
+  customMaxError?: number
+  customWpm?: number
+}): ExamScore {
+  const comparison = compareExamText(opts.passage, opts.typed, opts.preset.errorBase)
+  const kd = keyDepressions(opts.typed)
+  const grossWpm = examGrossWpm(kd, opts.durationSec)
+  const netWpm = examNetWpm(
+    kd,
+    opts.durationSec,
+    comparison.fullMistakes,
+    comparison.halfMistakes,
+  )
+  const kph = kdPerHour(kd, opts.durationSec)
+  const verdict = qualifyExam({
+    preset: opts.preset,
+    category: opts.category,
+    language: opts.language,
+    score: {
+      netWpm,
+      errorPercent: comparison.errorPercent,
+      keyDepressionsPerHour: kph,
+      grossWpm,
+    },
+    customMaxError: opts.customMaxError,
+    customWpm: opts.customWpm,
+  })
+  return {
+    grossWpm,
+    netWpm,
+    wpmFormula: 'exam-net',
+    keyDepressions: kd,
+    keyDepressionsPerHour: kph,
+    fullMistakes: comparison.fullMistakes,
+    halfMistakes: comparison.halfMistakes,
+    errorPercent: comparison.errorPercent,
+    qualified: verdict.qualified,
+    failReasons: verdict.failReasons,
+    comparison,
+    durationSec: opts.durationSec,
+    language: opts.language,
+  }
+}
+
+/** Acceptance fixture used in self-test and docs. */
+export const ACCEPTANCE_PASSAGE = 'The National Portal opened today.'
+export const ACCEPTANCE_TYPED = 'the  extra Portal opened today.'
+
+export function runAcceptanceChecks(): string[] {
+  const fails: string[] = []
+  const c = compareExamText(ACCEPTANCE_PASSAGE, ACCEPTANCE_TYPED, 'passage')
+  if (c.fullMistakes !== 2 || c.halfMistakes !== 2) {
+    fails.push(
+      `expected 2 full + 2 half, got ${c.fullMistakes} full + ${c.halfMistakes} half (${c.mistakes.map((m) => m.kind).join(', ')})`,
+    )
+  }
+  const kinds = c.mistakes.map((m) => m.kind).sort()
+  const want = ['capital', 'extra', 'omitted', 'spacing'].sort()
+  if (kinds.join() !== want.join()) {
+    fails.push(`kinds ${kinds.join(',')} != ${want.join(',')}`)
+  }
+  const portal = c.expectedAlign.find((r) => r.expected.core === 'Portal')
+  if (!portal?.typed || portal.typed.core !== 'Portal') {
+    fails.push('words after the skipped word were not aligned')
+  }
+
+  const preset = getPreset('ssc-cgl-dest')
+  const ur = qualifyExam({
+    preset,
+    category: 'UR',
+    language: 'english',
+    score: { netWpm: 40, errorPercent: 24, keyDepressionsPerHour: 9000, grossWpm: 40 },
+  })
+  const sc = qualifyExam({
+    preset,
+    category: 'SC',
+    language: 'english',
+    score: { netWpm: 40, errorPercent: 24, keyDepressionsPerHour: 9000, grossWpm: 40 },
+  })
+  if (ur.qualified) fails.push('UR should fail at 24% when limit is 20%')
+  if (!sc.qualified) fails.push('SC should pass at 24% when limit is 30%')
+  return fails
+}

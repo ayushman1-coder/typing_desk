@@ -1,0 +1,148 @@
+/**
+ * Guards for mutating API routes: same-origin, JSON size, content-type.
+ */
+
+const DEFAULT_MAX_BYTES = 64 * 1024 // 64 KiB
+
+/** Preview hosts must not read or write the production account database. */
+export function previewIsolationResponse(stage: string | undefined): Response | null {
+  if (stage !== 'preview') return null
+  return Response.json(
+    {
+      error: 'preview_isolated',
+      message: 'Preview sessions cannot read or change production account data.',
+    },
+    { status: 403, headers: { 'cache-control': 'no-store' } },
+  )
+}
+
+export function sameOriginOrFail(request: Request): Response | null {
+  const method = request.method.toUpperCase()
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return null
+
+  const host =
+    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
+    request.headers.get('host')?.trim()
+  if (!host) {
+    return Response.json(
+      { error: 'bad_request', message: 'Missing Host header.' },
+      { status: 400, headers: { 'cache-control': 'no-store' } },
+    )
+  }
+
+  const origin = request.headers.get('origin')
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host
+      if (originHost !== host) {
+        return Response.json(
+          { error: 'forbidden', message: 'Cross-origin request blocked.' },
+          { status: 403, headers: { 'cache-control': 'no-store' } },
+        )
+      }
+      return null
+    } catch {
+      return Response.json(
+        { error: 'forbidden', message: 'Invalid Origin.' },
+        { status: 403, headers: { 'cache-control': 'no-store' } },
+      )
+    }
+  }
+
+  // Some same-site fetches omit Origin; fall back to Referer.
+  const referer = request.headers.get('referer')
+  if (referer) {
+    try {
+      if (new URL(referer).host !== host) {
+        return Response.json(
+          { error: 'forbidden', message: 'Cross-site referer blocked.' },
+          { status: 403, headers: { 'cache-control': 'no-store' } },
+        )
+      }
+      return null
+    } catch {
+      return Response.json(
+        { error: 'forbidden', message: 'Invalid Referer.' },
+        { status: 403, headers: { 'cache-control': 'no-store' } },
+      )
+    }
+  }
+
+  // No Origin/Referer on a mutating request — reject to reduce CSRF risk.
+  return Response.json(
+    { error: 'forbidden', message: 'Origin required for this request.' },
+    { status: 403, headers: { 'cache-control': 'no-store' } },
+  )
+}
+
+export async function readJsonBody<T = unknown>(
+  request: Request,
+  maxBytes = DEFAULT_MAX_BYTES,
+): Promise<{ ok: true; data: T } | { ok: false; response: Response }> {
+  const contentType = request.headers.get('content-type') || ''
+  if (contentType && !contentType.toLowerCase().includes('application/json')) {
+    return {
+      ok: false,
+      response: Response.json(
+        { error: 'unsupported_media_type', message: 'Expected application/json.' },
+        { status: 415, headers: { 'cache-control': 'no-store' } },
+      ),
+    }
+  }
+
+  const raw = await request.text().catch(() => '')
+  if (raw.length > maxBytes) {
+    return {
+      ok: false,
+      response: Response.json(
+        { error: 'payload_too_large', message: 'Request body is too large.' },
+        { status: 413, headers: { 'cache-control': 'no-store' } },
+      ),
+    }
+  }
+
+  if (!raw.trim()) {
+    return { ok: true, data: {} as T }
+  }
+
+  try {
+    return { ok: true, data: JSON.parse(raw) as T }
+  } catch {
+    return {
+      ok: false,
+      response: Response.json(
+        { error: 'bad_json', message: 'Body must be valid JSON.' },
+        { status: 400, headers: { 'cache-control': 'no-store' } },
+      ),
+    }
+  }
+}
+
+export const SECURITY_HEADERS: Record<string, string> = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'DENY',
+  'Permissions-Policy':
+    'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
+  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
+  'Cross-Origin-Resource-Policy': 'same-origin',
+  'X-DNS-Prefetch-Control': 'off',
+}
+
+export function withSecurityHeaders(
+  response: Response,
+  extra?: Record<string, string>,
+): Response {
+  const headers = new Headers(response.headers)
+  for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
+    if (!headers.has(key)) headers.set(key, value)
+  }
+  if (extra) {
+    for (const [key, value] of Object.entries(extra)) headers.set(key, value)
+  }
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  })
+}

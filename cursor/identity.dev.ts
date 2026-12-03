@@ -1,0 +1,7 @@
+// Cursor app identity: the simulated viewer for local development. Yours to edit; add-app-identity seeds this file once and never rewrites it.
+// While neither CURSOR_APP_ID nor VERCEL is set, which is only your own dev server, a request without the identity header reads as this viewer, with simulated: true and an empty token. Nothing verified it. A published app never reads this file: the gate's signed header is the only viewer it trusts.
+// null = local requests without a header look signed-out (safer default). Set a fake viewer only when you need to exercise signed-in paths. Never write a real person's identity here.
+
+import type { DevViewer } from "./identity.js";
+
+export const DEV_VIEWER: DevViewer | null = null;
