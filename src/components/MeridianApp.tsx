@@ -9,6 +9,7 @@ import {
 } from '../data/chapters'
 import { suggestedExamWords, type ExamLang } from '../data/exams'
 import { LEARN_LESSONS } from '../data/texts'
+import { AccountBar } from './AccountBar'
 import { AnalysisPanel } from './AnalysisPanel'
 import { FingerIntro } from './FingerIntro'
 import { FingerMap } from './FingerMap'
@@ -33,6 +34,7 @@ import {
   saveUiLang,
   type HindiLayout,
 } from '../lib/examStorage'
+import { AccountProvider, useAccountContext } from '../lib/accountContext'
 import { t, type UiLang } from '../lib/i18n'
 import { remingtonSequenceForRemaining, remainingAfterTyped } from '../lib/remington'
 import { UiLangProvider } from '../lib/uiLang'
@@ -73,12 +75,21 @@ type Props = {
   initialLessonId?: string
 }
 
-export default function MeridianApp({
+export default function MeridianApp(props: Props) {
+  return (
+    <AccountProvider>
+      <MeridianAppInner {...props} />
+    </AccountProvider>
+  )
+}
+
+function MeridianAppInner({
   initialView = 'practice',
   initialLessonId,
 }: Props) {
   const pathname = usePathname()
   const router = useRouter()
+  const account = useAccountContext()
   const { theme, toggle } = useTheme()
   const [chapterId, setChapterId] = useState(1)
   const [levelId, setLevelId] = useState(1)
@@ -603,6 +614,7 @@ export default function MeridianApp({
           >
             {uiLang === 'en' ? copy.langHi : copy.langEn}
           </button>
+          <AccountBar uiLang={uiLang} />
         </div>
       </header>
       <PhoneNotice uiLang={uiLang} />
@@ -887,6 +899,7 @@ export default function MeridianApp({
                   onCleared={() => setHistory([])}
                   onImported={() => setHistory(loadHistory())}
                   uiLang={uiLang}
+                  signedIn={account.signedIn}
                 />
               </aside>
             </div>
@@ -900,6 +913,7 @@ export default function MeridianApp({
                   onCleared={() => setHistory([])}
                   onImported={() => setHistory(loadHistory())}
                   uiLang={uiLang}
+                  signedIn={account.signedIn}
                 />
               </aside>
             </div>
@@ -910,6 +924,10 @@ export default function MeridianApp({
       <footer className="mt-auto pt-12 text-center text-xs text-pending">
         {copy.brand} · {test.idleLimitSec}s {copy.footerIdle} · {copy.footerEsc}
         · {copy.footerLocal} ·{' '}
+        <a href="/account" className="font-medium text-teal hover:underline">
+          Account
+        </a>
+        {' · '}
         <a href="/privacy" className="font-medium text-teal hover:underline">
           {copy.privacy}
         </a>

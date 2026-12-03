@@ -40,6 +40,11 @@ export default async function RootLayout({
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
         <Script src="/theme-boot.js" strategy="beforeInteractive" nonce={nonce} />
+        <Script
+          src="https://accounts.google.com/gsi/client"
+          strategy="afterInteractive"
+          nonce={nonce}
+        />
       </head>
       <body>
         <PwaRegister />

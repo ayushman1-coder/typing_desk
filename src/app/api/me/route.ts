@@ -1,4 +1,3 @@
-import { getIdentity, requireIdentity } from '../../../../cursor/identity'
 import {
   accountSummary,
   deleteUserData,
@@ -6,6 +5,7 @@ import {
   listKeyStats,
   listSessions,
 } from '../../../lib/account'
+import { getAppPerson, requireAppPerson } from '../../../lib/appIdentity'
 import {
   clientKey,
   identityKey,
@@ -24,19 +24,11 @@ export async function GET(request: Request) {
   const ipLimited = rateLimit(clientKey(request, 'me-get'), 60)
   if (!ipLimited.ok) return rateLimitResponse(ipLimited.retryAfterSec)
 
-  const identity = await getIdentity(request)
+  const identity = await getAppPerson(request)
   if (!identity.verified) {
     return withSecurityHeaders(
       Response.json(
         { signedIn: false, reason: identity.reason },
-        { headers: { 'cache-control': 'private, no-store' } },
-      ),
-    )
-  }
-  if (identity.kind !== 'person') {
-    return withSecurityHeaders(
-      Response.json(
-        { signedIn: false, reason: 'not_a_person' },
         { headers: { 'cache-control': 'private, no-store' } },
       ),
     )
@@ -56,12 +48,13 @@ export async function GET(request: Request) {
           signedIn: true,
           simulated: identity.simulated === true,
           stage: identity.stage,
+          provider: identity.provider,
           viewer: {
             sub: identity.sub,
             email: identity.email,
             emailVerified: identity.emailVerified,
             name: identity.name,
-            appVisibility: identity.appVisibility,
+            picture: identity.picture,
           },
           profile: null,
           summary: {
@@ -80,22 +73,21 @@ export async function GET(request: Request) {
   const summary = await accountSummary(identity.sub)
   const sessions = await listSessions(identity.sub, 30)
   const keys = await listKeyStats(identity.sub)
-
   return withSecurityHeaders(
     Response.json(
       {
         signedIn: true,
         simulated: identity.simulated === true,
         stage: identity.stage,
+        provider: identity.provider,
         viewer: {
           sub: identity.sub,
           email: identity.email,
           emailVerified: identity.emailVerified,
           name: identity.name,
-          appVisibility: identity.appVisibility,
+          picture: identity.picture,
         },
         profile: {
-          email: stored.email,
           name: stored.name || identity.name || '',
           phone: stored.phone,
           createdAt: stored.created_at,
@@ -127,7 +119,7 @@ export async function GET(request: Request) {
             }
           })(),
         })),
-          keyStats: Object.fromEntries(
+        keyStats: Object.fromEntries(
           keys.map((k) => {
             const parseArr = (raw: unknown) => {
               try {
@@ -160,13 +152,9 @@ export async function DELETE(request: Request) {
   const originFail = sameOriginOrFail(request)
   if (originFail) return withSecurityHeaders(originFail)
 
-  const identity = await requireIdentity(request)
+  const identity = await requireAppPerson(request)
   if (identity instanceof Response) return withSecurityHeaders(identity)
-  if (identity.kind !== 'person') {
-    return withSecurityHeaders(
-      Response.json({ error: 'not_a_person' }, { status: 403 }),
-    )
-  }
+
   const limited = rateLimit(identityKey(identity.sub, 'me-delete'), 5)
   if (!limited.ok) return rateLimitResponse(limited.retryAfterSec)
   const preview = previewIsolationResponse(identity.stage)

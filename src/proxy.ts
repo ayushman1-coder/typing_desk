@@ -44,10 +44,10 @@ export function proxy(request: NextRequest) {
     } https://vercel.live`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com data:",
-    "img-src 'self' data: blob:",
-    "connect-src 'self' https://vercel.live wss://vercel.live",
+    "img-src 'self' data: blob: https://lh3.googleusercontent.com https://*.googleusercontent.com",
+    "connect-src 'self' https://accounts.google.com https://www.googleapis.com https://vercel.live wss://vercel.live",
     "object-src 'none'",
-    "frame-src https://vercel.live",
+    "frame-src https://accounts.google.com https://vercel.live",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -74,7 +74,8 @@ export function proxy(request: NextRequest) {
     'Permissions-Policy',
     'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
   )
-  response.headers.set('Cross-Origin-Opener-Policy', 'same-origin')
+  // Allow Google Sign-In popups while keeping opener isolation for other windows.
+  response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   response.headers.set('X-DNS-Prefetch-Control', 'off')
   return response
 }

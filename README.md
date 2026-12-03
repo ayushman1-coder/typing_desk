@@ -46,6 +46,19 @@ Checks the 2 full + 2 half alignment fixture, UR vs SC pass/fail at 24% error, R
 - Mistake rules: `src/data/examRules.ts`
 - Presets: `src/data/examPresets.ts` — always **check the official notification** for the year.
 
+## Google Sign-In (cloud sync)
+
+Practice works without an account. To sync progress across devices:
+
+1. In [Google Cloud Console](https://console.cloud.google.com/) create an OAuth **Web** client ID.
+2. Add your live origin (and `http://localhost:3847` for local) under Authorized JavaScript origins.
+3. Set app secrets (never commit them):
+   - `GOOGLE_CLIENT_ID` — the Web client ID
+   - `AUTH_SECRET` — a long random string used to sign the session cookie
+4. Publish/redeploy so the host receives those secrets.
+
+After sign-in, the header shows your Google account; **Sync now** uploads local sessions and key stats to Postgres under `google:<id>`.
+
 ## Stack
 
-Next.js · TypeScript · Tailwind · localStorage (no account required for scoring)
+Next.js · TypeScript · Tailwind · Postgres (signed-in sync) · localStorage (offline / guest)

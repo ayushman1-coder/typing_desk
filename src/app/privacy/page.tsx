@@ -73,9 +73,10 @@ export default function PrivacyPage() {
           </li>
           <li>
             <span className="font-semibold text-ink">Cloud account data:</span>{' '}
-            only created if a signed-in request explicitly writes a profile.
-            Opening the site does not create an account row. There is no
-            automatic sync of your typing history.
+            created when you sign in with Google. We store your Google account
+            id, email, name, optional phone, synced session scores, and key
+            stats in our Postgres database. Opening the site without signing in
+            does not create an account row.
           </li>
         </ul>
 
@@ -96,9 +97,13 @@ export default function PrivacyPage() {
 
         <h2 className="font-display text-lg font-bold text-ink">Your controls</h2>
         <p>
-          Clear local progress from Your lane (Export first if you want a backup).
-          The button below deletes a cloud profile only if one already exists for
-          your signed-in identity. It does not erase this browser’s history.
+          Clear local progress from Desk log (Export first if you want a backup).
+          Sign in with Google from the header or{' '}
+          <Link href="/account" className="font-semibold text-teal hover:underline">
+            Account
+          </Link>
+          , then use the button below to delete your cloud profile. That does not
+          erase this browser’s local history.
         </p>
       </section>
 
