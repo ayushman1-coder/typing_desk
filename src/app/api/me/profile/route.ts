@@ -1,5 +1,5 @@
-import { requireIdentity } from '../../../../../cursor/identity'
 import { updateProfileExtras, upsertProfile } from '../../../../lib/account'
+import { requireAppPerson } from '../../../../lib/appIdentity'
 import {
   identityKey,
   rateLimit,
@@ -18,13 +18,9 @@ export async function PATCH(request: Request) {
   const originFail = sameOriginOrFail(request)
   if (originFail) return withSecurityHeaders(originFail)
 
-  const identity = await requireIdentity(request)
+  const identity = await requireAppPerson(request)
   if (identity instanceof Response) return withSecurityHeaders(identity)
-  if (identity.kind !== 'person') {
-    return withSecurityHeaders(
-      Response.json({ error: 'not_a_person' }, { status: 403 }),
-    )
-  }
+
   const limited = rateLimit(identityKey(identity.sub, 'me-profile'), 20)
   if (!limited.ok) return rateLimitResponse(limited.retryAfterSec)
   const preview = previewIsolationResponse(identity.stage)

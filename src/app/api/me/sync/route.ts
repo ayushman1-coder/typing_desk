@@ -1,4 +1,3 @@
-import { requireIdentity } from '../../../../../cursor/identity'
 import {
   MAX_SESSIONS_PER_ACCOUNT,
   mergeKeyStats,
@@ -7,6 +6,7 @@ import {
   type KeyStatInput,
   type SessionInput,
 } from '../../../../lib/account'
+import { requireAppPerson } from '../../../../lib/appIdentity'
 import {
   identityKey,
   rateLimit,
@@ -82,15 +82,15 @@ function sanitizeSession(raw: unknown): SessionInput | null {
 
   return {
     id,
-    at: Math.max(0, Math.round(at)),
+    at: Math.round(at),
     mode,
-    durationSec: Math.max(0, Math.min(3600, Math.round(durationSec))),
+    durationSec: Math.max(0, Math.min(86_400, Math.round(durationSec))),
     rawWpm: Math.max(0, Math.min(500, Math.round(rawWpm))),
     netWpm: Math.max(0, Math.min(500, Math.round(netWpm))),
     accuracy: Math.max(0, Math.min(100, accuracy)),
-    correctChars: Math.max(0, Math.min(100_000, Math.round(correctChars))),
-    incorrectChars: Math.max(0, Math.min(100_000, Math.round(incorrectChars))),
-    totalChars: Math.max(0, Math.min(100_000, Math.round(totalChars))),
+    correctChars: Math.max(0, Math.min(1_000_000, Math.round(correctChars))),
+    incorrectChars: Math.max(0, Math.min(1_000_000, Math.round(incorrectChars))),
+    totalChars: Math.max(0, Math.min(1_000_000, Math.round(totalChars))),
     consistency: Math.max(0, Math.min(100, Math.round(consistency))),
     tip,
     weakKeys,
@@ -99,22 +99,28 @@ function sanitizeSession(raw: unknown): SessionInput | null {
 
 function sanitizeKeyStat(raw: unknown): KeyStatInput | null {
   if (!raw || typeof raw !== 'object') return null
-  const k = raw as Record<string, unknown>
-  const key = typeof k.key === 'string' ? k.key.slice(0, 8) : ''
+  const row = raw as Record<string, unknown>
+  const key =
+    typeof row.key === 'string'
+      ? row.key.slice(0, 8)
+      : typeof row.key_id === 'string'
+        ? row.key_id.slice(0, 8)
+        : ''
   if (!key) return null
-  const correct = Number(k.correct)
-  const incorrect = Number(k.incorrect)
-  const correctMs = Number(k.correctMs)
-  if (![correct, incorrect, correctMs].every((n) => Number.isFinite(n)))
+  const correct = Number(row.correct)
+  const incorrect = Number(row.incorrect)
+  const correctMs = Number(row.correctMs ?? row.correct_ms)
+  if (![correct, incorrect, correctMs].every((n) => Number.isFinite(n))) {
     return null
-  const samples = Array.isArray(k.samples)
-    ? k.samples
+  }
+  const samples = Array.isArray(row.samples)
+    ? row.samples
         .filter((n): n is number => typeof n === 'number' && Number.isFinite(n))
         .slice(-MAX_SAMPLES)
     : []
-  const outcomes = Array.isArray(k.outcomes)
-    ? k.outcomes
-        .filter((n): n is number => typeof n === 'number' && (n === 0 || n === 1))
+  const outcomes = Array.isArray(row.outcomes)
+    ? row.outcomes
+        .filter((n): n is 0 | 1 => n === 0 || n === 1)
         .slice(-MAX_SAMPLES)
     : []
   return {
@@ -131,13 +137,9 @@ export async function POST(request: Request) {
   const originFail = sameOriginOrFail(request)
   if (originFail) return withSecurityHeaders(originFail)
 
-  const identity = await requireIdentity(request)
+  const identity = await requireAppPerson(request)
   if (identity instanceof Response) return withSecurityHeaders(identity)
-  if (identity.kind !== 'person') {
-    return withSecurityHeaders(
-      Response.json({ error: 'not_a_person' }, { status: 403 }),
-    )
-  }
+
   const limited = rateLimit(identityKey(identity.sub, 'me-sync'), 30)
   if (!limited.ok) return rateLimitResponse(limited.retryAfterSec)
   const preview = previewIsolationResponse(identity.stage)

@@ -18,6 +18,7 @@ type Props = {
   /** Horizontal layout under the typing lane (practice). */
   layout?: 'sidebar' | 'horizontal'
   uiLang?: UiLang
+  signedIn?: boolean
 }
 
 export function HistoryPanel({
@@ -26,6 +27,7 @@ export function HistoryPanel({
   onImported,
   layout = 'sidebar',
   uiLang = 'en',
+  signedIn = false,
 }: Props) {
   const copy = t(uiLang)
   const best = personalBest(history)
@@ -78,7 +80,9 @@ export function HistoryPanel({
       >
         <div>
           <p className="font-display text-lg font-bold text-ink">{copy.yourLane}</p>
-          <p className="text-sm text-pending">{copy.localOnly}</p>
+          <p className="text-sm text-pending">
+            {signedIn ? copy.cloudSynced : copy.localOnly}
+          </p>
         </div>
         {history.length > 0 && (
           <button
