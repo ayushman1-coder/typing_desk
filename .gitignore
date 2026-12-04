@@ -11,10 +11,14 @@ node_modules
 dist
 dist-ssr
 .next
+.open-next
+.wrangler
 out
 *.tsbuildinfo
 *.local
 next-env.d.ts
+.dev.vars*
+!.dev.vars.example
 
 # Editor directories and files
 .vscode/*
