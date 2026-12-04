@@ -53,3 +53,7 @@ const nextConfig: NextConfig = {
 }
 
 export default nextConfig
+
+// Bindings work under `next dev` the same way they do on Workers.
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare'
+initOpenNextCloudflareForDev()

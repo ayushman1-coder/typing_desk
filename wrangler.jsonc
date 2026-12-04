@@ -1,0 +1,29 @@
+{
+  // Cloudflare Workers config for the OpenNext build.
+  //
+  // IMPORTANT: `name` and services[WORKER_SELF_REFERENCE].service MUST match the
+  // Cloudflare Worker project name exactly. A mismatch fails deploy with:
+  //   Service binding 'WORKER_SELF_REFERENCE' references Worker '…' which was not found [code: 10143]
+  // This project is deployed as `typing-website` in the Cloudflare dashboard.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "typing-website",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-11-29",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "typing-website"
+    }
+  ],
+  "images": {
+    "binding": "IMAGES"
+  },
+  "observability": {
+    "enabled": true
+  }
+}

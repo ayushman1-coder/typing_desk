@@ -59,6 +59,23 @@ Practice works without an account. To sync progress across devices:
 
 After sign-in, the header shows your Google account; **Sync now** uploads local sessions and key stats to Postgres under `google:<id>`.
 
+## Deploy on Cloudflare Workers
+
+This app uses [`@opennextjs/cloudflare`](https://opennext.js.org/cloudflare). The Worker name in `wrangler.jsonc` is **`typing-website`** — it must stay identical to the Cloudflare project name and to the `WORKER_SELF_REFERENCE` service binding (a mismatch fails deploy with API code `10143`).
+
+In the Cloudflare dashboard → Workers → your project → Settings → Build:
+
+- **Deploy command:** `npm run deploy`  
+  (do **not** leave it as bare `npx wrangler deploy` — that skips the OpenNext bundle step, or re-runs interactive migrate and can recreate the name mismatch)
+
+Set production secrets (`GOOGLE_CLIENT_ID`, `AUTH_SECRET`, `DATABASE_URL`, etc.) in the Worker settings, not in git.
+
+Local preview in the Workers runtime:
+
+```bash
+npm run preview
+```
+
 ## Stack
 
-Next.js · TypeScript · Tailwind · Postgres (signed-in sync) · localStorage (offline / guest)
+Next.js · TypeScript · Tailwind · Postgres (signed-in sync) · localStorage (offline / guest) · Cloudflare Workers (OpenNext)
