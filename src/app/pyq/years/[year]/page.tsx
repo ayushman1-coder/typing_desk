@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { formatPaperListTitle } from '@/lib/pyq/format'
 
 type Paper = {
   id: string
@@ -16,12 +17,15 @@ export default function YearDetailPage() {
   const params = useParams<{ year: string }>()
   const year = params.year
   const [papers, setPapers] = useState<Paper[]>([])
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    setLoading(true)
     void fetch(`/api/pyq/papers?year=${encodeURIComponent(year)}`)
       .then((r) => r.json())
       .then((data: { papers?: Paper[] }) => setPapers(data.papers || []))
       .catch(() => setPapers([]))
+      .finally(() => setLoading(false))
   }, [year])
 
   return (
@@ -37,7 +41,9 @@ export default function YearDetailPage() {
           Choose a paper shift to practice or take a timed test.
         </p>
       </div>
-      {papers.length === 0 ? (
+      {loading ? (
+        <p className="text-sm text-ink-soft">Loading papers…</p>
+      ) : papers.length === 0 ? (
         <p className="desk-panel p-4 text-sm text-ink-soft">
           No papers for this year yet.
         </p>
@@ -51,9 +57,7 @@ export default function YearDetailPage() {
               >
                 <div>
                   <p className="font-semibold text-ink">
-                    {p.sessionLabel || 'Session'}
-                    {p.examDate ? ` · ${p.examDate}` : ''}
-                    {p.shift != null ? ` · Shift ${p.shift}` : ''}
+                    {formatPaperListTitle(p)}
                   </p>
                   <p className="text-sm text-ink-soft">{p.id}</p>
                 </div>

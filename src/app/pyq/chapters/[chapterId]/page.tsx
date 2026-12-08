@@ -3,7 +3,9 @@
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
+import { MathText } from '@/components/pyq/MathText'
 import { useGuest } from '@/components/pyq/GuestProvider'
+import { formatQuestionType, friendlyPyqError } from '@/lib/pyq/format'
 import type { ChapterSummary, Question } from '@/lib/pyq/types'
 
 export default function ChapterDetailPage() {
@@ -30,7 +32,7 @@ export default function ChapterDetailPage() {
           error?: string
         }) => {
           if (data.error) {
-            setError(data.error)
+            setError(friendlyPyqError(data.error))
             setChapter(null)
             setQuestions([])
             return
@@ -40,7 +42,7 @@ export default function ChapterDetailPage() {
           setError('')
         },
       )
-      .catch(() => setError('failed_to_load'))
+      .catch(() => setError(friendlyPyqError('failed_to_load')))
       .finally(() => setLoading(false))
   }, [chapterId, guestId])
 
@@ -71,7 +73,9 @@ export default function ChapterDetailPage() {
           : `/pyq/practice/${data.attempt.id}`,
       )
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'start_failed')
+      setError(
+        friendlyPyqError(e instanceof Error ? e.message : 'start_failed'),
+      )
       setBusy(false)
     }
   }
@@ -139,12 +143,12 @@ export default function ChapterDetailPage() {
                 Q{i + 1}
               </span>
               <span>{q.year ?? 'Year —'}</span>
-              <span>{q.type.replace('_', ' ')}</span>
+              <span>{formatQuestionType(q.type)}</span>
             </div>
             {q.stemLatex ? (
-              <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink">
-                {q.stemLatex.replace(/\$/g, '').slice(0, 160)}
-              </p>
+              <div className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink">
+                <MathText latex={q.stemLatex.slice(0, 220)} />
+              </div>
             ) : null}
           </li>
         ))}

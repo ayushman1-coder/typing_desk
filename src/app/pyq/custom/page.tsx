@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { FilterPanel } from '@/components/pyq/FilterPanel'
 import { useGuest } from '@/components/pyq/GuestProvider'
+import { friendlyPyqError } from '@/lib/pyq/format'
 import type { QuestionFilters, SubjectChapters } from '@/lib/pyq/types'
 
 export default function CustomTestPage() {
@@ -13,6 +14,7 @@ export default function CustomTestPage() {
     limit: 30,
   })
   const [count, setCount] = useState<number | null>(null)
+  const [totalMatching, setTotalMatching] = useState<number | null>(null)
   const [ids, setIds] = useState<string[]>([])
   const [years, setYears] = useState<number[]>([])
   const [subjects, setSubjects] = useState<{ id: string; name: string }[]>([])
@@ -47,17 +49,22 @@ export default function CustomTestPage() {
 
   async function preview() {
     try {
-      const data = await fetchJson<{ count: number; ids: string[] }>(
-        '/api/pyq/questions/filter',
-        {
-          method: 'POST',
-          body: JSON.stringify({ ...filters, limit: filters.limit ?? 30 }),
-        },
-      )
+      const data = await fetchJson<{
+        count: number
+        totalCount: number
+        ids: string[]
+      }>('/api/pyq/questions/filter', {
+        method: 'POST',
+        body: JSON.stringify({ ...filters, limit: filters.limit ?? 30 }),
+      })
       setCount(data.count)
+      setTotalMatching(data.totalCount)
       setIds(data.ids)
+      setError('')
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'filter_failed')
+      setError(
+        friendlyPyqError(e instanceof Error ? e.message : 'filter_failed'),
+      )
     }
   }
 
@@ -67,19 +74,21 @@ export default function CustomTestPage() {
     try {
       let questionIds = ids
       if (questionIds.length === 0) {
-        const data = await fetchJson<{ count: number; ids: string[] }>(
-          '/api/pyq/questions/filter',
-          {
-            method: 'POST',
-            body: JSON.stringify({ ...filters, limit: filters.limit ?? 30 }),
-          },
-        )
+        const data = await fetchJson<{
+          count: number
+          totalCount: number
+          ids: string[]
+        }>('/api/pyq/questions/filter', {
+          method: 'POST',
+          body: JSON.stringify({ ...filters, limit: filters.limit ?? 30 }),
+        })
         questionIds = data.ids
         setCount(data.count)
+        setTotalMatching(data.totalCount)
         setIds(data.ids)
       }
       if (questionIds.length === 0) {
-        setError('no_questions')
+        setError(friendlyPyqError('no_questions'))
         setBusy(false)
         return
       }
@@ -107,7 +116,9 @@ export default function CustomTestPage() {
           : `/pyq/practice/${created.attempt.id}`,
       )
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'start_failed')
+      setError(
+        friendlyPyqError(e instanceof Error ? e.message : 'start_failed'),
+      )
       setBusy(false)
     }
   }
@@ -125,11 +136,17 @@ export default function CustomTestPage() {
       <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
         <FilterPanel
           value={filters}
-          onChange={setFilters}
+          onChange={(next) => {
+            setFilters(next)
+            setIds([])
+            setCount(null)
+            setTotalMatching(null)
+          }}
           years={years}
           subjects={subjects}
           chapters={chapters}
           showCount={count}
+          totalMatching={totalMatching}
           onPreview={() => void preview()}
         />
         <div className="desk-panel space-y-3 p-4 h-fit">

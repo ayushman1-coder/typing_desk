@@ -1,5 +1,6 @@
 import { nanoid } from 'nanoid'
 import { sql } from '../db'
+import { assetPublicUrl, paperChronoKey, paperSessionLabel } from './format'
 import { scoreAnswer } from './marking'
 import type {
   AttemptQuestion,
@@ -52,9 +53,26 @@ export async function listYears(): Promise<
 export async function listPaperTree(): Promise<PaperTreeYear[]> {
   const rows = await sql<Row>(
     `select id, year, exam_date::text as exam_date, session_label, shift, question_count
-     from exam_papers
-     order by year desc, session_label nulls last, exam_date nulls last, shift nulls last`,
+     from exam_papers`,
   )
+  rows.sort((a, b) => {
+    const ya = Number(a.year)
+    const yb = Number(b.year)
+    if (ya !== yb) return yb - ya
+    return paperChronoKey({
+      id: String(a.id),
+      examDate: a.exam_date == null ? null : String(a.exam_date),
+      shift: a.shift == null ? null : Number(a.shift),
+      year: ya,
+    }).localeCompare(
+      paperChronoKey({
+        id: String(b.id),
+        examDate: b.exam_date == null ? null : String(b.exam_date),
+        shift: b.shift == null ? null : Number(b.shift),
+        year: yb,
+      }),
+    )
+  })
   const years = new Map<number, PaperTreeYear>()
   for (const r of rows) {
     const year = Number(r.year)
@@ -63,7 +81,11 @@ export async function listPaperTree(): Promise<PaperTreeYear[]> {
       y = { year, sessions: [], questionCount: 0, paperCount: 0 }
       years.set(year, y)
     }
-    const sessionLabel = String(r.session_label || 'Main')
+    const sessionLabel = paperSessionLabel({
+      id: String(r.id),
+      sessionLabel: r.session_label == null ? null : String(r.session_label),
+      examDate: r.exam_date == null ? null : String(r.exam_date),
+    })
     let session = y.sessions.find((s) => s.sessionLabel === sessionLabel)
     if (!session) {
       session = {
@@ -226,7 +248,7 @@ export async function getQuestion(
   if (!rows[0]) return null
   const q = rows[0]
   const options = await sql<Row>(
-    `select o.label, o.latex, a.url as asset_url
+    `select o.label, o.latex, a.url as asset_url, a.path as asset_path
      from question_options o
      left join assets a on a.id = o.asset_id
      where o.question_id = $1
@@ -275,12 +297,18 @@ export async function getQuestion(
     options: options.map((o) => ({
       label: String(o.label),
       latex: o.latex == null ? null : String(o.latex),
-      assetUrl: o.asset_url == null ? null : String(o.asset_url),
+      assetUrl: assetPublicUrl(
+        o.asset_url == null ? null : String(o.asset_url),
+        o.asset_path == null ? null : String(o.asset_path),
+      ),
     })),
     assets: assets.map((a) => ({
       id: String(a.id),
       path: String(a.path),
-      url: a.url == null ? null : String(a.url),
+      url: assetPublicUrl(
+        a.url == null ? null : String(a.url),
+        String(a.path),
+      ),
       kind: String(a.kind),
       role: String(a.role),
       position: Number(a.position || 0),
@@ -351,9 +379,10 @@ export async function searchQuestions(input: {
   return out
 }
 
-export async function filterQuestionIds(
-  filters: QuestionFilters,
-): Promise<string[]> {
+function buildFilterWhere(filters: QuestionFilters): {
+  clauses: string[]
+  params: unknown[]
+} {
   const clauses: string[] = ['1=1']
   const params: unknown[] = []
 
@@ -369,6 +398,7 @@ export async function filterQuestionIds(
   addAny('shift', filters.shifts)
   addAny('subject_id', filters.subjects)
   addAny('type', filters.types)
+  // Difficulty is mostly null in the imported bank — only apply when set.
   addAny('difficulty', filters.difficulties)
 
   if (filters.paperId) {
@@ -395,6 +425,25 @@ export async function filterQuestionIds(
        )`,
     )
   }
+
+  return { clauses, params }
+}
+
+export async function countFilteredQuestions(
+  filters: QuestionFilters,
+): Promise<number> {
+  const { clauses, params } = buildFilterWhere(filters)
+  const rows = await sql<Row>(
+    `select count(*)::int as n from questions where ${clauses.join(' and ')}`,
+    params,
+  )
+  return Number(rows[0]?.n || 0)
+}
+
+export async function filterQuestionIds(
+  filters: QuestionFilters,
+): Promise<string[]> {
+  const { clauses, params } = buildFilterWhere(filters)
 
   const limit =
     filters.limit != null

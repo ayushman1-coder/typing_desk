@@ -9,7 +9,10 @@ type Props = {
   subjects?: { id: string; name: string }[]
   chapters?: { id: string; name: string; subjectId: string }[]
   showCount?: number | null
+  totalMatching?: number | null
   onPreview?: () => void
+  /** Difficulty tags are sparse in the imported bank — hidden by default. */
+  showDifficulty?: boolean
 }
 
 const TYPES = ['mcq_single', 'mcq_multi', 'numerical', 'assert_reason'] as const
@@ -22,7 +25,9 @@ export function FilterPanel({
   subjects = [],
   chapters = [],
   showCount,
+  totalMatching,
   onPreview,
+  showDifficulty = false,
 }: Props) {
   function toggle<K extends keyof QuestionFilters>(
     key: K,
@@ -42,7 +47,9 @@ export function FilterPanel({
         <h2 className="font-display text-lg font-bold text-ink">Filters</h2>
         {showCount != null ? (
           <span className="text-sm font-semibold text-teal">
-            {showCount} questions
+            {totalMatching != null && totalMatching !== showCount
+              ? `${showCount} of ${totalMatching}`
+              : `${showCount} questions`}
           </span>
         ) : null}
       </div>
@@ -89,27 +96,29 @@ export function FilterPanel({
               key={t}
               active={value.types?.includes(t)}
               onClick={() => toggle('types', t)}
-              label={t}
+              label={t.replace(/_/g, ' ')}
             />
           ))}
         </div>
       </fieldset>
 
-      <fieldset className="space-y-2">
-        <legend className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
-          Difficulty
-        </legend>
-        <div className="flex flex-wrap gap-2">
-          {DIFFS.map((d) => (
-            <Chip
-              key={d}
-              active={value.difficulties?.includes(d)}
-              onClick={() => toggle('difficulties', d)}
-              label={d}
-            />
-          ))}
-        </div>
-      </fieldset>
+      {showDifficulty ? (
+        <fieldset className="space-y-2">
+          <legend className="text-xs font-semibold uppercase tracking-wide text-ink-soft">
+            Difficulty
+          </legend>
+          <div className="flex flex-wrap gap-2">
+            {DIFFS.map((d) => (
+              <Chip
+                key={d}
+                active={value.difficulties?.includes(d)}
+                onClick={() => toggle('difficulties', d)}
+                label={d}
+              />
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
 
       {chapters.length > 0 ? (
         <fieldset className="space-y-2">

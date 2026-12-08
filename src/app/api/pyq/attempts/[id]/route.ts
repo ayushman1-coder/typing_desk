@@ -15,8 +15,9 @@ export async function GET(
     const attempt = await getAttempt(id, guest)
     if (!attempt) return notFound('attempt_not_found')
 
-    // Practice/test: answers only after submit. Test never leaks early.
-    const includeAnswers = attempt.status === 'submitted'
+    // Practice: reveal answers while in progress. Test: only after submit.
+    const includeAnswers =
+      attempt.status === 'submitted' || attempt.mode === 'practice'
     const questions = await getAttemptQuestions(id, { includeAnswers })
     return json({ attempt, questions })
   } catch {
