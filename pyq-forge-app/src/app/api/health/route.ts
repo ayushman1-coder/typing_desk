@@ -17,6 +17,10 @@ export async function GET() {
       questions: questions[0]?.c ?? 0,
       papers: papers[0]?.c ?? 0,
       chapters: chapters[0]?.c ?? 0,
+      incomplete:
+        (questions[0]?.c ?? 0) < 30000 ||
+        (papers[0]?.c ?? 0) < 190 ||
+        (chapters[0]?.c ?? 0) < 90,
     });
   } catch (err) {
     return json(
