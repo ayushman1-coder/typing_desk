@@ -1,0 +1,55 @@
+"use client";
+
+import clsx from "clsx";
+import { MathText } from "./MathText";
+
+export function OptionList({
+  options,
+  selected,
+  onSelect,
+  revealCorrect,
+  correctOption,
+  disabled,
+}: {
+  options: Array<{ label: string; latex: string | null; image_url: string | null }>;
+  selected?: string | null;
+  onSelect?: (label: string) => void;
+  revealCorrect?: boolean;
+  correctOption?: string | null;
+  disabled?: boolean;
+}) {
+  return (
+    <div className="grid gap-2">
+      {options.map((opt) => {
+        const isSelected = selected === opt.label;
+        const isCorrect = revealCorrect && correctOption === opt.label;
+        const isWrong = revealCorrect && isSelected && correctOption && correctOption !== opt.label;
+        return (
+          <button
+            key={opt.label}
+            type="button"
+            disabled={disabled}
+            onClick={() => onSelect?.(opt.label)}
+            className={clsx(
+              "flex w-full items-start gap-3 rounded-xl border px-3 py-3 text-left transition",
+              isSelected ? "border-brand bg-[color-mix(in_oklab,var(--brand)_10%,transparent)]" : "border-border bg-elevated",
+              isCorrect && "border-ok bg-[color-mix(in_oklab,var(--ok)_12%,transparent)]",
+              isWrong && "border-danger bg-[color-mix(in_oklab,var(--danger)_10%,transparent)]",
+            )}
+          >
+            <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-sm font-semibold">
+              {opt.label}
+            </span>
+            <div className="min-w-0 flex-1">
+              {opt.latex ? <MathText latex={opt.latex} /> : null}
+              {opt.image_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={opt.image_url} alt={`Option ${opt.label}`} className="mt-2 max-h-48 max-w-full rounded border border-border bg-white" />
+              ) : null}
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
