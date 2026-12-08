@@ -19,10 +19,12 @@
     "@opennextjs/cloudflare": "^1.20.19",
     "framer-motion": "^14.14.0",
     "jose": "^6.2.19",
+    "nanoid": "^6.0.2",
     "next": "16.4.6",
     "pg": "^8.16.3",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

@@ -1,0 +1,41 @@
+"use client";
+
+import { MathText } from "./MathText";
+
+export function QuestionCard({
+  qNo,
+  subject,
+  chapter,
+  type,
+  stem,
+  images,
+}: {
+  qNo?: number | null;
+  subject?: string | null;
+  chapter?: string | null;
+  type?: string | null;
+  stem: string;
+  images?: Array<{ url: string; alt?: string | null }>;
+}) {
+  return (
+    <div className="panel rounded-xl p-5">
+      <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted">
+        {qNo != null ? <span className="rounded bg-[color-mix(in_oklab,var(--brand)_12%,transparent)] px-2 py-0.5 font-semibold text-brand-ink">Q{qNo}</span> : null}
+        {subject ? <span className="capitalize">{subject}</span> : null}
+        {chapter ? <span>· {chapter}</span> : null}
+        {type ? <span>· {type.replaceAll("_", " ")}</span> : null}
+      </div>
+      <div className="text-[1.05rem] leading-8">
+        <MathText latex={stem} />
+      </div>
+      {images?.length ? (
+        <div className="mt-4 grid gap-3">
+          {images.map((img) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img key={img.url} src={img.url} alt={img.alt || "Question figure"} className="max-h-[420px] w-auto max-w-full rounded-md border border-border bg-white" />
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
