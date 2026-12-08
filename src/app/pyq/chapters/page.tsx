@@ -40,7 +40,7 @@ export default function ChaptersPage() {
               {s.chapters.map((c) => (
                 <Link
                   key={c.id}
-                  href={`/pyq/chapters/${c.id}`}
+                  href={`/pyq/chapters/${encodeURIComponent(c.id)}`}
                   className="desk-panel flex items-center justify-between gap-2 p-3 transition hover:border-teal"
                 >
                   <span className="font-semibold text-ink">{c.name}</span>

@@ -1,22 +1,22 @@
 import { NextResponse } from 'next/server'
+import { getChapter } from '../../../../../lib/pyq/queries'
 import { sql } from '../../../../../lib/db'
+
+export const dynamic = 'force-dynamic'
 
 export async function GET(
   request: Request,
   ctx: { params: Promise<{ chapterId: string }> },
 ) {
-  const { chapterId } = await ctx.params
+  const { chapterId: rawId } = await ctx.params
+  const chapterId = decodeURIComponent(rawId)
   const guestId = request.headers.get('x-guest-id') || ''
-  const chapters = await sql(`select * from chapters where id = $1`, [
-    chapterId,
-  ])
-  if (!chapters[0]) {
+
+  const data = await getChapter(chapterId)
+  if (!data) {
     return NextResponse.json({ error: 'not_found' }, { status: 404 })
   }
-  const totals = await sql<{ n: number }>(
-    `select count(*)::int as n from questions where chapter_id = $1`,
-    [chapterId],
-  )
+
   let attempted = 0
   let correct = 0
   let incorrect = 0
@@ -41,9 +41,11 @@ export async function GET(
     correct = stats[0]?.correct || 0
     incorrect = stats[0]?.incorrect || 0
   }
-  const total = totals[0]?.n || 0
+
+  const total = data.chapter.questionCount
   return NextResponse.json({
-    chapter: chapters[0],
+    chapter: data.chapter,
+    questions: data.questions,
     stats: {
       total,
       attempted,

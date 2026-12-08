@@ -174,15 +174,35 @@ export async function getChapter(chapterId: string): Promise<{
   )
   if (!rows[0]) return null
   const c = rows[0]
-  const ids = await sql<Row>(
-    `select id from questions where chapter_id = $1 order by year desc nulls last, q_no nulls last, id`,
+  // Lightweight list for chapter browse (full stems load in practice/test).
+  const list = await sql<Row>(
+    `select id, subject_id, chapter_id, paper_id, q_no, section, type, stem_latex,
+            marks, negative_marks, difficulty, year, shift, session_label,
+            exam_date::text as exam_date
+     from questions
+     where chapter_id = $1
+     order by year desc nulls last, q_no nulls last, id`,
     [chapterId],
   )
-  const questions: Question[] = []
-  for (const row of ids) {
-    const q = await getQuestion(String(row.id), { includeAnswer: false })
-    if (q) questions.push(q)
-  }
+  const questions: Question[] = list.map((q) => ({
+    id: String(q.id),
+    subjectId: String(q.subject_id),
+    chapterId: q.chapter_id == null ? null : String(q.chapter_id),
+    paperId: q.paper_id == null ? null : String(q.paper_id),
+    qNo: q.q_no == null ? null : Number(q.q_no),
+    section: q.section == null ? null : String(q.section),
+    type: q.type as Question['type'],
+    stemLatex: String(q.stem_latex || ''),
+    marks: q.marks == null ? null : Number(q.marks),
+    negativeMarks: q.negative_marks == null ? null : Number(q.negative_marks),
+    difficulty: (q.difficulty as Question['difficulty']) || null,
+    year: q.year == null ? null : Number(q.year),
+    shift: q.shift == null ? null : Number(q.shift),
+    sessionLabel: q.session_label == null ? null : String(q.session_label),
+    examDate: q.exam_date == null ? null : String(q.exam_date),
+    options: [],
+    assets: [],
+  }))
   return {
     chapter: {
       id: String(c.id),
