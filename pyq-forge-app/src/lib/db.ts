@@ -47,6 +47,7 @@ async function startLocal() {
   const dataDir = path.join(process.cwd(), ".data", "pglite");
   await mkdir(dataDir, { recursive: true });
   const db = new PGlite(dataDir);
+  await db.waitReady;
   const files = (await readdir("migrations").catch(() => []))
     .filter((f) => f.endsWith(".sql"))
     .sort();
