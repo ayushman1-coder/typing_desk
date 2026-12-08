@@ -1,0 +1,236 @@
+/* Meridian PYQ shell — exam-desk atmosphere on top of shared tokens */
+
+.pyq-shell {
+  --pyq-rail: color-mix(in srgb, var(--teal) 18%, transparent);
+  --pyq-glow: color-mix(in srgb, var(--teal) 12%, transparent);
+  min-height: 100dvh;
+  isolation: isolate;
+}
+
+.pyq-shell::before {
+  content: '';
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 70% 45% at 12% -10%, var(--pyq-glow), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 100% 0%, color-mix(in srgb, var(--amber) 8%, transparent), transparent 50%),
+    linear-gradient(180deg, color-mix(in srgb, var(--panel) 35%, transparent), transparent 28%);
+}
+
+.pyq-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.pyq-brand {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.pyq-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.45rem;
+  background: var(--teal);
+  color: var(--on-strong);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.pyq-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 0.4rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.pyq-nav-link:hover {
+  color: var(--ink);
+  background: var(--panel-muted);
+}
+
+.pyq-nav-link[aria-current='page'] {
+  color: var(--on-strong);
+  background: var(--teal);
+}
+
+.pyq-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--teal) 14%, var(--panel)) 0%,
+      var(--panel) 48%,
+      color-mix(in srgb, var(--amber) 6%, var(--panel)) 100%
+    );
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.pyq-hero::after {
+  content: '';
+  position: absolute;
+  right: -8%;
+  top: -30%;
+  width: 48%;
+  height: 160%;
+  border-radius: 40%;
+  background: radial-gradient(circle, var(--pyq-rail), transparent 68%);
+  pointer-events: none;
+}
+
+.pyq-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.5rem;
+  padding: 0.7rem 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.pyq-cta:hover {
+  transform: translateY(-1px);
+}
+
+.pyq-cta-primary {
+  background: var(--teal);
+  color: var(--on-strong);
+}
+
+.pyq-cta-primary:hover {
+  background: var(--teal-bright);
+}
+
+.pyq-cta-secondary {
+  border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  color: var(--ink);
+}
+
+.pyq-cta-secondary:hover {
+  border-color: color-mix(in srgb, var(--teal) 45%, var(--edge));
+}
+
+.pyq-stat {
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--panel);
+  padding: 0.9rem 1rem;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.pyq-stat:hover {
+  border-color: color-mix(in srgb, var(--teal) 35%, var(--edge));
+  transform: translateY(-1px);
+}
+
+.pyq-tile {
+  display: block;
+  border: 1px solid var(--edge);
+  border-radius: 0.85rem;
+  background: var(--panel);
+  padding: 1rem 1.1rem;
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.pyq-tile:hover {
+  border-color: color-mix(in srgb, var(--teal) 50%, var(--edge));
+  background: color-mix(in srgb, var(--teal) 5%, var(--panel));
+  transform: translateY(-2px);
+}
+
+.pyq-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: var(--panel);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pyq-chip[aria-pressed='true'],
+.pyq-chip.is-active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--on-strong);
+}
+
+.pyq-exam-frame {
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+@keyframes pyq-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pyq-fade-up {
+  animation: pyq-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pyq-fade-up-delay {
+  animation: pyq-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.pyq-fade-up-delay-2 {
+  animation: pyq-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pyq-fade-up,
+  .pyq-fade-up-delay,
+  .pyq-fade-up-delay-2,
+  .pyq-cta:hover,
+  .pyq-tile:hover,
+  .pyq-stat:hover {
+    animation: none;
+    transform: none;
+  }
+}

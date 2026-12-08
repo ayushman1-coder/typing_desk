@@ -1,0 +1,430 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Fraunces", "Georgia", serif;
+  --font-sans: "Source Sans 3", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-mist: var(--mist);
+  --color-fog: var(--fog);
+  --color-teal: var(--teal);
+  --color-teal-bright: var(--teal-bright);
+  --color-amber: var(--amber);
+  --color-coral: var(--coral);
+  --color-correct: var(--correct);
+  --color-wrong: var(--wrong);
+  --color-pending: var(--pending);
+  --color-edge: var(--edge);
+  --color-panel: var(--panel);
+  --color-panel-muted: var(--panel-muted);
+  --color-on-strong: var(--on-strong);
+}
+
+/* Cool exam-paper desk — not SaaS teal glow, not cream+terracotta. */
+:root {
+  --ink: #1a2420;
+  --ink-soft: #3a4a43;
+  --mist: #f3f1ea;
+  --fog: #c8cfc8;
+  --teal: #1f5c4a;
+  --teal-bright: #2f7a62;
+  --amber: #b45309;
+  --coral: #b91c1c;
+  --correct: #166534;
+  --wrong: #b91c1c;
+  --pending: #5c6b63;
+  --edge: rgba(26, 36, 32, 0.16);
+  --panel: #f7f5ef;
+  --panel-muted: #eceae2;
+  --on-strong: #f7f5ef;
+  --desk: #dfe4dc;
+  --rule: rgba(26, 36, 32, 0.07);
+  --stamp: #9f1239;
+}
+
+.dark {
+  --ink: #e8ebe4;
+  --ink-soft: #b7c0b6;
+  --mist: #121816;
+  --fog: #3d4a43;
+  --teal: #4ade80;
+  --teal-bright: #86efac;
+  --amber: #fbbf24;
+  --coral: #fb7185;
+  --correct: #4ade80;
+  --wrong: #fb7185;
+  --pending: #8a9a90;
+  --edge: rgba(232, 235, 228, 0.14);
+  --panel: #18201c;
+  --panel-muted: #222b26;
+  --on-strong: #0c1210;
+  --desk: #0f1512;
+  --rule: rgba(232, 235, 228, 0.06);
+  --stamp: #fda4af;
+}
+
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    font-family: var(--font-sans);
+    color: var(--ink);
+    background-color: var(--desk);
+    background-image:
+      linear-gradient(var(--rule) 1px, transparent 1px),
+      radial-gradient(ellipse 120% 80% at 50% -20%, rgba(31, 92, 74, 0.08), transparent 55%),
+      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
+    background-size:
+      100% 1.75rem,
+      auto,
+      180px 180px;
+    background-attachment: fixed;
+    transition: background-color 0.35s ease, color 0.25s ease;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  button {
+    font-family: inherit;
+  }
+}
+
+@keyframes caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes stamp-in {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.35);
+  }
+  60% {
+    opacity: 1;
+    transform: rotate(-6deg) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--teal) 35%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 10px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.caret-blink {
+  animation: caret-blink 1.05s step-end infinite;
+}
+
+.rise-in {
+  animation: rise-in 0.35s ease-out both;
+}
+
+.rise-in-delay-1 {
+  animation: rise-in 0.4s ease-out 0.05s both;
+}
+
+.rise-in-delay-2 {
+  animation: rise-in 0.4s ease-out 0.1s both;
+}
+
+.pulse-cta {
+  animation: pulse-ring 2.4s ease-out infinite;
+}
+
+.exam-stamp {
+  display: inline-block;
+  border: 3px solid currentColor;
+  border-radius: 4px;
+  padding: 0.2em 0.55em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  transform: rotate(-8deg);
+  animation: stamp-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: 2px 2px 0 color-mix(in srgb, currentColor 18%, transparent);
+}
+
+.desk-panel {
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 0.5rem;
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+}
+/* Meridian PYQ shell — exam-desk atmosphere on top of shared tokens */
+
+.pyq-shell {
+  --pyq-rail: color-mix(in srgb, var(--teal) 18%, transparent);
+  --pyq-glow: color-mix(in srgb, var(--teal) 12%, transparent);
+  min-height: 100dvh;
+  isolation: isolate;
+}
+
+.pyq-shell::before {
+  content: '';
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 70% 45% at 12% -10%, var(--pyq-glow), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 100% 0%, color-mix(in srgb, var(--amber) 8%, transparent), transparent 50%),
+    linear-gradient(180deg, color-mix(in srgb, var(--panel) 35%, transparent), transparent 28%);
+}
+
+.pyq-nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--panel) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.pyq-brand {
+  font-family: var(--font-display);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.pyq-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.45rem;
+  background: var(--teal);
+  color: var(--on-strong);
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.pyq-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 0.4rem;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+  transition:
+    color 0.18s ease,
+    background-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.pyq-nav-link:hover {
+  color: var(--ink);
+  background: var(--panel-muted);
+}
+
+.pyq-nav-link[aria-current='page'] {
+  color: var(--on-strong);
+  background: var(--teal);
+}
+
+.pyq-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--teal) 14%, var(--panel)) 0%,
+      var(--panel) 48%,
+      color-mix(in srgb, var(--amber) 6%, var(--panel)) 100%
+    );
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+.pyq-hero::after {
+  content: '';
+  position: absolute;
+  right: -8%;
+  top: -30%;
+  width: 48%;
+  height: 160%;
+  border-radius: 40%;
+  background: radial-gradient(circle, var(--pyq-rail), transparent 68%);
+  pointer-events: none;
+}
+
+.pyq-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border-radius: 0.5rem;
+  padding: 0.7rem 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.pyq-cta:hover {
+  transform: translateY(-1px);
+}
+
+.pyq-cta-primary {
+  background: var(--teal);
+  color: var(--on-strong);
+}
+
+.pyq-cta-primary:hover {
+  background: var(--teal-bright);
+}
+
+.pyq-cta-secondary {
+  border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+  color: var(--ink);
+}
+
+.pyq-cta-secondary:hover {
+  border-color: color-mix(in srgb, var(--teal) 45%, var(--edge));
+}
+
+.pyq-stat {
+  border: 1px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--panel);
+  padding: 0.9rem 1rem;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+
+.pyq-stat:hover {
+  border-color: color-mix(in srgb, var(--teal) 35%, var(--edge));
+  transform: translateY(-1px);
+}
+
+.pyq-tile {
+  display: block;
+  border: 1px solid var(--edge);
+  border-radius: 0.85rem;
+  background: var(--panel);
+  padding: 1rem 1.1rem;
+  transition:
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    background-color 0.18s ease;
+}
+
+.pyq-tile:hover {
+  border-color: color-mix(in srgb, var(--teal) 50%, var(--edge));
+  background: color-mix(in srgb, var(--teal) 5%, var(--panel));
+  transform: translateY(-2px);
+}
+
+.pyq-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--edge);
+  padding: 0.35rem 0.8rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  background: var(--panel);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.pyq-chip[aria-pressed='true'],
+.pyq-chip.is-active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: var(--on-strong);
+}
+
+.pyq-exam-frame {
+  border: 1px solid var(--edge);
+  border-radius: 1rem;
+  background: var(--panel);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--ink) 6%, transparent);
+}
+
+@keyframes pyq-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pyq-fade-up {
+  animation: pyq-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pyq-fade-up-delay {
+  animation: pyq-fade-up 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both;
+}
+
+.pyq-fade-up-delay-2 {
+  animation: pyq-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) 0.14s both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pyq-fade-up,
+  .pyq-fade-up-delay,
+  .pyq-fade-up-delay-2,
+  .pyq-cta:hover,
+  .pyq-tile:hover,
+  .pyq-stat:hover {
+    animation: none;
+    transform: none;
+  }
+}
