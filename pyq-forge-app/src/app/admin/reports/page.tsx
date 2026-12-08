@@ -20,10 +20,10 @@ export default function AdminReportsPage() {
     <div className="space-y-6">
       <div>
         <h1 className="font-[family-name:var(--font-source-serif)] text-3xl font-semibold">
-          Question reports
+          My question reports
         </h1>
         <p className="mt-1 text-muted">
-          Basic review queue. Students cannot edit original PYQ records.
+          Reports you have filed. Other visitors cannot see these.
         </p>
       </div>
       {!reports.length ? (
