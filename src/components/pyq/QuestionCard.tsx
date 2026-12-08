@@ -27,8 +27,8 @@ export function QuestionCard({
   disabled,
   guestId,
 }: Props) {
-  const stemAssets = question.assets.filter(
-    (a) => a.role === 'stem' || a.role === 'question' || a.role === 'image',
+  const stemAssets = question.assets.filter((a) =>
+    ['stem', 'stem_figure', 'question', 'image'].includes(a.role),
   )
 
   return (

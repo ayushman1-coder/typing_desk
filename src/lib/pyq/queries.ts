@@ -572,6 +572,41 @@ export async function saveAttemptResponse(input: {
     )
   }
 
+  // Practice mode: grade immediately so the UI can show correct/incorrect.
+  if (attempt.mode === 'practice' && (hasOption || hasNumerical)) {
+    const qRows = await sql<Row>(
+      `select type, correct_option, correct_value, value_tolerance, marks, negative_marks
+       from questions where id = $1`,
+      [input.questionId],
+    )
+    const q = qRows[0]
+    if (q) {
+      const scored = scoreAnswer({
+        type: String(q.type) as QuestionType,
+        correct_option: q.correct_option as string | null,
+        correct_value: q.correct_value as string | null,
+        value_tolerance: q.value_tolerance as number | null,
+        selected_option: optionValue,
+        numerical_response: numericalValue,
+        marks: q.marks as number | null,
+        negative_marks: q.negative_marks as number | null,
+      })
+      await sql(
+        `update attempt_questions
+         set is_correct = $3, marks_awarded = $4
+         where attempt_id = $1 and question_id = $2`,
+        [
+          input.attemptId,
+          input.questionId,
+          scored.isCorrect,
+          scored.marksAwarded,
+        ],
+      )
+      rows[0].is_correct = scored.isCorrect
+      rows[0].marks_awarded = scored.marksAwarded
+    }
+  }
+
   const r = rows[0]
   return {
     id: String(r.id),

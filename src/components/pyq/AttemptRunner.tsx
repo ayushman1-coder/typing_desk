@@ -253,6 +253,14 @@ export function AttemptRunner({ attemptId, mode }: Props) {
               onNumerical={setNumerical}
               guestId={guestId}
               disabled={attempt.status !== 'in_progress'}
+              showAnswer={
+                mode === 'practice' &&
+                ((current.selectedOption != null &&
+                  current.selectedOption !== '') ||
+                  (current.numericalResponse != null &&
+                    current.numericalResponse !== '') ||
+                  current.isCorrect != null)
+              }
             />
           ) : (
             <div className="desk-panel p-4 text-ink-soft">
