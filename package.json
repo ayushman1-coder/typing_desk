@@ -12,20 +12,28 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
     "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "import:jee": "node scripts/import-jee-pyq.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",
     "@opennextjs/cloudflare": "^1.20.19",
     "framer-motion": "^14.14.0",
     "jose": "^6.2.19",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.9",
+    "katex": "^0.19.1",
+    "nanoid": "^6.0.2",
     "next": "16.4.6",
     "pg": "^8.16.3",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "recharts": "^3.11.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
+    "@types/katex": "^0.16.8",
     "@types/node": "^20",
     "@types/pg": "^8.15.6",
     "@types/react": "^19",
