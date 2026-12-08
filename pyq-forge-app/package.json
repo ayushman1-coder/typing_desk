@@ -4,13 +4,14 @@
   "private": true,
   "scripts": {
     "dev": "env -u DATABASE_URL next dev --port 3850",
-    "build": "next build && node scripts/migrate.mjs && node scripts/seed.mjs",
+    "build": "next build && node scripts/migrate.mjs",
     "start": "next start --port 3850",
     "lint": "eslint",
     "migrate": "node scripts/migrate.mjs",
     "import": "env -u DATABASE_URL node scripts/import-pyq.mjs",
     "db:reset": "rm -rf .data/pglite && npm run import",
-    "seed": "node scripts/seed.mjs"
+    "seed": "node scripts/seed.mjs",
+    "seed:chunk": "SEED_TIME_BUDGET_MS=12000 node scripts/seed.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.2",

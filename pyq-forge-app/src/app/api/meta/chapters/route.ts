@@ -1,7 +1,9 @@
+import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { json, jsonError } from "@/lib/http";
 
 export async function GET(req: Request) {
+  await connection();
   const subject = new URL(req.url).searchParams.get("subject")?.trim();
   if (!subject) return jsonError("subject query param is required", 400);
 

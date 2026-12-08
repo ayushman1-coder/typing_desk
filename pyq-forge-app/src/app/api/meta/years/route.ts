@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { json } from "@/lib/http";
 
@@ -11,6 +12,7 @@ type PaperRow = {
 };
 
 export async function GET() {
+  await connection();
   try {
     const rows = await sql<PaperRow>(
       `select id, year, session_label, exam_date::text as exam_date, shift, question_count

@@ -1,7 +1,9 @@
+import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { csvParam, intCsvParam, json } from "@/lib/http";
 
 export async function GET(req: Request) {
+  await connection();
   const sp = new URL(req.url).searchParams;
   const where: string[] = ["1=1"];
   const params: unknown[] = [];

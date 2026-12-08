@@ -1,6 +1,6 @@
 /**
  * Production seed from seed/bank.json.gz into Postgres.
- * Safe to re-run: resumes when the DB is only partly filled.
+ * Resumes incomplete DBs. Supports time-boxed chunks via SEED_TIME_BUDGET_MS.
  */
 import { existsSync, createReadStream, statSync } from "node:fs";
 import path from "node:path";
@@ -13,6 +13,7 @@ const BANK = path.join(ROOT, "seed", "bank.json.gz");
 const MIN_COMPLETE_QUESTIONS = 30000;
 const MIN_COMPLETE_PAPERS = 190;
 const MIN_COMPLETE_CHAPTERS = 90;
+const BUDGET_MS = Number(process.env.SEED_TIME_BUDGET_MS || "0");
 
 function readGzipJson(file) {
   return new Promise((resolve, reject) => {
@@ -43,8 +44,18 @@ function sessionFromDate(examDate) {
   if (!examDate) return null;
   const month = Number(String(examDate).slice(5, 7));
   const map = {
-    1: "January", 2: "February", 3: "March", 4: "April", 5: "May", 6: "June",
-    7: "July", 8: "August", 9: "September", 10: "October", 11: "November", 12: "December",
+    1: "January",
+    2: "February",
+    3: "March",
+    4: "April",
+    5: "May",
+    6: "June",
+    7: "July",
+    8: "August",
+    9: "September",
+    10: "October",
+    11: "November",
+    12: "December",
   };
   return map[month] || null;
 }
@@ -57,23 +68,14 @@ function normalizeType(t) {
 }
 
 function createClient(url) {
-  const needsSsl = !/localhost|127\.0\.0\.1/i.test(url) && !/[?&]sslmode=disable/i.test(url);
+  const needsSsl =
+    !/localhost|127\.0\.0\.1/i.test(url) && !/[?&]sslmode=disable/i.test(url);
   return new pg.Client({
     connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url,
     ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
     statement_timeout: 0,
     query_timeout: 0,
   });
-}
-
-async function withClient(url, fn) {
-  let client = createClient(url);
-  await client.connect();
-  try {
-    return await fn(client);
-  } finally {
-    await client.end().catch(() => {});
-  }
 }
 
 async function counts(client) {
@@ -97,6 +99,21 @@ function isComplete(c) {
   );
 }
 
+async function ensureSeedState(client) {
+  await client.query(`
+    create table if not exists seed_state (
+      id int primary key check (id = 1),
+      phase text not null default 'papers',
+      paper_idx int not null default 0,
+      chapter_idx int not null default 0,
+      updated_at timestamptz not null default now()
+    )
+  `);
+  await client.query(
+    `insert into seed_state (id) values (1) on conflict (id) do nothing`,
+  );
+}
+
 async function main() {
   const url = process.env.DATABASE_URL?.trim() ?? "";
   if (!url) {
@@ -113,35 +130,61 @@ async function main() {
     );
   }
 
-  await withClient(url, async (client) => {
+  const deadline = BUDGET_MS > 0 ? Date.now() + BUDGET_MS : Number.POSITIVE_INFINITY;
+  const budgetHit = () => Date.now() >= deadline;
+
+  const client = createClient(url);
+  await client.connect();
+  try {
     await client.query("select pg_advisory_lock(7272750)");
-    try {
-      const before = await counts(client);
-      console.log(
-        `seed: before questions=${before.questions} papers=${before.papers} chapters=${before.chapters}`,
+    await ensureSeedState(client);
+
+    const before = await counts(client);
+    console.log(
+      `seed: before questions=${before.questions} papers=${before.papers} chapters=${before.chapters}`,
+    );
+    if (isComplete(before)) {
+      await client.query(
+        `update seed_state set phase='done', updated_at=now() where id=1`,
       );
-      if (isComplete(before)) {
-        console.log("seed: already complete — skip");
-        return;
-      }
+      console.log("seed: already complete — skip");
+      return;
+    }
 
-      console.log("seed: loading bank…");
-      const bank = await readGzipJson(BANK);
+    console.log("seed: loading bank…");
+    const bank = await readGzipJson(BANK);
+    const papers = bank.papers || [];
+    const chapters = bank.chapters || [];
 
-      for (const [id, name] of [
-        ["physics", "Physics"],
-        ["chemistry", "Chemistry"],
-        ["mathematics", "Mathematics"],
-      ]) {
-        await client.query(
-          `insert into subjects (id, name) values ($1,$2) on conflict (id) do update set name=excluded.name`,
-          [id, name],
-        );
-      }
+    for (const [id, name] of [
+      ["physics", "Physics"],
+      ["chemistry", "Chemistry"],
+      ["mathematics", "Mathematics"],
+    ]) {
+      await client.query(
+        `insert into subjects (id, name) values ($1,$2) on conflict (id) do update set name=excluded.name`,
+        [id, name],
+      );
+    }
 
-      // Papers first so year-wise browse works even if a later chapter loop is interrupted.
-      let qCount = 0;
-      for (const paper of bank.papers || []) {
+    const state = (
+      await client.query(
+        `select phase, paper_idx, chapter_idx from seed_state where id=1`,
+      )
+    ).rows[0];
+    let phase = state.phase === "done" ? "papers" : state.phase;
+    let paperIdx = state.paper_idx || 0;
+    let chapterIdx = state.chapter_idx || 0;
+    let qCount = 0;
+    let stoppedEarly = false;
+
+    if (phase === "papers") {
+      for (; paperIdx < papers.length; paperIdx++) {
+        if (budgetHit()) {
+          stoppedEarly = true;
+          break;
+        }
+        const paper = papers[paperIdx];
         const paperId = paper.id;
         const year = paper.year;
         const shift = paper.shift ?? null;
@@ -152,9 +195,21 @@ async function main() {
           `insert into exam_papers (id, exam, year, exam_date, shift, session_label, question_count, source_pdf_url)
            values ($1,'jee-main',$2,$3,$4,$5,$6,$7)
            on conflict (id) do update set question_count=excluded.question_count`,
-          [paperId, year, examDate, shift, sessionLabel, qs.length, paper.source_pdf || null],
+          [
+            paperId,
+            year,
+            examDate,
+            shift,
+            sessionLabel,
+            qs.length,
+            paper.source_pdf || null,
+          ],
         );
         for (const q of qs) {
+          if (budgetHit()) {
+            stoppedEarly = true;
+            break;
+          }
           await upsertQuestion(client, q, {
             subject: q.subject,
             paperId,
@@ -166,12 +221,34 @@ async function main() {
             sourcePdf: paper.source_pdf || null,
           });
           qCount += 1;
-          if (qCount % 1000 === 0) console.log(`seed: papers progress ~${qCount}`);
+        }
+        if (stoppedEarly) break;
+        await client.query(
+          `update seed_state set phase='papers', paper_idx=$1, updated_at=now() where id=1`,
+          [paperIdx + 1],
+        );
+        if (qCount && qCount % 500 === 0) {
+          console.log(`seed: papers idx=${paperIdx + 1}/${papers.length} upserts=${qCount}`);
         }
       }
-      console.log(`seed: papers done (~${qCount} upserts)`);
+      if (!stoppedEarly) {
+        phase = "chapters";
+        paperIdx = papers.length;
+        await client.query(
+          `update seed_state set phase='chapters', paper_idx=$1, chapter_idx=0, updated_at=now() where id=1`,
+          [paperIdx],
+        );
+        console.log(`seed: papers finished (~${qCount} upserts this run)`);
+      }
+    }
 
-      for (const ch of bank.chapters || []) {
+    if (phase === "chapters" && !stoppedEarly) {
+      for (; chapterIdx < chapters.length; chapterIdx++) {
+        if (budgetHit()) {
+          stoppedEarly = true;
+          break;
+        }
+        const ch = chapters[chapterIdx];
         const subject = String(ch.subject || "").toLowerCase();
         const slug = ch.slug || String(ch.id || "").split(":").pop();
         const chapterId = ch.id || `${subject}:${slug}`;
@@ -183,6 +260,10 @@ async function main() {
           [chapterId, subject, slug, name, ch.source_pdf || null],
         );
         for (const q of ch.questions || []) {
+          if (budgetHit()) {
+            stoppedEarly = true;
+            break;
+          }
           await upsertQuestion(client, q, {
             subject,
             chapterId,
@@ -190,23 +271,56 @@ async function main() {
             sourcePdf: ch.source_pdf || null,
           });
           qCount += 1;
-          if (qCount % 1000 === 0) console.log(`seed: chapters progress ~${qCount}`);
+        }
+        if (stoppedEarly) break;
+        await client.query(
+          `update seed_state set phase='chapters', chapter_idx=$1, updated_at=now() where id=1`,
+          [chapterIdx + 1],
+        );
+        if (qCount && qCount % 500 === 0) {
+          console.log(
+            `seed: chapters idx=${chapterIdx + 1}/${chapters.length} upserts=${qCount}`,
+          );
         }
       }
-
-      const after = await counts(client);
-      console.log(
-        `seed: done questions=${after.questions} papers=${after.papers} chapters=${after.chapters}`,
-      );
-      if (!isComplete(after)) {
-        console.warn(
-          `seed incomplete: questions=${after.questions} papers=${after.papers} chapters=${after.chapters} — republish to resume`,
+      if (!stoppedEarly) {
+        await client.query(
+          `update seed_state set phase='done', chapter_idx=$1, updated_at=now() where id=1`,
+          [chapters.length],
         );
       }
-    } finally {
-      await client.query("select pg_advisory_unlock(7272750)").catch(() => {});
+    } else if (stoppedEarly && phase === "papers") {
+      await client.query(
+        `update seed_state set phase='papers', paper_idx=$1, updated_at=now() where id=1`,
+        [paperIdx],
+      );
+    } else if (stoppedEarly && phase === "chapters") {
+      await client.query(
+        `update seed_state set phase='chapters', chapter_idx=$1, updated_at=now() where id=1`,
+        [chapterIdx],
+      );
     }
-  });
+
+    const after = await counts(client);
+    console.log(
+      `seed: after questions=${after.questions} papers=${after.papers} chapters=${after.chapters} stoppedEarly=${stoppedEarly} upsertsThisRun=${qCount}`,
+    );
+    if (isComplete(after)) {
+      await client.query(
+        `update seed_state set phase='done', updated_at=now() where id=1`,
+      );
+      console.log("seed: complete");
+    } else if (stoppedEarly) {
+      console.warn("seed: time budget hit — call again to resume");
+    } else {
+      console.warn("seed: still incomplete after full pass — check bank contents");
+    }
+  } finally {
+    try {
+      await client.query("select pg_advisory_unlock(7272750)");
+    } catch {}
+    await client.end().catch(() => {});
+  }
 }
 
 async function upsertQuestion(client, q, ctx) {
@@ -220,7 +334,8 @@ async function upsertQuestion(client, q, ctx) {
   const year = q.year ?? ctx.year ?? null;
   const shift = q.shift ?? ctx.shift ?? null;
   const examDate = q.exam_date ?? ctx.examDate ?? null;
-  const sessionLabel = q.session_label || ctx.sessionLabel || sessionFromDate(examDate);
+  const sessionLabel =
+    q.session_label || ctx.sessionLabel || sessionFromDate(examDate);
   const searchText = [stemLatex, subject, String(year || "")]
     .join(" ")
     .replace(/\s+/g, " ")
@@ -282,7 +397,6 @@ async function upsertQuestion(client, q, ctx) {
     );
   }
 
-  // Skip rewriting options when the question already has some (faster resume).
   const existing = await client.query(
     `select 1 from question_options where question_id=$1 limit 1`,
     [q.id],

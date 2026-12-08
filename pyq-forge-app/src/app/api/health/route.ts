@@ -1,9 +1,11 @@
+import { connection } from "next/server";
 import { json } from "@/lib/http";
 import { sql } from "@/lib/db";
 import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 
 export async function GET() {
+  await connection();
   try {
     const bankPath = path.join(process.cwd(), "seed", "bank.json.gz");
     const bankBytes = existsSync(bankPath) ? statSync(bankPath).size : 0;

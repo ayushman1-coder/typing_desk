@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { IBM_Plex_Sans, Source_Serif_4 } from "next/font/google";
 import { AppShell } from "@/components/AppShell";
 import { GuestProvider } from "@/components/GuestProvider";
+import { SeedBootstrap } from "@/components/SeedBootstrap";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import "./globals.css";
 
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
         <ThemeProvider>
           <GuestProvider>
+            <SeedBootstrap />
             <Suspense
               fallback={
                 <div className="min-h-screen">

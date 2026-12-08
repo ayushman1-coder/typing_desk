@@ -1,7 +1,9 @@
+import { connection } from "next/server";
 import { sql } from "@/lib/db";
 import { json } from "@/lib/http";
 
 export async function GET() {
+  await connection();
   const [subjects, years, sessions, types, difficulties, chapters] = await Promise.all([
     sql<{ id: string }>(`select id from subjects order by id`),
     sql<{ year: number }>(

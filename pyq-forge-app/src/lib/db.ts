@@ -4,6 +4,7 @@ import pg from "pg";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
 const isProd = process.env.NODE_ENV === "production";
+const isNextBuild = process.env.NEXT_PHASE === "phase-production-build";
 let pool: pg.Pool | undefined;
 let local: Promise<import("@electric-sql/pglite").PGlite> | undefined;
 let migrated: Promise<void> | undefined;
@@ -70,6 +71,11 @@ export async function sql<T = Record<string, unknown>>(
     });
     await migrated;
     return (await pool.query(text, params)).rows as T[];
+  }
+
+  // During `next build`, API routes may be collected without DATABASE_URL.
+  if (isNextBuild) {
+    return [];
   }
 
   if (isProd) {
