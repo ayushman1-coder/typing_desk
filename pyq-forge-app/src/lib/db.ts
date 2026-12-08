@@ -3,8 +3,10 @@ import path from "node:path";
 import pg from "pg";
 
 const databaseUrl = process.env.DATABASE_URL?.trim() ?? "";
+const isProd = process.env.NODE_ENV === "production";
 let pool: pg.Pool | undefined;
 let local: Promise<import("@electric-sql/pglite").PGlite> | undefined;
+let migrated: Promise<void> | undefined;
 
 function createPool() {
   const needsSsl =
@@ -18,13 +20,62 @@ function createPool() {
   });
 }
 
+async function ensureMigrated(pool: pg.Pool) {
+  const client = await pool.connect();
+  try {
+    await client.query("select pg_advisory_lock(7272742)");
+    await client.query(`
+      create table if not exists schema_migrations (
+        name text primary key,
+        applied_at timestamptz not null default now()
+      )
+    `);
+    const done = new Set(
+      (await client.query("select name from schema_migrations")).rows.map(
+        (r: { name: string }) => r.name,
+      ),
+    );
+    const files = (await readdir("migrations").catch(() => []))
+      .filter((f) => f.endsWith(".sql"))
+      .sort();
+    for (const file of files.filter((f) => !done.has(f))) {
+      await client.query("begin");
+      try {
+        await client.query(await readFile(`migrations/${file}`, "utf8"));
+        await client.query("insert into schema_migrations (name) values ($1)", [file]);
+        await client.query("commit");
+        console.log("runtime migrate:", file);
+      } catch (err) {
+        await client.query("rollback");
+        throw err;
+      }
+    }
+  } finally {
+    try {
+      await client.query("select pg_advisory_unlock(7272742)");
+    } catch {}
+    client.release();
+  }
+}
+
 export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
   if (databaseUrl !== "") {
     pool ??= createPool();
+    migrated ??= ensureMigrated(pool).catch((err) => {
+      migrated = undefined;
+      throw err;
+    });
+    await migrated;
     return (await pool.query(text, params)).rows as T[];
+  }
+
+  if (isProd) {
+    throw new Error(
+      "DATABASE_URL is not set in production, so the question database cannot be opened.",
+    );
   }
 
   local ??= startLocal().catch((error: unknown) => {

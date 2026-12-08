@@ -60,8 +60,14 @@ async function main() {
     return;
   }
   if (!existsSync(BANK)) {
-    console.log("seed: bank missing — skip");
-    return;
+    throw new Error("seed: seed/bank.json.gz missing");
+  }
+  const { statSync } = await import("node:fs");
+  const bankStat = statSync(BANK);
+  if (bankStat.size < 100000) {
+    throw new Error(
+      `seed: seed/bank.json.gz is only ${bankStat.size} bytes (likely a Git LFS pointer). Refusing to seed.`,
+    );
   }
 
   const needsSsl = !/localhost|127\.0\.0\.1/i.test(url) && !/[?&]sslmode=disable/i.test(url);

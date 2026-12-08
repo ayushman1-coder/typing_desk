@@ -1,15 +1,20 @@
 import { json } from "@/lib/http";
 import { sql } from "@/lib/db";
+import { existsSync, statSync } from "node:fs";
+import path from "node:path";
 
 export async function GET() {
   try {
-    const rows = await sql<{ c: number }>(`select count(*)::int as c from questions`);
+    const bankPath = path.join(process.cwd(), "seed", "bank.json.gz");
+    const bankBytes = existsSync(bankPath) ? statSync(bankPath).size : 0;
+    const questions = await sql<{ c: number }>(`select count(*)::int as c from questions`);
     const papers = await sql<{ c: number }>(`select count(*)::int as c from exam_papers`);
     const chapters = await sql<{ c: number }>(`select count(*)::int as c from chapters`);
     return json({
       ok: true,
       hasDatabaseUrl: Boolean(process.env.DATABASE_URL?.trim()),
-      questions: rows[0]?.c ?? 0,
+      bankBytes,
+      questions: questions[0]?.c ?? 0,
       papers: papers[0]?.c ?? 0,
       chapters: chapters[0]?.c ?? 0,
     });
