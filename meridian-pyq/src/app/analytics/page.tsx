@@ -34,7 +34,7 @@ export default function AnalyticsPage() {
       chapters: ChapterStatRow[]
       activity: DailyActivityRow[]
     }>(
-      `/api/analytics?guestId=${encodeURIComponent(guestId)}&range=${range}`,
+      `/api/analytics?range=${range}`,
     )
       .then((data) => {
         setSubjects(data.subjects || [])

@@ -40,7 +40,7 @@ export function AttemptRunner({ attemptId, mode }: Props) {
       const data = await fetchJson<{
         attempt: AttemptSummary
         questions: AttemptQuestion[]
-      }>(`/api/attempts/${attemptId}?guestId=${encodeURIComponent(guestId)}`)
+      }>(`/api/attempts/${attemptId}`)
       setAttempt(data.attempt)
       setItems(data.questions)
       if (data.attempt.status === 'submitted') {

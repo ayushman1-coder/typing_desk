@@ -12,7 +12,7 @@ export default function HistoryPage() {
   useEffect(() => {
     if (!ready || !guestId) return
     void fetchJson<{ attempts: AttemptSummary[] }>(
-      `/api/attempts?guestId=${encodeURIComponent(guestId)}`,
+      '/api/attempts',
     )
       .then((data) => setAttempts(data.attempts || []))
       .catch(() => setAttempts([]))

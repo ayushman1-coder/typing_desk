@@ -447,8 +447,8 @@ export async function filterQuestionIds(
 
   const limit =
     filters.limit != null
-      ? Math.min(Math.max(Number(filters.limit), 1), 500)
-      : null
+      ? Math.min(Math.max(Number(filters.limit), 1), 90)
+      : 90
   const offset =
     filters.offset != null ? Math.max(Number(filters.offset), 0) : 0
 
@@ -484,11 +484,17 @@ export async function createAttempt(input: {
     questionIds = rows.map((r) => String(r.id))
   }
   if (questionIds.length === 0 && input.filters) {
-    questionIds = await filterQuestionIds(input.filters)
+    const filters = {
+      ...input.filters,
+      limit: Math.min(Number(input.filters.limit ?? 90), 90),
+    }
+    questionIds = await filterQuestionIds(filters)
   }
   if (questionIds.length === 0) {
     throw new Error('no_questions')
   }
+  // Hard cap every attempt size (papers already ~90).
+  questionIds = questionIds.slice(0, 90)
 
   const attemptId = nanoid()
   const filters = input.filters ?? {}

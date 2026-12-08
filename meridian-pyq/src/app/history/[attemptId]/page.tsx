@@ -19,7 +19,7 @@ export default function AttemptReportPage() {
     void fetchJson<{
       attempt: AttemptSummary
       questions: AttemptQuestion[]
-    }>(`/api/attempts/${attemptId}?guestId=${encodeURIComponent(guestId)}`)
+    }>(`/api/attempts/${attemptId}`)
       .then((data) => {
         setAttempt(data.attempt)
         setQuestions(data.questions || [])

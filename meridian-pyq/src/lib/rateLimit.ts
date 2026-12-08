@@ -57,16 +57,13 @@ export function rateLimit(
  * Prefer edge-injected headers, then the rightmost XFF hop (added by the proxy).
  */
 export function clientKey(request: Request, suffix = ''): string {
-  const platformIp =
-    request.headers.get('cf-connecting-ip')?.trim() ||
-    request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
-    ''
+  // Prefer the rightmost X-Forwarded-For hop (added by the edge proxy).
+  // Do not trust spoofable client-supplied leftmost values or alternate IP headers.
   const hops = (request.headers.get('x-forwarded-for') || '')
     .split(',')
     .map((part) => part.trim())
     .filter(Boolean)
-  const edgeIp = hops.length > 0 ? hops[hops.length - 1] : ''
-  const ip = platformIp || edgeIp || 'unknown'
+  const ip = hops.length > 0 ? hops[hops.length - 1] : 'unknown'
   return `${ip}${suffix ? `:${suffix}` : ''}`
 }
 

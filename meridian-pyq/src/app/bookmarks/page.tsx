@@ -22,7 +22,7 @@ export default function BookmarksPage() {
   async function load() {
     if (!guestId) return
     const data = await fetchJson<{ bookmarks: BookmarkRow[] }>(
-      `/api/bookmarks?guestId=${encodeURIComponent(guestId)}`,
+      '/api/bookmarks',
     )
     setRows(data.bookmarks || [])
   }

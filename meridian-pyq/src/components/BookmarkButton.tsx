@@ -16,7 +16,7 @@ export function BookmarkButton({ questionId }: Props) {
   useEffect(() => {
     if (!ready || !guestId) return
     void fetchJson<{ bookmarks: { questionId: string }[] }>(
-      `/api/bookmarks?guestId=${encodeURIComponent(guestId)}`,
+      '/api/bookmarks',
     )
       .then((data) => {
         setBookmarked(

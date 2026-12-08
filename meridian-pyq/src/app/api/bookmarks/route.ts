@@ -53,25 +53,22 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const limited = rateLimit(clientKey(request, 'bookmarks-del'), 60)
+  if (!limited.ok) return rateLimitResponse(limited.retryAfterSec)
+
   let body: { guestId?: string; questionId?: string } = {}
   try {
     body = await request.json()
   } catch {
-    /* query params fallback */
+    return badRequest('invalid_json')
   }
-  const url = new URL(request.url)
-  const questionId =
-    body.questionId || url.searchParams.get('questionId') || ''
-  const guest = await requireGuest(
-    request,
-    body.guestId || url.searchParams.get('guestId'),
-  )
+  const guest = await requireGuest(request, body.guestId)
   if (guest instanceof Response) return guest
-  if (!questionId) return badRequest('question_id_required')
+  if (!body.questionId) return badRequest('question_id_required')
 
   await sql(
     `delete from bookmarks where guest_id = $1 and question_id = $2`,
-    [guest, questionId],
+    [guest, body.questionId],
   )
   return json({ ok: true })
 }

@@ -25,7 +25,7 @@ export default function RevisionPage() {
   useEffect(() => {
     if (!ready || !guestId) return
     void fetchJson<{ questions: Question[]; ids: string[] }>(
-      `/api/revision?guestId=${encodeURIComponent(guestId)}&kind=${kind}`,
+      `/api/revision?kind=${kind}`,
     )
       .then((data) => {
         setQuestions(data.questions || [])

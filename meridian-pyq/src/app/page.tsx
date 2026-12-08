@@ -26,7 +26,7 @@ export default function PyqDashboardPage() {
       subjects: SubjectStatRow[]
       recent: AttemptSummary[]
       recommendations: { weakChapters: ChapterStatRow[] }
-    }>(`/api/dashboard?guestId=${encodeURIComponent(guestId)}`)
+    }>('/api/dashboard')
       .then((data) => {
         setStats(data.stats)
         setSubjects(data.subjects || [])

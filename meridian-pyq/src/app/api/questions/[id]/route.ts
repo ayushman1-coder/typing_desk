@@ -4,14 +4,13 @@ import { getQuestion } from '../../../../lib/queries'
 export const dynamic = 'force-dynamic'
 
 export async function GET(
-  request: Request,
+  _request: Request,
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params
-  const mode = new URL(request.url).searchParams.get('mode') || 'practice'
-  const includeAnswer = mode !== 'test'
   try {
-    const question = await getQuestion(id, { includeAnswer })
+    // Public question fetch never includes answers/solutions.
+    const question = await getQuestion(id, { includeAnswer: false })
     if (!question) return notFound('question_not_found')
     return json({ question })
   } catch {
