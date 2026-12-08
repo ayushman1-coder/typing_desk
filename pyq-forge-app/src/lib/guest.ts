@@ -22,6 +22,7 @@ export async function getOrCreateGuestId(): Promise<string> {
   jar.set(GUEST_COOKIE, id, {
     httpOnly: true,
     sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: 60 * 60 * 24 * 400,
   });
