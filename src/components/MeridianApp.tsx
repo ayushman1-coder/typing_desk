@@ -592,12 +592,6 @@ function MeridianAppInner({
                 {label}
               </button>
             ))}
-            <a
-              href="/pyq"
-              className="shrink-0 whitespace-nowrap rounded px-3.5 py-2 text-sm font-semibold text-ink-soft transition hover:bg-panel-muted min-h-11 sm:min-h-0 inline-flex items-center"
-            >
-              JEE PYQ
-            </a>
           </nav>
           <button
             type="button"
@@ -620,12 +614,6 @@ function MeridianAppInner({
           >
             {uiLang === 'en' ? copy.langHi : copy.langEn}
           </button>
-          <a
-            href="/pyq"
-            className="desk-panel px-3.5 py-2 text-sm font-semibold text-teal transition hover:bg-panel-muted"
-          >
-            JEE PYQ
-          </a>
           <AccountBar uiLang={uiLang} />
         </div>
       </header>
