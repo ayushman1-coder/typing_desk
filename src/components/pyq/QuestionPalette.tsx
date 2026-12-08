@@ -10,19 +10,20 @@ type Props = {
 
 const COLORS: Record<PaletteStatus, string> = {
   not_visited: 'bg-panel-muted text-ink-soft border-edge',
-  not_answered: 'bg-mist text-ink border-fog',
-  answered: 'bg-teal text-on-strong border-teal',
-  marked_review: 'bg-amber/20 text-amber border-amber',
-  answered_marked_review: 'bg-amber text-on-strong border-amber',
+  not_answered: 'bg-wrong/15 text-wrong border-wrong/30',
+  answered: 'bg-correct/20 text-correct border-correct/40',
+  marked_review: 'bg-amber/20 text-amber border-amber/50',
+  answered_marked_review:
+    'bg-amber/30 text-amber border-amber ring-1 ring-correct/50',
 }
 
 export function QuestionPalette({ items, currentIndex, onSelect }: Props) {
   return (
-    <div className="desk-panel p-3">
-      <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">
+    <div className="pyq-exam-frame p-4">
+      <p className="mb-3 text-[0.7rem] font-bold uppercase tracking-[0.16em] text-ink-soft">
         Question palette
       </p>
-      <div className="grid grid-cols-5 gap-1.5 sm:grid-cols-6">
+      <div className="grid grid-cols-5 gap-1.5">
         {items.map((item) => {
           const active = item.orderIndex === currentIndex
           return (
@@ -30,8 +31,8 @@ export function QuestionPalette({ items, currentIndex, onSelect }: Props) {
               key={item.questionId}
               type="button"
               onClick={() => onSelect(item.orderIndex)}
-              className={`h-9 rounded border text-sm font-semibold ${COLORS[item.status]} ${
-                active ? 'ring-2 ring-ink' : ''
+              className={`h-9 rounded-md border text-sm font-bold transition ${COLORS[item.status]} ${
+                active ? 'outline outline-2 outline-offset-1 outline-teal' : ''
               }`}
             >
               {item.orderIndex + 1}
@@ -39,16 +40,22 @@ export function QuestionPalette({ items, currentIndex, onSelect }: Props) {
           )
         })}
       </div>
-      <ul className="mt-3 space-y-1 text-xs text-ink-soft">
-        <li>
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded bg-teal" /> Answered
-        </li>
-        <li>
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded bg-panel-muted border border-edge" />{' '}
+      <ul className="mt-4 space-y-1.5 text-xs text-ink-soft">
+        <li className="flex items-center gap-2">
+          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-panel-muted border border-edge" />
           Not visited
         </li>
-        <li>
-          <span className="mr-1 inline-block h-2.5 w-2.5 rounded bg-amber" /> Marked
+        <li className="flex items-center gap-2">
+          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-wrong/40" />
+          Not answered
+        </li>
+        <li className="flex items-center gap-2">
+          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-correct/50" />
+          Answered
+        </li>
+        <li className="flex items-center gap-2">
+          <span className="inline-block h-2.5 w-2.5 rounded-sm bg-amber/60" />
+          Marked for review
         </li>
       </ul>
     </div>

@@ -23,17 +23,23 @@ export default function ChapterDetailPage() {
       headers: guestId ? { 'X-Guest-Id': guestId } : undefined,
     })
       .then((r) => r.json())
-      .then((data: { chapter?: ChapterSummary; questions?: Question[]; error?: string }) => {
-        if (data.error) {
-          setError(data.error)
-          setChapter(null)
-          setQuestions([])
-          return
-        }
-        setChapter(data.chapter || null)
-        setQuestions(data.questions || [])
-        setError('')
-      })
+      .then(
+        (data: {
+          chapter?: ChapterSummary
+          questions?: Question[]
+          error?: string
+        }) => {
+          if (data.error) {
+            setError(data.error)
+            setChapter(null)
+            setQuestions([])
+            return
+          }
+          setChapter(data.chapter || null)
+          setQuestions(data.questions || [])
+          setError('')
+        },
+      )
       .catch(() => setError('failed_to_load'))
       .finally(() => setLoading(false))
   }, [chapterId, guestId])
@@ -54,7 +60,8 @@ export default function ChapterDetailPage() {
             title: chapter?.name || 'Chapter practice',
             questionIds: ids,
             filters: { chapterIds: [chapterId] },
-            durationSec: mode === 'test' ? Math.max(ids.length * 120, 600) : null,
+            durationSec:
+              mode === 'test' ? Math.max(ids.length * 120, 600) : null,
           }),
         },
       )
@@ -70,62 +77,73 @@ export default function ChapterDetailPage() {
   }
 
   return (
-    <div className="space-y-6 rise-in">
-      <div>
-        <p className="text-sm font-semibold text-teal">
-          <Link href="/pyq/chapters" className="hover:underline">
-            Chapters
+    <div className="space-y-6">
+      <header className="pyq-hero pyq-fade-up p-6 sm:p-7">
+        <div className="relative z-[1] space-y-3">
+          <Link
+            href="/pyq/chapters"
+            className="text-xs font-bold uppercase tracking-[0.18em] text-teal hover:underline"
+          >
+            ← All chapters
           </Link>
-        </p>
-        <h1 className="font-display text-3xl font-bold text-ink">
-          {chapter?.name || 'Chapter'}
-        </h1>
-        <p className="mt-1 text-sm text-ink-soft">
-          {chapter?.subjectId} · {questions.length} questions
-        </p>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        <button
-          type="button"
-          disabled={busy || questions.length === 0}
-          onClick={() => void start('practice', 25)}
-          className="rounded bg-teal px-4 py-2 text-sm font-semibold text-on-strong disabled:opacity-50"
-        >
-          Practice 25
-        </button>
-        <button
-          type="button"
-          disabled={busy || questions.length === 0}
-          onClick={() => void start('practice')}
-          className="rounded border border-edge px-4 py-2 text-sm font-semibold disabled:opacity-50"
-        >
-          Practice all
-        </button>
-        <button
-          type="button"
-          disabled={busy || questions.length === 0}
-          onClick={() => void start('test', 30)}
-          className="rounded bg-ink px-4 py-2 text-sm font-semibold text-mist disabled:opacity-50"
-        >
-          Test mode (30)
-        </button>
-      </div>
-      {loading ? <p className="text-sm text-ink-soft">Loading questions…</p> : null}
+          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            {chapter?.name || 'Chapter'}
+          </h1>
+          <p className="capitalize text-ink-soft">
+            {chapter?.subjectId || '…'} · {questions.length} questions ready
+          </p>
+          <div className="flex flex-wrap gap-2 pt-1">
+            <button
+              type="button"
+              disabled={busy || loading || questions.length === 0}
+              onClick={() => void start('practice', 25)}
+              className="pyq-cta pyq-cta-primary disabled:opacity-50"
+            >
+              Practice 25
+            </button>
+            <button
+              type="button"
+              disabled={busy || loading || questions.length === 0}
+              onClick={() => void start('practice')}
+              className="pyq-cta pyq-cta-secondary disabled:opacity-50"
+            >
+              Practice all
+            </button>
+            <button
+              type="button"
+              disabled={busy || loading || questions.length === 0}
+              onClick={() => void start('test', 30)}
+              className="pyq-cta pyq-cta-secondary disabled:opacity-50"
+            >
+              Timed test · 30
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {loading ? (
+        <p className="text-sm text-ink-soft">Loading questions…</p>
+      ) : null}
       {error ? <p className="text-sm text-wrong">{error}</p> : null}
       {!loading && !error && questions.length === 0 ? (
-        <p className="text-sm text-ink-soft">No questions found for this chapter.</p>
+        <p className="desk-panel p-4 text-sm text-ink-soft">
+          No questions found for this chapter.
+        </p>
       ) : null}
-      <ul className="space-y-2 text-sm">
+
+      <ul className="space-y-2 pyq-fade-up-delay">
         {questions.slice(0, 40).map((q, i) => (
-          <li key={q.id} className="desk-panel px-3 py-2">
-            <span className="font-semibold">Q{i + 1}</span>
-            <span className="text-ink-soft">
-              {' '}
-              · {q.year ?? '—'} · {q.type}
-            </span>
+          <li key={q.id} className="pyq-tile">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">
+              <span className="rounded bg-panel-muted px-2 py-0.5 text-ink">
+                Q{i + 1}
+              </span>
+              <span>{q.year ?? 'Year —'}</span>
+              <span>{q.type.replace('_', ' ')}</span>
+            </div>
             {q.stemLatex ? (
-              <p className="mt-1 line-clamp-2 text-ink">
-                {q.stemLatex.replace(/\$/g, '').slice(0, 140)}
+              <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink">
+                {q.stemLatex.replace(/\$/g, '').slice(0, 160)}
               </p>
             ) : null}
           </li>
@@ -133,7 +151,8 @@ export default function ChapterDetailPage() {
       </ul>
       {questions.length > 40 ? (
         <p className="text-sm text-ink-soft">
-          Showing first 40 of {questions.length}. Use Practice to attempt the full set.
+          Showing first 40 of {questions.length}. Start practice to attempt the
+          full bank.
         </p>
       ) : null}
     </div>

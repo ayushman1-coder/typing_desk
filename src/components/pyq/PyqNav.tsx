@@ -2,60 +2,118 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useTheme } from '@/hooks/useTheme'
 
-const LINKS = [
-  { href: '/pyq', label: 'Dashboard', exact: true },
-  { href: '/pyq/years', label: 'PYQ by Year' },
-  { href: '/pyq/chapters', label: 'Chapter Practice' },
+const PRIMARY = [
+  { href: '/pyq', label: 'Home', exact: true },
+  { href: '/pyq/years', label: 'By Year' },
+  { href: '/pyq/chapters', label: 'Chapters' },
   { href: '/pyq/custom', label: 'Custom Test' },
+] as const
+
+const SECONDARY = [
   { href: '/pyq/revision', label: 'Revision' },
   { href: '/pyq/bookmarks', label: 'Bookmarks' },
   { href: '/pyq/analytics', label: 'Analytics' },
-  { href: '/pyq/history', label: 'Test History' },
+  { href: '/pyq/history', label: 'History' },
   { href: '/pyq/search', label: 'Search' },
 ] as const
 
+function isActive(
+  pathname: string | null,
+  href: string,
+  exact?: boolean,
+): boolean {
+  if (!pathname) return false
+  if (exact) return pathname === href
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
+
 export function PyqNav() {
   const pathname = usePathname()
+  const { theme, toggle } = useTheme()
+  const hideChrome =
+    pathname?.startsWith('/pyq/practice/') ||
+    pathname?.startsWith('/pyq/test/')
 
-  return (
-    <header className="border-b border-edge bg-panel/90 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-4 sm:px-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl">
-              JEE Main PYQ
-            </p>
-            <p className="mt-0.5 text-sm text-ink-soft">
-              Practice previous year questions — guest mode
-            </p>
-          </div>
-          <Link
-            href="/"
-            className="text-sm font-semibold text-teal hover:underline"
-          >
-            ← Typing Desk
+  if (hideChrome) {
+    return (
+      <header className="pyq-nav">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <Link href="/pyq" className="flex items-center gap-2">
+            <span className="pyq-brand-mark">MP</span>
+            <span className="pyq-brand text-lg text-ink">Meridian PYQ</span>
+          </Link>
+          <Link href="/pyq" className="text-sm font-semibold text-teal">
+            Exit to dashboard
           </Link>
         </div>
+      </header>
+    )
+  }
+
+  return (
+    <header className="pyq-nav">
+      <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link href="/pyq" className="flex items-center gap-3">
+            <span className="pyq-brand-mark">MP</span>
+            <div>
+              <p className="pyq-brand text-xl text-ink sm:text-2xl">
+                Meridian PYQ
+              </p>
+              <p className="text-xs font-medium tracking-wide text-ink-soft">
+                JEE Main · guest practice
+              </p>
+            </div>
+          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggle}
+              className="rounded-md border border-edge px-2.5 py-1.5 text-xs font-semibold text-ink-soft hover:bg-panel-muted"
+            >
+              {theme === 'dark' ? 'Light' : 'Dark'}
+            </button>
+            <Link
+              href="/"
+              className="rounded-md border border-edge px-2.5 py-1.5 text-xs font-semibold text-ink-soft hover:bg-panel-muted"
+            >
+              Typing Desk
+            </Link>
+          </div>
+        </div>
+
         <nav
-          aria-label="PYQ sections"
-          className="flex flex-wrap gap-1 overflow-x-auto pb-1"
+          aria-label="Main"
+          className="flex gap-1 overflow-x-auto pb-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
-          {LINKS.map((link) => {
-            const exact = 'exact' in link && link.exact
-            const active = exact
-              ? pathname === link.href
-              : pathname === link.href || pathname.startsWith(link.href + '/')
+          {PRIMARY.map((link) => {
+            const active = isActive(
+              pathname,
+              link.href,
+              'exact' in link ? link.exact : false,
+            )
             return (
               <Link
                 key={link.href}
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
-                className={`shrink-0 rounded px-3 py-1.5 text-sm font-semibold transition ${
-                  active
-                    ? 'bg-ink text-mist'
-                    : 'text-ink-soft hover:bg-panel-muted'
-                }`}
+                className="pyq-nav-link"
+              >
+                {link.label}
+              </Link>
+            )
+          })}
+          <span className="mx-1 hidden h-8 w-px self-center bg-edge sm:block" />
+          {SECONDARY.map((link) => {
+            const active = isActive(pathname, link.href)
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? 'page' : undefined}
+                className="pyq-nav-link"
               >
                 {link.label}
               </Link>

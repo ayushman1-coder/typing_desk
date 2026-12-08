@@ -210,16 +210,23 @@ export function AttemptRunner({ attemptId, mode }: Props) {
   const current = items[index]
   const question = current?.question
 
+  const answered = items.filter(
+    (q) =>
+      q.status === 'answered' || q.status === 'answered_marked_review',
+  ).length
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="pyq-exam-frame flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
         <div>
-          <h1 className="font-display text-2xl font-bold text-ink">
+          <p className="text-[0.7rem] font-bold uppercase tracking-[0.16em] text-teal">
+            {mode === 'test' ? 'Exam simulator' : 'Practice mode'}
+          </p>
+          <h1 className="font-display text-xl font-bold text-ink sm:text-2xl">
             {attempt.title}
           </h1>
           <p className="text-sm text-ink-soft">
-            {mode === 'test' ? 'Exam simulator' : 'Practice mode'} ·{' '}
-            {index + 1}/{items.length}
+            Question {index + 1} of {items.length} · {answered} answered
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -232,16 +239,24 @@ export function AttemptRunner({ attemptId, mode }: Props) {
           />
           <button
             type="button"
-            onClick={() => void submit()}
+            onClick={() => {
+              if (
+                mode === 'test' &&
+                !window.confirm('Submit this test? Answers lock after submit.')
+              ) {
+                return
+              }
+              void submit()
+            }}
             disabled={submitting}
-            className="rounded bg-ink px-4 py-2 text-sm font-semibold text-mist disabled:opacity-60"
+            className="pyq-cta pyq-cta-primary disabled:opacity-60"
           >
-            {submitting ? 'Submitting…' : 'Submit'}
+            {submitting ? 'Submitting…' : mode === 'test' ? 'Submit test' : 'Finish'}
           </button>
         </div>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[1fr_220px]">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_240px]">
         <div className="space-y-3">
           {question ? (
             <QuestionCard
@@ -267,12 +282,26 @@ export function AttemptRunner({ attemptId, mode }: Props) {
               Question content unavailable.
             </div>
           )}
+          {mode === 'practice' && current.isCorrect != null ? (
+            <p
+              className={`rounded-md px-3 py-2 text-sm font-semibold ${
+                current.isCorrect
+                  ? 'bg-correct/15 text-correct'
+                  : 'bg-wrong/10 text-wrong'
+              }`}
+            >
+              {current.isCorrect ? 'Correct' : 'Incorrect'}
+              {current.marksAwarded != null
+                ? ` · marks ${current.marksAwarded}`
+                : ''}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
               onClick={() => goTo(index - 1)}
               disabled={index === 0}
-              className="rounded border border-edge px-3 py-2 text-sm font-semibold disabled:opacity-40"
+              className="pyq-cta pyq-cta-secondary disabled:opacity-40"
             >
               Previous
             </button>
@@ -280,38 +309,58 @@ export function AttemptRunner({ attemptId, mode }: Props) {
               type="button"
               onClick={() => goTo(index + 1)}
               disabled={index >= items.length - 1}
-              className="rounded border border-edge px-3 py-2 text-sm font-semibold disabled:opacity-40"
+              className="pyq-cta pyq-cta-secondary disabled:opacity-40"
             >
               Next
             </button>
+            {mode === 'test' ? (
+              <button
+                type="button"
+                onClick={() => {
+                  void persist(current.questionId, {
+                    selectedOption: current.selectedOption,
+                    numericalResponse: current.numericalResponse,
+                    status:
+                      current.selectedOption || current.numericalResponse
+                        ? 'answered'
+                        : current.status,
+                  }).then(() => goTo(Math.min(items.length - 1, index + 1)))
+                }}
+                className="pyq-cta pyq-cta-primary"
+              >
+                Save & Next
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={markReview}
-              className="rounded border border-amber px-3 py-2 text-sm font-semibold text-amber"
+              className="pyq-cta pyq-cta-secondary text-amber"
             >
               Mark for review
             </button>
             <button
               type="button"
               onClick={clearResponse}
-              className="rounded border border-edge px-3 py-2 text-sm font-semibold text-ink-soft"
+              className="pyq-cta pyq-cta-secondary"
             >
               Clear
             </button>
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="rounded border border-edge px-3 py-2 text-sm font-semibold text-ink-soft"
+              className="pyq-cta pyq-cta-secondary"
             >
               Report
             </button>
           </div>
         </div>
-        <QuestionPalette
-          items={items}
-          currentIndex={index}
-          onSelect={goTo}
-        />
+        <aside className="lg:sticky lg:top-20 lg:self-start">
+          <QuestionPalette
+            items={items}
+            currentIndex={index}
+            onSelect={goTo}
+          />
+        </aside>
       </div>
 
       {current ? (

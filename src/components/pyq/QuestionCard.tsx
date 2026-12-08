@@ -32,26 +32,42 @@ export function QuestionCard({
   )
 
   return (
-    <article className="desk-panel space-y-4 p-4 sm:p-5">
+    <article className="pyq-exam-frame space-y-5 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="space-y-1 text-sm text-ink-soft">
-          <p className="font-semibold text-ink">
-            {index != null ? `Q${index + 1}` : 'Question'}
-            {question.qNo != null ? ` · Paper #${question.qNo}` : ''}
+        <div className="space-y-1.5">
+          <p className="font-display text-lg font-bold text-ink">
+            {index != null ? `Question ${index + 1}` : 'Question'}
+            {question.qNo != null ? (
+              <span className="ml-2 text-sm font-semibold text-ink-soft">
+                Paper #{question.qNo}
+              </span>
+            ) : null}
           </p>
-          <p>
-            {question.subjectId}
-            {question.year != null ? ` · ${question.year}` : ''}
-            {question.type ? ` · ${question.type}` : ''}
-            {question.marks != null ? ` · +${question.marks}` : ''}
-          </p>
+          <div className="flex flex-wrap gap-1.5 text-[0.7rem] font-semibold uppercase tracking-wide text-ink-soft">
+            <span className="rounded bg-panel-muted px-2 py-0.5 capitalize">
+              {question.subjectId}
+            </span>
+            {question.year != null ? (
+              <span className="rounded bg-panel-muted px-2 py-0.5">
+                {question.year}
+              </span>
+            ) : null}
+            <span className="rounded bg-panel-muted px-2 py-0.5">
+              {question.type.replace(/_/g, ' ')}
+            </span>
+            {question.marks != null ? (
+              <span className="rounded bg-panel-muted px-2 py-0.5">
+                +{question.marks}
+              </span>
+            ) : null}
+          </div>
         </div>
         {guestId ? (
           <BookmarkButton guestId={guestId} questionId={question.id} />
         ) : null}
       </div>
 
-      <div className="prose-math text-base leading-relaxed text-ink">
+      <div className="prose-math text-[1.05rem] leading-relaxed text-ink sm:text-lg">
         <MathText latex={question.stemLatex} />
       </div>
 
@@ -99,13 +115,21 @@ export function QuestionCard({
                   type="button"
                   disabled={disabled}
                   onClick={() => onSelectOption?.(opt.label)}
-                  className={`flex w-full items-start gap-3 rounded border px-3 py-2.5 text-left transition ${
-                    selected
-                      ? 'border-teal bg-teal/10'
-                      : 'border-edge bg-mist/60 hover:bg-panel-muted'
-                  } ${isCorrect ? 'ring-2 ring-correct' : ''}`}
+                  className={`flex w-full items-start gap-3 rounded-lg border px-3 py-3 text-left transition ${
+                    isCorrect
+                      ? 'border-correct bg-correct/10'
+                      : selected
+                        ? 'border-teal bg-teal/10'
+                        : 'border-edge bg-panel hover:border-teal/40 hover:bg-panel-muted'
+                  }`}
                 >
-                  <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded border border-edge bg-panel font-semibold">
+                  <span
+                    className={`mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-bold ${
+                      selected || isCorrect
+                        ? 'border-teal bg-teal text-on-strong'
+                        : 'border-edge bg-panel text-ink'
+                    }`}
+                  >
                     {opt.label}
                   </span>
                   <span className="min-w-0 flex-1">
