@@ -126,7 +126,13 @@ export function FilterPanel({
             Chapters
           </legend>
           <div className="max-h-40 space-y-1 overflow-y-auto text-sm">
-            {chapters.map((c) => (
+            {chapters
+              .filter(
+                (c) =>
+                  !value.subjects?.length ||
+                  value.subjects.includes(c.subjectId),
+              )
+              .map((c) => (
               <label key={c.id} className="flex items-center gap-2">
                 <input
                   type="checkbox"

@@ -64,15 +64,30 @@ export function paperSessionLabel(paper: Pick<ExamPaper, 'id' | 'sessionLabel' |
 
 export function formatPaperHeading(paper: ExamPaper): string {
   const session = paperSessionLabel(paper)
-  const date = paper.examDate
-    ? new Date(paper.examDate + 'T00:00:00').toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    : null
+  const date = paper.examDate ? formatExamDate(paper.examDate, true) : null
   const shift = paper.shift != null ? `Shift ${paper.shift}` : null
   return [String(paper.year), session, date, shift].filter(Boolean).join(' · ')
+}
+
+function formatExamDate(iso: string, withYear: boolean): string {
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!m) return iso
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ]
+  const label = `${Number(m[3])} ${months[Number(m[2]) - 1] || m[2]}`
+  return withYear ? `${label} ${m[1]}` : label
 }
 
 export function formatPaperListTitle(paper: {
@@ -86,12 +101,7 @@ export function formatPaperListTitle(paper: {
     sessionLabel: paper.sessionLabel,
     examDate: paper.examDate,
   })
-  const date = paper.examDate
-    ? new Date(paper.examDate + 'T00:00:00').toLocaleDateString('en-IN', {
-        day: 'numeric',
-        month: 'short',
-      })
-    : null
+  const date = paper.examDate ? formatExamDate(paper.examDate, false) : null
   const shift = paper.shift != null ? `Shift ${paper.shift}` : null
   return [session, date, shift].filter(Boolean).join(' · ')
 }
