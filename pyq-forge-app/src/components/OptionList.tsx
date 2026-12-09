@@ -3,6 +3,16 @@
 import clsx from "clsx";
 import { MathText } from "./MathText";
 
+/** True when latex is usable on its own (not empty / placeholder OCR). */
+function hasUsableLatex(latex: string | null | undefined): boolean {
+  const t = (latex || "").trim();
+  if (!t) return false;
+  if (/^(image|figure|see\s*figure|diagram|\.+\s*)$/i.test(t)) return false;
+  // lone option letter leftovers
+  if (/^[A-D]$/i.test(t)) return false;
+  return true;
+}
+
 export function OptionList({
   options,
   selected,
@@ -24,6 +34,9 @@ export function OptionList({
         const isSelected = selected === opt.label;
         const isCorrect = revealCorrect && correctOption === opt.label;
         const isWrong = revealCorrect && isSelected && correctOption && correctOption !== opt.label;
+        const showLatex = hasUsableLatex(opt.latex);
+        // Prefer text latex over redundant OCR option PNGs; keep diagram-only options as images.
+        const showImage = Boolean(opt.image_url) && !showLatex;
         return (
           <button
             key={opt.label}
@@ -41,10 +54,14 @@ export function OptionList({
               {opt.label}
             </span>
             <div className="min-w-0 flex-1">
-              {opt.latex ? <MathText latex={opt.latex} /> : null}
-              {opt.image_url ? (
+              {showLatex ? <MathText latex={opt.latex!} /> : null}
+              {showImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={opt.image_url} alt={`Option ${opt.label}`} className="mt-2 max-h-48 max-w-full rounded border border-border bg-white" />
+                <img
+                  src={opt.image_url!}
+                  alt={`Option ${opt.label}`}
+                  className="mt-1 max-h-48 max-w-full rounded border border-border bg-white p-2"
+                />
               ) : null}
             </div>
           </button>
