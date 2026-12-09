@@ -345,10 +345,10 @@ export async function saveAttemptAnswer(
     (selected != null && String(selected).trim() !== "") ||
     (numerical != null && !Number.isNaN(Number(numerical)));
 
-  const marked =
-    input.markedForReview === true ||
-    aq.status === "marked_for_review" ||
-    aq.status === "answered_marked_for_review";
+  // Mark-for-review is sticky only while the user keeps using that action.
+  // A normal Save & Next (markedForReview omitted/false) must clear the mark
+  // so the palette colour updates (purple/blue → green/red).
+  const marked = input.markedForReview === true;
 
   const delta = Math.max(0, Math.floor(input.activeSecondsDelta ?? 0));
   let isCorrect: boolean | null = null;
@@ -371,13 +371,7 @@ export async function saveAttemptAnswer(
     graded = true;
   }
 
-  const status = paletteStatus(attempted, marked && input.markedForReview !== false);
-  const finalStatus =
-    input.markedForReview === false
-      ? paletteStatus(attempted, false)
-      : input.markedForReview === true
-        ? paletteStatus(attempted, true)
-        : status;
+  const finalStatus = paletteStatus(attempted, marked);
 
   const updated = await sqlOne<AttemptQuestionRow>(
     `update attempt_questions set

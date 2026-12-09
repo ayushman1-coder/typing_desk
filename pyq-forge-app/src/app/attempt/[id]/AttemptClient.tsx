@@ -195,7 +195,8 @@ export default function AttemptClient() {
       body.selectedOption = q.type === "numerical" ? null : selected;
       body.numericalValue =
         q.type === "numerical" ? (numerical === "" ? null : Number(numerical)) : null;
-      if (extra.markForReview) body.markedForReview = true;
+      // Explicit true/false so Save & Next clears a previous "marked for review" colour.
+      body.markedForReview = Boolean(extra.markForReview);
     }
     const res = await fetch(`/api/attempts/${id}/answer`, {
       method: "POST",
