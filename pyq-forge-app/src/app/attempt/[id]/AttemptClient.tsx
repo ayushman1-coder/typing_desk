@@ -551,11 +551,11 @@ export default function AttemptClient() {
             <button
               className="btn btn-ghost"
               disabled={busy || submitted}
-              onClick={() => saveAnswer({ markForReview: true })}
+              onClick={() => saveAnswer({ markForReview: true, andNext: true })}
               type="button"
-              title="Purple if unanswered, blue if answered + marked"
+              title="Mark for review and go to next question"
             >
-              Mark for review
+              Mark for review & Next
             </button>
             <button
               className="btn btn-ghost"

@@ -12,15 +12,33 @@ function escapeHtml(value: string) {
 }
 
 function renderLatex(src: string, displayMode: boolean) {
+  let cleaned = src
+    .replace(/\r\n/g, "\n")
+    // Some imports store a literal \n sequence inside latex
+    .replace(/\\n/g, "\n")
+    .replace(/\n+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  // Common OCR/export glitches in unit vectors / blanks
+  cleaned = cleaned
+    .replace(/\b([ijk])\s*\^\s*(?=$|[^a-zA-Z{])/g, "\\hat{$1}")
+    .replace(/_{3,}/g, "\\_\\_\\_\\_");
+  if (!cleaned) return "";
   try {
-    return katex.renderToString(src, {
+    return katex.renderToString(cleaned, {
       throwOnError: false,
       displayMode,
       strict: "ignore",
       trust: false,
+      macros: {
+        "\\R": "\\mathbb{R}",
+        "\\N": "\\mathbb{N}",
+        "\\Z": "\\mathbb{Z}",
+        "\\C": "\\mathbb{C}",
+      },
     });
   } catch {
-    return escapeHtml(src);
+    return escapeHtml(cleaned);
   }
 }
 
@@ -34,31 +52,7 @@ function startsWithWord(value: string) {
   return /^[A-Za-z0-9(]/.test(value);
 }
 
-/** Dataset often glues math to words: of$10$observations → of 10 observations */
-function joinParts(parts: Part[]): string {
-  const rebuilt: string[] = [];
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i]!;
-    if (part.type === "text") {
-      let text = escapeHtml(part.value);
-      const prevPart = parts[i - 1];
-      if (prevPart?.type === "math" && startsWithWord(part.value)) {
-        text = " " + text.replace(/^\s+/, "");
-      }
-      const nextPart = parts[i + 1];
-      if (nextPart?.type === "math" && endsWithWord(part.value)) {
-        text = text.replace(/\s+$/, "") + " ";
-      }
-      rebuilt.push(text);
-    } else {
-      rebuilt.push(renderLatex(part.value, part.display));
-    }
-  }
-  return rebuilt.join("");
-}
-
 function splitMixedLatex(src: string): Part[] {
-  // Support $$...$$, $...$, \[...\], \(...\)
   const re =
     /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)/g;
   const parts: Part[] = [];
@@ -70,8 +64,16 @@ function splitMixedLatex(src: string): Part[] {
     }
     if (m[1] != null) parts.push({ type: "math", value: m[1], display: true });
     else if (m[2] != null) parts.push({ type: "math", value: m[2], display: true });
-    else if (m[3] != null) parts.push({ type: "math", value: m[3], display: false });
-    else parts.push({ type: "math", value: m[4]!, display: false });
+    else if (m[3] != null) {
+      const body = m[3];
+      parts.push({
+        type: "math",
+        value: body,
+        display: body.length > 72 || /\\begin\{|\\dfrac|\\frac|\\int|\\sum/.test(body),
+      });
+    } else {
+      parts.push({ type: "math", value: m[4]!, display: false });
+    }
     last = m.index + m[0].length;
   }
   if (last < src.length) {
@@ -81,9 +83,87 @@ function splitMixedLatex(src: string): Part[] {
   return parts;
 }
 
+/** Put Statement I / II, Assertion / Reason, List I / II on their own lines. */
+function structureProse(text: string): string {
+  let t = text.replace(/\r\n/g, "\n");
+  // Normalize literal backslash-n sequences sometimes present in imports
+  t = t.replace(/\\n/g, "\n");
+
+  t = t.replace(/\s*(Statement\s*[-–:]?\s*I{1,3}\s*:)/gi, "\n\n$1");
+  t = t.replace(/\s*(Assertion\s*\(?\s*A\s*\)?\s*:)/gi, "\n\n$1");
+  t = t.replace(/\s*(Reason\s*\(?\s*R\s*\)?\s*:)/gi, "\n\n$1");
+  t = t.replace(/\s*(List\s*[-–]?\s*I{1,3}\b[^\n]*)/gi, "\n\n$1");
+  t = t.replace(/\s*(Case\s*[-–:]?\s*(?:I{1,3}|[0-9]+)\s*:)/gi, "\n\n$1");
+  // Roman enumeration used as I. / II. clauses
+  t = t.replace(/(^|[\n.])\s*((?:I{1,3}|IV))\s*[\.:)]\s+/gm, "$1\n\n$2. ");
+  // Option-like (A) (B) blocks in stems
+  t = t.replace(/\s*(\([A-D]\))\s+/g, "\n$1 ");
+  return t.replace(/\n{3,}/g, "\n\n").trim();
+}
+
+function proseToHtml(text: string): string {
+  const structured = structureProse(text);
+  return escapeHtml(structured)
+    .replace(/\n\n/g, "<br/><br/>")
+    .replace(/\n/g, "<br/>");
+}
+
+function joinParts(parts: Part[]): string {
+  const rebuilt: string[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i]!;
+    if (part.type === "text") {
+      let html = proseToHtml(part.value);
+      const prevPart = parts[i - 1];
+      if (prevPart?.type === "math" && startsWithWord(part.value.trimStart())) {
+        html = " " + html.replace(/^(?:&nbsp;|\s|<br\/>)*/, "");
+      }
+      const nextPart = parts[i + 1];
+      if (nextPart?.type === "math" && endsWithWord(part.value.trimEnd())) {
+        html = html.replace(/(?:&nbsp;|\s|<br\/>)*$/, "") + " ";
+      }
+      rebuilt.push(html);
+    } else {
+      const mathHtml = renderLatex(part.value, part.display);
+      rebuilt.push(
+        part.display
+          ? `<span class="math-display my-2 block overflow-x-auto">${mathHtml}</span>`
+          : mathHtml,
+      );
+    }
+  }
+  return rebuilt.join("");
+}
+
+function looksLikeProse(src: string): boolean {
+  if (/\n/.test(src)) return true;
+  if (
+    /\b(Statement|Assertion|Reason|Match List|Given below|Choose the|List-I|List I)\b/i.test(
+      src,
+    )
+  ) {
+    return true;
+  }
+  const words = src.trim().split(/\s+/).filter(Boolean).length;
+  const commands = (src.match(/\\[a-zA-Z]+/g) || []).length;
+  if (words >= 10 && commands <= Math.max(2, words / 4)) return true;
+  // Options like "A, C & D Only"
+  if (/^[A-E,\s&]+(?:only)?$/i.test(src.trim()) && src.includes("&")) return true;
+  // Fill blanks
+  if (/_{3,}/.test(src) && words >= 4) return true;
+  return false;
+}
+
+function looksLikeLatexBlock(src: string): boolean {
+  return /\\begin\{|\\dfrac|\\frac|\\int|\\sum|\\lim|\\mathrm|\\mathbb|\\left|\\right/.test(
+    src,
+  );
+}
+
 /**
  * Renders dataset latex safely via KaTeX only (never raw HTML).
- * Supports bare latex strings and `$` / `$$` / `\(`/`\[` delimited mixed text.
+ * Handles glued $math$, Statement I/II line breaks, and prose stems that
+ * used to be wrongly fed to KaTeX as a single formula.
  */
 export function MathText({
   latex,
@@ -101,20 +181,30 @@ export function MathText({
     const hasDelim =
       src.includes("$") || src.includes("\\(") || src.includes("\\[");
 
-    // Bare latex stems (common in PYQ datasets) — no delimiters
-    if (!hasDelim) {
-      return renderLatex(src, display);
+    if (hasDelim) {
+      const parts = splitMixedLatex(src).map((p) =>
+        p.type === "math" ? { ...p, display: display || p.display } : p,
+      );
+      return joinParts(parts);
     }
 
-    const parts = splitMixedLatex(src).map((p) =>
-      p.type === "math" ? { ...p, display: display || p.display } : p,
-    );
-    return joinParts(parts);
+    // No delimiters: decide prose vs pure latex
+    if (looksLikeProse(src) && !looksLikeLatexBlock(src)) {
+      return proseToHtml(src);
+    }
+
+    // Match-list / cases / equation blocks without $ — strip newlines for KaTeX
+    if (looksLikeLatexBlock(src) || /\\[a-zA-Z]+/.test(src)) {
+      return renderLatex(src, display || src.length > 80 || /\\begin\{/.test(src));
+    }
+
+    // Plain sentence
+    return proseToHtml(src);
   }, [latex, display]);
 
   return (
     <span
-      className={clsx("math-text leading-relaxed", className)}
+      className={clsx("math-text leading-relaxed [&_.math-display]:text-[1.05em]", className)}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );
