@@ -7,6 +7,11 @@ const GuestCtx = createContext<{ guestId: string | null; ready: boolean }>({
   ready: false,
 });
 
+/**
+ * Only peeks at an existing guest cookie. New guests are created on intentional
+ * write flows (start practice/test, bookmark, report) via POST /api/guest or
+ * mutation routes — never on every page load.
+ */
 export function GuestProvider({ children }: { children: React.ReactNode }) {
   const [guestId, setGuestId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
@@ -16,18 +21,7 @@ export function GuestProvider({ children }: { children: React.ReactNode }) {
       try {
         const peek = await fetch("/api/guest", { credentials: "include" });
         const peekData = (await peek.json().catch(() => ({}))) as { id?: string | null };
-        if (cancelled) return;
-        if (peekData.id) {
-          setGuestId(peekData.id);
-          return;
-        }
-        const res = await fetch("/api/guest", {
-          method: "POST",
-          credentials: "include",
-          headers: { "content-type": "application/json" },
-        });
-        const data = (await res.json().catch(() => ({}))) as { id?: string | null };
-        if (!cancelled) setGuestId(data.id || null);
+        if (!cancelled) setGuestId(peekData.id || null);
       } catch {
         if (!cancelled) setGuestId(null);
       } finally {

@@ -1,5 +1,5 @@
 import { sql } from "@/lib/db";
-import { requireGuestId } from "@/lib/guest";
+import { getOptionalGuestId } from "@/lib/guest";
 import { json, requireSameOrigin } from "@/lib/http";
 
 /**
@@ -10,7 +10,8 @@ export async function GET(req: Request) {
   const forbidden = requireSameOrigin(req);
   if (forbidden) return forbidden;
 
-  const guestId = await requireGuestId();
+  const guestId = await getOptionalGuestId();
+  if (!guestId) return json({ reports: [] });
   const sp = new URL(req.url).searchParams;
   const status = sp.get("status")?.trim() || "open";
   const limit = Math.min(Math.max(Number(sp.get("limit") ?? 100) || 100, 1), 100);
