@@ -304,13 +304,25 @@ function paletteStatus(
   return "not_answered";
 }
 
+function assertAttemptInProgress(attempt: AttemptRow, opts?: { allowExpired?: boolean }) {
+  if (attempt.status !== "in_progress") {
+    throw new AttemptError("Attempt is not in progress", 409);
+  }
+  if (
+    !opts?.allowExpired &&
+    attempt.expires_at &&
+    Number.isFinite(Date.parse(attempt.expires_at)) &&
+    Date.parse(attempt.expires_at) <= Date.now()
+  ) {
+    throw new AttemptError("Time is up for this test", 409);
+  }
+}
+
 export async function saveAttemptAnswer(
   attempt: AttemptRow,
   input: AnswerInput,
 ): Promise<AnswerResult> {
-  if (attempt.status !== "in_progress") {
-    throw new AttemptError("Attempt is not in progress", 409);
-  }
+  assertAttemptInProgress(attempt);
 
   const aq = await sqlOne<AttemptQuestionRow>(
     `select * from attempt_questions where attempt_id=$1 and question_id=$2`,
@@ -433,9 +445,7 @@ export async function recordNavigation(
   attempt: AttemptRow,
   input: { previousQuestionId?: string | null; activeSecondsDelta?: number; nextQuestionId?: string | null },
 ): Promise<void> {
-  if (attempt.status !== "in_progress") {
-    throw new AttemptError("Attempt is not in progress", 409);
-  }
+  assertAttemptInProgress(attempt);
   const delta = Math.max(0, Math.floor(input.activeSecondsDelta ?? 0));
   if (input.previousQuestionId) {
     await sql(
@@ -481,9 +491,8 @@ export type SubmitResult = {
 };
 
 export async function submitAttempt(attempt: AttemptRow): Promise<SubmitResult> {
-  if (attempt.status !== "in_progress") {
-    throw new AttemptError("Attempt is not in progress", 409);
-  }
+  // Allow submit after expires_at so the client can auto-submit when time runs out.
+  assertAttemptInProgress(attempt, { allowExpired: true });
 
   const questions = await sql<{
     aq_id: string;

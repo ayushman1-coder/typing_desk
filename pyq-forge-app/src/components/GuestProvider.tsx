@@ -20,8 +20,16 @@ export function GuestProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       try {
         const peek = await fetch("/api/guest", { credentials: "include" });
-        const peekData = (await peek.json().catch(() => ({}))) as { id?: string | null };
-        if (!cancelled) setGuestId(peekData.id || null);
+        const peekData = (await peek.json().catch(() => ({}))) as {
+          hasGuest?: boolean;
+          id?: string | null;
+        };
+        // Prefer hasGuest; keep legacy `id` fallback for older deployments.
+        if (!cancelled) {
+          setGuestId(
+            peekData.hasGuest || peekData.id ? peekData.id || "guest" : null,
+          );
+        }
       } catch {
         if (!cancelled) setGuestId(null);
       } finally {

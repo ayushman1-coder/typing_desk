@@ -70,11 +70,52 @@ export async function requireGuestId(opts?: { clientKey?: string }): Promise<str
 }
 
 /**
+ * Published Grok Build / Cursor app hosts for this project.
+ * Exact origins only — never a shared *.apps.grok.bot wildcard (that would
+ * allow CSRF from another published app on the same apex).
+ */
+const ALLOWED_PUBLIC_ORIGINS = new Set([
+  "https://pyq-forge.apps.grok.bot",
+]);
+
+/** Browser-facing origin behind the publish proxy (not the internal req.url). */
+export function publicRequestOrigin(req: Request): string | null {
+  const configured =
+    process.env.APP_URL ||
+    process.env.PUBLIC_APP_ORIGIN ||
+    process.env.NEXT_PUBLIC_APP_URL;
+  if (configured) {
+    try {
+      return new URL(configured).origin;
+    } catch {
+      /* ignore bad env */
+    }
+  }
+
+  const xfHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+  const xfProto =
+    req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || "https";
+  if (xfHost) {
+    try {
+      return new URL(`${xfProto}://${xfHost}`).origin;
+    } catch {
+      /* ignore bad forwarded host */
+    }
+  }
+
+  try {
+    return new URL(req.url).origin;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * CSRF gate for cookie-backed mutations.
- * Allow Sec-Fetch-Site same-origin or none. Refuse other values.
- * When the header is missing (older clients), require a non-null Origin.
- * Do NOT compare Origin to req.url/Host — after publish those carry the
- * provider address, not the public app origin the browser sends.
+ * Prefer Sec-Fetch-Site same-origin / none. When that header is absent
+ * (older clients), compare Origin to the public host via x-forwarded-* /
+ * APP_URL / an explicit allowlist — never to the internal req.url alone,
+ * which breaks after publish.
  */
 export function assertSameOrigin(req: Request): boolean {
   const site = req.headers.get("sec-fetch-site");
@@ -82,11 +123,32 @@ export function assertSameOrigin(req: Request): boolean {
   if (site === "cross-site" || site === "same-site") return false;
 
   const origin = req.headers.get("origin");
-  return Boolean(origin && origin !== "null");
+  if (!origin || origin === "null") return false;
+
+  try {
+    const got = new URL(origin).origin;
+    if (ALLOWED_PUBLIC_ORIGINS.has(got)) return true;
+    const expected = publicRequestOrigin(req);
+    return Boolean(expected && got === expected);
+  } catch {
+    return false;
+  }
 }
 
+/**
+ * Soft rate-limit key. Prefer platform peer IPs that are typically overwritten
+ * (x-real-ip / cf-connecting-ip). For x-forwarded-for, use the rightmost hop
+ * (closest to our edge) — the leftmost value is client-spoofable.
+ */
 export function clientKeyFromRequest(req: Request): string {
-  const fwd = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
   const real = req.headers.get("x-real-ip")?.trim();
-  return fwd || real || req.headers.get("cf-connecting-ip")?.trim() || "unknown";
+  const cf = req.headers.get("cf-connecting-ip")?.trim();
+  const fwdParts =
+    req.headers
+      .get("x-forwarded-for")
+      ?.split(",")
+      .map((s) => s.trim())
+      .filter(Boolean) ?? [];
+  const fwd = fwdParts.length ? fwdParts[fwdParts.length - 1] : undefined;
+  return real || cf || fwd || "unknown";
 }

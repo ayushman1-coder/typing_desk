@@ -7,10 +7,10 @@ import {
 } from "@/lib/guest";
 import { json, jsonError } from "@/lib/http";
 
-/** Peek at existing guest cookie — never inserts. */
+/** Peek at existing guest cookie — never inserts. Cookie is enough; do not echo the id. */
 export async function GET() {
   const id = await getOptionalGuestId();
-  return json({ id });
+  return json({ hasGuest: Boolean(id) });
 }
 
 /** Create a guest session (same-origin only, rate-limited). */
