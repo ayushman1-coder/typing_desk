@@ -405,7 +405,7 @@ async function main() {
     return;
   }
   if (!existsSync(BANK)) {
-    console.log("seed: bank missing — skip");
+    console.log("seed: bank archive not present in this deploy — skip (use live DB)");
     return;
   }
 

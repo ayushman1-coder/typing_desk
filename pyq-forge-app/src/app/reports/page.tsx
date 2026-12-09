@@ -3,12 +3,12 @@
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
 
-export default function AdminReportsPage() {
+export default function ReportsPage() {
   const [reports, setReports] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/admin/reports", { credentials: "include" })
+    fetch("/api/reports?status=all", { credentials: "include" })
       .then((r) => r.json())
       .then((d) => setReports(d.reports || []))
       .finally(() => setLoading(false));
@@ -36,15 +36,13 @@ export default function AdminReportsPage() {
                 {r.category} · {r.status}
               </div>
               <div className="text-muted">
-                {r.questionId || r.question_id}
-                {r.subjectId || r.subject_id ? ` · ${r.subjectId || r.subject_id}` : ""}
+                {r.questionId}
+                {r.subjectId ? ` · ${r.subjectId}` : ""}
                 {r.year ? ` · ${r.year}` : ""}
-                {r.chapterName || r.chapter_name
-                  ? ` · ${r.chapterName || r.chapter_name}`
-                  : ""}
+                {r.chapterName ? ` · ${r.chapterName}` : ""}
               </div>
               <p className="mt-2">{r.details || "—"}</p>
-              <div className="mt-1 text-xs text-muted">{r.createdAt || r.created_at}</div>
+              <div className="mt-1 text-xs text-muted">{r.createdAt}</div>
             </div>
           ))}
         </div>

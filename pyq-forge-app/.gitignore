@@ -48,3 +48,7 @@ public/assets/
 
 # raw local copies (seed/ holds publishable archives)
 # data/ and public/assets/ remain ignored
+
+# Large binary question bank — deploy uses the live DB; do not ship archives.
+seed/*.gz
+seed/assets*.tar.gz

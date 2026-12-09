@@ -5,7 +5,7 @@ import { sql, sqlOne } from "./db";
 export const GUEST_COOKIE = "pyq_guest_id";
 
 const guestCreateBuckets = new Map<string, { count: number; resetAt: number }>();
-const GUEST_CREATE_LIMIT = 20;
+const GUEST_CREATE_LIMIT = 5;
 const GUEST_CREATE_WINDOW_MS = 60_000;
 
 function guestCreateAllowed(key: string): boolean {

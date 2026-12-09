@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "env -u DATABASE_URL next dev --port 3850",
-    "build": "next build && node scripts/migrate.mjs && node scripts/seed.mjs",
+    "build": "next build && node scripts/migrate.mjs",
     "start": "next start --port 3850",
     "lint": "eslint",
     "migrate": "node scripts/migrate.mjs",
