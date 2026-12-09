@@ -7,7 +7,9 @@ export async function GET() {
   const [subjects, years, sessions, types, difficulties, chapters] = await Promise.all([
     sql<{ id: string }>(`select id from subjects order by id`),
     sql<{ year: number }>(
-      `select distinct year from questions where year is not null order by year desc`,
+      `select distinct year from questions
+       where year is not null and year between 2002 and 2026
+       order by year desc`,
     ),
     sql<{ session_label: string }>(
       `select distinct session_label from exam_papers
