@@ -1,9 +1,10 @@
 import { sql } from "@/lib/db";
-import { getOrCreateGuestId } from "@/lib/guest";
+import { getOptionalGuestId } from "@/lib/guest";
 import { json } from "@/lib/http";
 
 export async function GET() {
-  const guestId = await getOrCreateGuestId();
+  const guestId = await getOptionalGuestId();
+  if (!guestId) return json({ recommendations: [], reason: "Start practising to unlock recommendations." });
   const attempted = await sql<{ c: number }>(
     `select count(*)::int c from attempt_questions aq
      join test_attempts ta on ta.id=aq.attempt_id

@@ -1,10 +1,25 @@
 import { activityRange, computeStreak } from "@/lib/activity";
 import { sqlOne } from "@/lib/db";
-import { getOrCreateGuestId } from "@/lib/guest";
+import { getOptionalGuestId } from "@/lib/guest";
 import { json } from "@/lib/http";
 
 export async function GET() {
-  const guestId = await getOrCreateGuestId();
+  const guestId = await getOptionalGuestId();
+  if (!guestId) {
+    return json({
+      totalQuestionsSolved: 0,
+      totalCorrect: 0,
+      totalIncorrect: 0,
+      totalUnattemptedInCompletedTests: 0,
+      overallAccuracy: null,
+      totalTestsCompleted: 0,
+      totalPracticeSessions: 0,
+      totalStudySeconds: 0,
+      averageSecondsPerQuestion: null,
+      streak: 0,
+      questionsSolvedToday: 0,
+    });
+  }
   const agg = await sqlOne<{
     solved: number;
     correct: number;

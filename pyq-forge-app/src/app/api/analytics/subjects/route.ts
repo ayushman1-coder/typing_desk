@@ -1,9 +1,10 @@
 import { sql } from "@/lib/db";
-import { getOrCreateGuestId } from "@/lib/guest";
+import { getOptionalGuestId } from "@/lib/guest";
 import { json } from "@/lib/http";
 
 export async function GET() {
-  const guestId = await getOrCreateGuestId();
+  const guestId = await getOptionalGuestId();
+  if (!guestId) return json({ subjects: [] });
   const rows = await sql(
     `select q.subject_id as subject,
             count(*) filter (where aq.is_correct is not null or aq.selected_option is not null or aq.numerical_value is not null)::int as attempted,

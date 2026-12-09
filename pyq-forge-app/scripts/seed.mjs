@@ -19,17 +19,45 @@ const ASSETS_TAR = path.join(ROOT, "seed", "assets.tar.gz");
 const ASSETS_REPAIR_TAR = path.join(ROOT, "seed", "assets-repair.tar.gz");
 const ASSET_ROOT = path.join(ROOT, "public");
 
+const ALLOWED_ASSET_EXT = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"]);
+
+function safeExtractTar(tarPath, label) {
+  const listing = execFileSync("tar", ["-tzf", tarPath], { encoding: "utf8" })
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  for (const entry of listing) {
+    const normalized = entry.replace(/^\.?\//, "");
+    if (
+      !normalized ||
+      normalized.startsWith("/") ||
+      normalized.includes("..") ||
+      normalized.includes("\0")
+    ) {
+      throw new Error(`${label}: refused unsafe path ${entry}`);
+    }
+    if (normalized.endsWith("/")) continue;
+    if (!normalized.startsWith("assets/")) {
+      throw new Error(`${label}: refused non-assets path ${entry}`);
+    }
+    const ext = path.extname(normalized).toLowerCase();
+    if (!ALLOWED_ASSET_EXT.has(ext)) {
+      throw new Error(`${label}: refused non-image path ${entry}`);
+    }
+  }
+  console.log(`seed: extracting ${label} → public/ (${listing.length} entries)`);
+  execFileSync("tar", ["-xzf", tarPath, "-C", ASSET_ROOT], { stdio: "inherit" });
+}
+
 function extractAssetsOverlay() {
   mkdirSync(ASSET_ROOT, { recursive: true });
   // Full archive only when public assets are missing (first deploy / cold start).
   if (existsSync(ASSETS_TAR) && !existsSync(path.join(ASSET_ROOT, "assets"))) {
-    console.log("seed: extracting seed/assets.tar.gz → public/");
-    execFileSync("tar", ["-xzf", ASSETS_TAR, "-C", ASSET_ROOT], { stdio: "inherit" });
+    safeExtractTar(ASSETS_TAR, "seed/assets.tar.gz");
   }
-  // Always apply small repair overlay (clean chem option figures, etc.).
+  // Optional repair overlay (image-only under assets/).
   if (existsSync(ASSETS_REPAIR_TAR)) {
-    console.log("seed: applying seed/assets-repair.tar.gz overlay");
-    execFileSync("tar", ["-xzf", ASSETS_REPAIR_TAR, "-C", ASSET_ROOT], { stdio: "inherit" });
+    safeExtractTar(ASSETS_REPAIR_TAR, "seed/assets-repair.tar.gz");
   }
 }
 
@@ -382,9 +410,10 @@ async function main() {
   }
 
   const needsSsl = !/localhost|127\.0\.0\.1/i.test(url) && !/[?&]sslmode=disable/i.test(url);
+  const allowInsecureSsl = process.env.PGSSL_REJECT_UNAUTHORIZED === "false";
   const client = new pg.Client({
     connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url,
-    ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
+    ssl: needsSsl ? { rejectUnauthorized: !allowInsecureSsl } : undefined,
   });
   await client.connect();
   try {

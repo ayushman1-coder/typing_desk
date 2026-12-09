@@ -1,11 +1,17 @@
 import { z } from "zod";
 import { sql, sqlOne } from "@/lib/db";
-import { getOrCreateGuestId } from "@/lib/guest";
+import {
+  GuestQuotaError,
+  clientKeyFromRequest,
+  getOptionalGuestId,
+  getOrCreateGuestId,
+} from "@/lib/guest";
 import { json, jsonError, requireSameOrigin } from "@/lib/http";
 import { getQuestionsByIds } from "@/lib/questions";
 
 export async function GET() {
-  const guestId = await getOrCreateGuestId();
+  const guestId = await getOptionalGuestId();
+  if (!guestId) return json({ bookmarks: [] });
   const rows = await sql<{ question_id: string; created_at: string }>(
     `select question_id, created_at::text from bookmarks where guest_id=$1 order by created_at desc`,
     [guestId],
@@ -20,7 +26,13 @@ export async function GET() {
 export async function POST(req: Request) {
   const bad = requireSameOrigin(req);
   if (bad) return bad;
-  const guestId = await getOrCreateGuestId();
+  let guestId: string;
+  try {
+    guestId = await getOrCreateGuestId({ clientKey: clientKeyFromRequest(req) });
+  } catch (err) {
+    if (err instanceof GuestQuotaError) return jsonError(err.message, err.status);
+    return jsonError("Could not start guest session", 500);
+  }
   let body: unknown;
   try {
     body = await req.json();
@@ -44,7 +56,8 @@ export async function POST(req: Request) {
 export async function DELETE(req: Request) {
   const bad = requireSameOrigin(req);
   if (bad) return bad;
-  const guestId = await getOrCreateGuestId();
+  const guestId = await getOptionalGuestId();
+  if (!guestId) return jsonError("No guest session", 401);
   let body: unknown;
   try {
     body = await req.json();

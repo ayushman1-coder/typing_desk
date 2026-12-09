@@ -5,7 +5,12 @@ import {
   listAttemptsForGuest,
 } from "@/lib/attempts";
 import { filterFromJson } from "@/lib/filters";
-import { requireGuestId } from "@/lib/guest";
+import {
+  GuestQuotaError,
+  clientKeyFromRequest,
+  getOptionalGuestId,
+  requireGuestId,
+} from "@/lib/guest";
 import { json, jsonError, requireSameOrigin } from "@/lib/http";
 
 const createSchema = z.object({
@@ -21,7 +26,8 @@ const createSchema = z.object({
 });
 
 export async function GET(req: Request) {
-  const guestId = await requireGuestId();
+  const guestId = await getOptionalGuestId();
+  if (!guestId) return json({ attempts: [] });
   const sp = new URL(req.url).searchParams;
   const limit = Number(sp.get("limit") ?? 50);
   const offset = Number(sp.get("offset") ?? 0);
@@ -46,7 +52,13 @@ export async function POST(req: Request) {
   const forbidden = requireSameOrigin(req);
   if (forbidden) return forbidden;
 
-  const guestId = await requireGuestId();
+  let guestId: string;
+  try {
+    guestId = await requireGuestId({ clientKey: clientKeyFromRequest(req) });
+  } catch (err) {
+    if (err instanceof GuestQuotaError) return jsonError(err.message, err.status);
+    throw err;
+  }
   let body: unknown;
   try {
     body = await req.json();

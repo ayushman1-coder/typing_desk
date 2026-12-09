@@ -1,10 +1,10 @@
-import { requireGuestId } from "@/lib/guest";
+import { getOptionalGuestId } from "@/lib/guest";
 import { json, jsonError } from "@/lib/http";
 import { countQuestions, listQuestionIds } from "@/lib/questions";
 import { sql } from "@/lib/db";
 
 export async function GET(req: Request) {
-  await requireGuestId();
+  await getOptionalGuestId();
   const sp = new URL(req.url).searchParams;
   const q = sp.get("q")?.trim() ?? "";
   if (q.length < 2) return jsonError("q must be at least 2 characters", 400);

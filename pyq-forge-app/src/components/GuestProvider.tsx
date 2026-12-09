@@ -14,8 +14,19 @@ export function GuestProvider({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/guest", { credentials: "include" });
-        const data = await res.json();
+        const peek = await fetch("/api/guest", { credentials: "include" });
+        const peekData = (await peek.json().catch(() => ({}))) as { id?: string | null };
+        if (cancelled) return;
+        if (peekData.id) {
+          setGuestId(peekData.id);
+          return;
+        }
+        const res = await fetch("/api/guest", {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+        });
+        const data = (await res.json().catch(() => ({}))) as { id?: string | null };
         if (!cancelled) setGuestId(data.id || null);
       } catch {
         if (!cancelled) setGuestId(null);

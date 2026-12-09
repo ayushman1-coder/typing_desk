@@ -1,7 +1,11 @@
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { sql, sqlOne } from "@/lib/db";
-import { requireGuestId } from "@/lib/guest";
+import {
+  GuestQuotaError,
+  clientKeyFromRequest,
+  requireGuestId,
+} from "@/lib/guest";
 import { json, jsonError, requireSameOrigin } from "@/lib/http";
 
 const schema = z.object({
@@ -14,7 +18,13 @@ export async function POST(req: Request) {
   const forbidden = requireSameOrigin(req);
   if (forbidden) return forbidden;
 
-  const guestId = await requireGuestId();
+  let guestId: string;
+  try {
+    guestId = await requireGuestId({ clientKey: clientKeyFromRequest(req) });
+  } catch (err) {
+    if (err instanceof GuestQuotaError) return jsonError(err.message, err.status);
+    throw err;
+  }
   let body: unknown;
   try {
     body = await req.json();
