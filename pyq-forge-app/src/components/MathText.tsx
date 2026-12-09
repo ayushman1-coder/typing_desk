@@ -11,22 +11,48 @@ function escapeHtml(value: string) {
     .replace(/>/g, "&gt;");
 }
 
-function renderLatex(src: string, displayMode: boolean) {
+/** Repair common OCR / export glitches across the full PYQ bank (all years). */
+function repairLatex(src: string): string {
   let cleaned = src
     .replace(/\r\n/g, "\n")
-    // Some imports store a literal \n sequence inside latex
     .replace(/\\n/g, "\n")
     .replace(/\n+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  // Common OCR/export glitches in unit vectors / blanks
+
   cleaned = cleaned
+    // unit vectors: k ^ → \hat{k}
     .replace(/\b([ijk])\s*\^\s*(?=$|[^a-zA-Z{])/g, "\\hat{$1}")
-    .replace(/_{3,}/g, "\\_\\_\\_\\_");
+    // fill blanks
+    .replace(/_{3,}/g, "\\_\\_\\_\\_")
+    // broken arrows / display style
+    .replace(/\\long\s+right\s+arrow/gi, "\\longrightarrow")
+    .replace(/\\long\s+left\s+arrow/gi, "\\longleftarrow")
+    .replace(/\\displaystyle/g, "\\displaystyle")
+    .replace(/\\display\s*style/g, "\\displaystyle")
+    // \sqrtg / 5\sqrt → proper sqrt
+    .replace(/\\sqrtg\b/g, "\\sqrt{g}")
+    .replace(/\\sqrt([a-zA-Z0-9])/g, "\\sqrt{$1}")
+    .replace(/\\sqrt\s*$/g, "\\sqrt{\\ }")
+    // stray line continuations
+    .replace(/\\\s*$/g, "")
+    // orphaned \( ... \end{array} \) fragments
+    .replace(/\\\(\s*/g, "")
+    .replace(/\s*\\\)/g, "");
+
+  if (!/\\begin\{array\}/.test(cleaned) && /\\end\{array\}/.test(cleaned)) {
+    cleaned = cleaned.replace(/\\end\{array\}/g, "");
+  }
+
+  return cleaned.trim();
+}
+
+function renderLatex(src: string, displayMode: boolean) {
+  const cleaned = repairLatex(src);
   if (!cleaned) return "";
   try {
     return katex.renderToString(cleaned, {
-      throwOnError: false,
+      throwOnError: true,
       displayMode,
       strict: "ignore",
       trust: false,
@@ -38,7 +64,8 @@ function renderLatex(src: string, displayMode: boolean) {
       },
     });
   } catch {
-    return escapeHtml(cleaned);
+    // Prefer readable text over KaTeX red error boxes for irreparable fragments.
+    return `<span class="math-fallback font-mono text-[0.95em]">${escapeHtml(cleaned)}</span>`;
   }
 }
 
@@ -86,7 +113,6 @@ function splitMixedLatex(src: string): Part[] {
 /** Put Statement I / II, Assertion / Reason, List I / II on their own lines. */
 function structureProse(text: string): string {
   let t = text.replace(/\r\n/g, "\n");
-  // Normalize literal backslash-n sequences sometimes present in imports
   t = t.replace(/\\n/g, "\n");
 
   t = t.replace(/\s*(Statement\s*[-–:]?\s*I{1,3}\s*:)/gi, "\n\n$1");
@@ -94,9 +120,7 @@ function structureProse(text: string): string {
   t = t.replace(/\s*(Reason\s*\(?\s*R\s*\)?\s*:)/gi, "\n\n$1");
   t = t.replace(/\s*(List\s*[-–]?\s*I{1,3}\b[^\n]*)/gi, "\n\n$1");
   t = t.replace(/\s*(Case\s*[-–:]?\s*(?:I{1,3}|[0-9]+)\s*:)/gi, "\n\n$1");
-  // Roman enumeration used as I. / II. clauses
   t = t.replace(/(^|[\n.])\s*((?:I{1,3}|IV))\s*[\.:)]\s+/gm, "$1\n\n$2. ");
-  // Option-like (A) (B) blocks in stems
   t = t.replace(/\s*(\([A-D]\))\s+/g, "\n$1 ");
   return t.replace(/\n{3,}/g, "\n\n").trim();
 }
@@ -138,7 +162,7 @@ function joinParts(parts: Part[]): string {
 function looksLikeProse(src: string): boolean {
   if (/\n/.test(src)) return true;
   if (
-    /\b(Statement|Assertion|Reason|Match List|Given below|Choose the|List-I|List I)\b/i.test(
+    /\b(Statement|Assertion|Reason|Match List|Given below|Choose the|List-I|List I|Column)\b/i.test(
       src,
     )
   ) {
@@ -147,9 +171,7 @@ function looksLikeProse(src: string): boolean {
   const words = src.trim().split(/\s+/).filter(Boolean).length;
   const commands = (src.match(/\\[a-zA-Z]+/g) || []).length;
   if (words >= 10 && commands <= Math.max(2, words / 4)) return true;
-  // Options like "A, C & D Only"
   if (/^[A-E,\s&]+(?:only)?$/i.test(src.trim()) && src.includes("&")) return true;
-  // Fill blanks
   if (/_{3,}/.test(src) && words >= 4) return true;
   return false;
 }
@@ -161,9 +183,8 @@ function looksLikeLatexBlock(src: string): boolean {
 }
 
 /**
- * Renders dataset latex safely via KaTeX only (never raw HTML).
- * Handles glued $math$, Statement I/II line breaks, and prose stems that
- * used to be wrongly fed to KaTeX as a single formula.
+ * Renders PYQ latex for every year/paper/chapter via KaTeX.
+ * Applies globally (not limited to recent years).
  */
 export function MathText({
   latex,
@@ -188,17 +209,14 @@ export function MathText({
       return joinParts(parts);
     }
 
-    // No delimiters: decide prose vs pure latex
     if (looksLikeProse(src) && !looksLikeLatexBlock(src)) {
       return proseToHtml(src);
     }
 
-    // Match-list / cases / equation blocks without $ — strip newlines for KaTeX
     if (looksLikeLatexBlock(src) || /\\[a-zA-Z]+/.test(src)) {
       return renderLatex(src, display || src.length > 80 || /\\begin\{/.test(src));
     }
 
-    // Plain sentence
     return proseToHtml(src);
   }, [latex, display]);
 
