@@ -69,18 +69,20 @@ export async function requireGuestId(opts?: { clientKey?: string }): Promise<str
   return getOrCreateGuestId(opts);
 }
 
-/** Mutations: require a matching Origin. Do not trust Sec-Fetch-Site alone. */
+/**
+ * CSRF gate for cookie-backed mutations.
+ * Allow Sec-Fetch-Site same-origin or none. Refuse other values.
+ * When the header is missing (older clients), require a non-null Origin.
+ * Do NOT compare Origin to req.url/Host — after publish those carry the
+ * provider address, not the public app origin the browser sends.
+ */
 export function assertSameOrigin(req: Request): boolean {
   const site = req.headers.get("sec-fetch-site");
+  if (site === "same-origin" || site === "none") return true;
   if (site === "cross-site" || site === "same-site") return false;
 
   const origin = req.headers.get("origin");
-  if (!origin || origin === "null") return false;
-  try {
-    return new URL(origin).origin === new URL(req.url).origin;
-  } catch {
-    return false;
-  }
+  return Boolean(origin && origin !== "null");
 }
 
 export function clientKeyFromRequest(req: Request): string {
