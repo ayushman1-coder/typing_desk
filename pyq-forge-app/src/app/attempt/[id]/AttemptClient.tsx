@@ -6,7 +6,10 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { OptionList } from "@/components/OptionList";
 import { QuestionCard } from "@/components/QuestionCard";
-import { QuestionPalette } from "@/components/QuestionPalette";
+import {
+  PaletteLegend,
+  QuestionPalette,
+} from "@/components/QuestionPalette";
 import { ReportDialog } from "@/components/ReportDialog";
 import { Timer } from "@/components/Timer";
 import { MathText } from "@/components/MathText";
@@ -36,6 +39,7 @@ export default function AttemptClient() {
   const [error, setError] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const [activeSubject, setActiveSubject] = useState<string>("physics");
   const startedRef = useRef(0);
   const currentIdRef = useRef<string | null>(null);
   const submittingRef = useRef(false);
@@ -256,9 +260,30 @@ export default function AttemptClient() {
   }
 
   const palette = useMemo(
-    () => questions.map((x) => ({ position: x.position, status: x.status })),
+    () =>
+      questions.map((x) => ({
+        position: x.position,
+        status: x.status,
+        subjectId: x.question?.subject_id ?? null,
+      })),
     [questions],
   );
+
+  const subjectSections = useMemo(() => {
+    const order = ["physics", "chemistry", "mathematics"];
+    return order
+      .map((id) => ({
+        id,
+        label: id.charAt(0).toUpperCase() + id.slice(1),
+        items: questions.filter((q) => (q.question?.subject_id || "").toLowerCase() === id),
+      }))
+      .filter((s) => s.items.length > 0);
+  }, [questions]);
+
+  useEffect(() => {
+    const sub = (current?.question?.subject_id || "").toLowerCase();
+    if (sub) setActiveSubject(sub);
+  }, [current?.question?.subject_id]);
 
   if (error && !data) {
     return <div className="p-6 text-danger">{error}</div>;
@@ -283,8 +308,9 @@ export default function AttemptClient() {
             {isTest && !submitted ? (
               <Timer endsAt={attempt.expires_at} onExpire={onExpire} />
             ) : null}
-            <span className="text-sm text-muted">
-              Q {current.position}/{questions.length}
+            <span className="text-sm text-muted capitalize">
+              {(q.subject_id || "section").replace(/_/g, " ")} · Q {current.position}/
+              {questions.length}
             </span>
             {!submitted ? (
               <button className="btn btn-primary" disabled={busy} onClick={() => submit(false)} type="button">
@@ -335,8 +361,30 @@ export default function AttemptClient() {
         onClose={() => setReportOpen(false)}
       />
 
-      <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 lg:grid-cols-[1fr_280px]">
+      <div className="mx-auto grid max-w-7xl gap-4 px-4 py-4 lg:grid-cols-[1fr_300px]">
         <div className="space-y-4">
+          {subjectSections.length > 1 ? (
+            <div className="flex flex-wrap gap-2">
+              {subjectSections.map((section) => (
+                <button
+                  key={section.id}
+                  type="button"
+                  className={
+                    activeSubject === section.id ? "btn btn-primary" : "btn btn-ghost"
+                  }
+                  onClick={() => {
+                    setActiveSubject(section.id);
+                    const first = section.items[0];
+                    if (first) void jump(first.position);
+                  }}
+                >
+                  {section.label}
+                  <span className="ml-2 text-xs opacity-80">({section.items.length})</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
           <QuestionCard
             qNo={q.q_no ?? current.position}
             subject={q.subject_id}
@@ -472,44 +520,19 @@ export default function AttemptClient() {
         </div>
 
         <aside className="space-y-3">
-          <QuestionPalette items={palette} current={current.position} onJump={jump} />
-          <div className="panel space-y-1 rounded-xl p-3 text-xs text-muted">
-            <div>
-              <span
-                className="mr-2 inline-block h-3 w-3 rounded-sm"
-                style={{ background: "var(--palette-not-visited)" }}
-              />
-              Not visited
-            </div>
-            <div>
-              <span
-                className="mr-2 inline-block h-3 w-3 rounded-sm"
-                style={{ background: "var(--palette-not-answered)" }}
-              />
-              Not answered
-            </div>
-            <div>
-              <span
-                className="mr-2 inline-block h-3 w-3 rounded-sm"
-                style={{ background: "var(--palette-answered)" }}
-              />
-              Answered
-            </div>
-            <div>
-              <span
-                className="mr-2 inline-block h-3 w-3 rounded-sm"
-                style={{ background: "var(--palette-marked)" }}
-              />
-              Marked
-            </div>
-            <div>
-              <span
-                className="mr-2 inline-block h-3 w-3 rounded-sm"
-                style={{ background: "var(--palette-answered-marked)" }}
-              />
-              Answered + marked
-            </div>
-          </div>
+          <QuestionPalette
+            items={palette}
+            current={current.position}
+            onJump={jump}
+            groupBySubject={subjectSections.length > 1}
+            activeSubject={activeSubject}
+            onSubjectChange={(subject) => {
+              setActiveSubject(subject);
+              const first = subjectSections.find((s) => s.id === subject)?.items[0];
+              if (first) void jump(first.position);
+            }}
+          />
+          <PaletteLegend />
         </aside>
       </div>
     </div>

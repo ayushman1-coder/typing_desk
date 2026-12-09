@@ -110,7 +110,12 @@ export async function listQuestionIds(f: QuestionFilters = {}): Promise<string[]
   const { whereSql, params } = buildWhere(f);
   let order = "q.year nulls last, q.paper_id nulls last, q.q_no nulls last, q.id";
   if (f.order === "random") order = "random()";
-  if (f.order === "q_no") order = "q.q_no nulls last, q.id";
+  if (f.order === "q_no") {
+    // Full papers: Physics → Chemistry → Maths, then q_no (CBT-style sections).
+    order = f.paperId
+      ? `case q.subject_id when 'physics' then 1 when 'chemistry' then 2 when 'mathematics' then 3 else 4 end, q.q_no nulls last, q.id`
+      : "q.q_no nulls last, q.id";
+  }
   const limit = Math.min(Math.max(f.limit ?? 50, 1), 500);
   const offset = Math.max(f.offset ?? 0, 0);
   params.push(limit);

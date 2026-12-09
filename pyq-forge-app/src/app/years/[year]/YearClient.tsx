@@ -1,27 +1,46 @@
 "use client";
 
-
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EmptyState } from "@/components/EmptyState";
+
+function shiftLabel(shift: number | null | undefined) {
+  if (shift == null) return "Shift not specified";
+  if (shift === 1) return "Shift 1 (Morning)";
+  if (shift === 2) return "Shift 2 (Afternoon)";
+  return `Shift ${shift}`;
+}
+
+function sessionHeading(label: string | null | undefined) {
+  const raw = (label || "").trim();
+  if (!raw) return "Session";
+  if (/session$/i.test(raw)) return raw;
+  return `${raw} session`;
+}
 
 export default function YearClient() {
   const params = useParams<{ year: string }>();
   const year = params.year;
   const [tree, setTree] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setLoading(true);
+    setError(null);
     fetch("/api/meta/years", { credentials: "include" })
-      .then((r) => r.json())
-      .then((d) =>
-        setTree((d.years || []).find((y: any) => String(y.year) === String(year)) || null),
-      )
+      .then(async (r) => {
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || d.detail || "Failed to load years");
+        setTree((d.years || []).find((y: any) => String(y.year) === String(year)) || null);
+      })
+      .catch((e) => setError(String(e.message || e)))
       .finally(() => setLoading(false));
   }, [year]);
 
   if (loading) return <p className="text-muted">Loading {year}…</p>;
+  if (error) return <p className="text-danger">{error}</p>;
   if (!tree) {
     return (
       <EmptyState title={`No data for ${year}`} body="This year has no imported papers yet." />
@@ -42,11 +61,11 @@ export default function YearClient() {
         </p>
       </div>
       {(tree.sessions || []).map((session: any) => (
-        <section key={String(session.label)} className="panel rounded-xl p-4">
-          <h2 className="text-lg font-semibold">{session.label || "Session"} session</h2>
+        <section key={String(session.label ?? "session")} className="panel rounded-xl p-4">
+          <h2 className="text-lg font-semibold">{sessionHeading(session.label)}</h2>
           <div className="mt-3 space-y-4">
             {(session.dates || []).map((date: any) => (
-              <div key={String(date.examDate)}>
+              <div key={String(date.examDate ?? "date")}>
                 <div className="text-sm font-medium text-muted">
                   Exam date: {date.examDate || "—"}
                 </div>
@@ -57,7 +76,7 @@ export default function YearClient() {
                       href={`/papers/${shift.paperId}`}
                       className="rounded-lg border border-border bg-elevated p-3 hover:border-brand"
                     >
-                      <div className="font-semibold">Shift {shift.shift ?? "—"}</div>
+                      <div className="font-semibold">{shiftLabel(shift.shift)}</div>
                       <div className="text-sm text-muted">{shift.questionCount} questions</div>
                     </Link>
                   ))}

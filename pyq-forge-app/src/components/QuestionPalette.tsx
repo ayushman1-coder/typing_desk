@@ -2,7 +2,7 @@
 
 import clsx from "clsx";
 
-const COLORS: Record<string, string> = {
+export const PALETTE_COLORS: Record<string, string> = {
   not_visited: "var(--palette-not-visited)",
   not_answered: "var(--palette-not-answered)",
   answered: "var(--palette-answered)",
@@ -10,34 +10,117 @@ const COLORS: Record<string, string> = {
   answered_marked_for_review: "var(--palette-answered-marked)",
 };
 
+export const PALETTE_LEGEND: Array<{ status: string; label: string }> = [
+  { status: "not_visited", label: "Not visited" },
+  { status: "not_answered", label: "Visited / not answered" },
+  { status: "answered", label: "Answered" },
+  { status: "marked_for_review", label: "Marked for review" },
+  { status: "answered_marked_for_review", label: "Answered + marked for review" },
+];
+
+export type PaletteItem = {
+  position: number;
+  status: string;
+  subjectId?: string | null;
+};
+
+const SUBJECT_LABELS: Record<string, string> = {
+  physics: "Physics",
+  chemistry: "Chemistry",
+  mathematics: "Mathematics",
+};
+
+const SUBJECT_ORDER = ["physics", "chemistry", "mathematics"];
+
 export function QuestionPalette({
   items,
   current,
   onJump,
+  groupBySubject = false,
+  activeSubject,
+  onSubjectChange,
 }: {
-  items: Array<{ position: number; status: string }>;
+  items: PaletteItem[];
   current: number;
   onJump: (position: number) => void;
+  groupBySubject?: boolean;
+  activeSubject?: string | null;
+  onSubjectChange?: (subject: string) => void;
 }) {
+  const groups = groupBySubject
+    ? SUBJECT_ORDER.map((id) => ({
+        id,
+        label: SUBJECT_LABELS[id] || id,
+        items: items.filter((item) => (item.subjectId || "").toLowerCase() === id),
+      })).filter((g) => g.items.length > 0)
+    : [
+        {
+          id: "all",
+          label: "Questions",
+          items,
+        },
+      ];
+
   return (
     <div className="panel rounded-xl p-3">
-      <div className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">Question palette</div>
-      <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
-        {items.map((item) => (
-          <button
-            key={item.position}
-            type="button"
-            onClick={() => onJump(item.position)}
-            className={clsx(
-              "h-9 rounded-md text-sm font-semibold",
-              current === item.position && "ring-2 ring-brand",
-            )}
-            style={{ background: COLORS[item.status] || COLORS.not_visited }}
-          >
-            {item.position}
-          </button>
+      <div className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
+        Question palette
+      </div>
+      <div className="space-y-4">
+        {groups.map((group) => (
+          <div key={group.id}>
+            {groupBySubject ? (
+              <button
+                type="button"
+                onClick={() => onSubjectChange?.(group.id)}
+                className={clsx(
+                  "mb-2 w-full rounded-md px-2 py-1 text-left text-sm font-semibold",
+                  activeSubject === group.id
+                    ? "bg-brand/15 text-brand"
+                    : "text-muted hover:bg-elevated",
+                )}
+              >
+                {group.label}
+                <span className="ml-2 font-normal text-muted">({group.items.length})</span>
+              </button>
+            ) : null}
+            <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
+              {group.items.map((item) => (
+                <button
+                  key={item.position}
+                  type="button"
+                  onClick={() => onJump(item.position)}
+                  className={clsx(
+                    "h-9 rounded-md text-sm font-semibold",
+                    current === item.position && "ring-2 ring-brand",
+                  )}
+                  style={{
+                    background: PALETTE_COLORS[item.status] || PALETTE_COLORS.not_visited,
+                  }}
+                >
+                  {item.position}
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+export function PaletteLegend() {
+  return (
+    <div className="panel space-y-1 rounded-xl p-3 text-xs text-muted">
+      {PALETTE_LEGEND.map((row) => (
+        <div key={row.status}>
+          <span
+            className="mr-2 inline-block h-3 w-3 rounded-sm"
+            style={{ background: PALETTE_COLORS[row.status] }}
+          />
+          {row.label}
+        </div>
+      ))}
     </div>
   );
 }
