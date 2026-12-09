@@ -450,7 +450,7 @@ export default function AttemptClient() {
           ) : null}
 
           <QuestionCard
-            qNo={q.q_no ?? current.position}
+            qNo={current.position}
             subject={q.subject_id}
             chapter={q.chapter_name}
             type={q.type}

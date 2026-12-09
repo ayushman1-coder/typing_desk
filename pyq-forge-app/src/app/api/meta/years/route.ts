@@ -64,9 +64,6 @@ export async function GET() {
     return json({ years: [...years.values()] });
   } catch (err) {
     console.error("meta/years", err);
-    return json(
-      { error: "Server error", detail: err instanceof Error ? err.message : String(err) },
-      { status: 500 },
-    );
+    return json({ error: "Server error" }, { status: 500 });
   }
 }

@@ -11,6 +11,57 @@ function escapeHtml(value: string) {
     .replace(/>/g, "&gt;");
 }
 
+function toMathrmFormula(token: string): string {
+  const body = token.replace(/([A-Za-z\)])(\d+)/g, "$1_$2");
+  return `$\\mathrm{${body}}$`;
+}
+
+/**
+ * Convert plain chem formulas in prose to KaTeX (K2CO3 → $\mathrm{K_2CO_3}$).
+ * Skips regions that are already math-delimited.
+ */
+function sanitizeChemFormulas(src: string): string {
+  if (!src) return src;
+  const parts = src.split(/(\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\])/g);
+  return parts
+    .map((part, i) => {
+      if (i % 2 === 1) return part; // already math
+      let t = part;
+      // Collapse OCR-spaced formulas: "K 2 CO 3", "H 2 SO 4", "KC N"
+      t = t.replace(/\bK\s*2\s*CO\s*3\b/gi, "K2CO3");
+      t = t.replace(/\bK\s*2\s*Cr\s*2\s*O\s*7\b/gi, "K2Cr2O7");
+      t = t.replace(/\bNa\s*2\s*CO\s*3\b/gi, "Na2CO3");
+      t = t.replace(/\bCa\s*CO\s*3\b/gi, "CaCO3");
+      t = t.replace(/\bH\s*2\s*SO\s*4\b/gi, "H2SO4");
+      t = t.replace(/\bH\s*2\s*O\s*2\b/gi, "H2O2");
+      t = t.replace(/\bH\s*2\s*O\b/gi, "H2O");
+      t = t.replace(/\bH\s*3\s*O\b/gi, "H3O");
+      t = t.replace(/\bKC\s*N\b/gi, "KCN");
+      t = t.replace(/\bNH\s*3\b/gi, "NH3");
+      t = t.replace(/\bCO\s*2\b/gi, "CO2");
+      t = t.replace(/\bCH\s*3\b/g, "CH3");
+      t = t.replace(/\bCH\s*2\b/g, "CH2");
+
+      // Common closed-form tokens (order: longer first).
+      t = t.replace(
+        /\b(K2Cr2O7|KMnO4|K2CO3|Na2CO3|CaCO3|H2SO4|H2O2|H3PO4|HNO3|NH4Cl|CH3OH|C2H5OH|H2O|H3O|NH3|CO2|SO2|SO3|NO2|N2O|O2|N2|Cl2|Br2|I2|H2S|KCN|NaCN|NaOH|KOH|HCl|HBr|HF)\b/g,
+        (m) => toMathrmFormula(m),
+      );
+      // Generic element+digit formulas: Fe2O3, CuSO4, C2H5, CH3, etc.
+      t = t.replace(
+        /\b([A-Z][a-z]?(?:\d+[A-Z][a-z]?)*\d+)\b/g,
+        (m) => {
+          if (/^\d+$/.test(m)) return m;
+          // Avoid years / pure numbers already excluded; skip very long OCR glue.
+          if (m.length > 12) return m;
+          return toMathrmFormula(m);
+        },
+      );
+      return t;
+    })
+    .join("");
+}
+
 /** Repair common OCR / export glitches across the full PYQ bank (all years). */
 function repairLatex(src: string): string {
   let cleaned = src
@@ -196,8 +247,9 @@ export function MathText({
   className?: string;
 }) {
   const html = useMemo(() => {
-    const src = latex || "";
-    if (!src.trim()) return "";
+    const raw = latex || "";
+    if (!raw.trim()) return "";
+    const src = sanitizeChemFormulas(raw);
 
     const hasDelim =
       src.includes("$") || src.includes("\\(") || src.includes("\\[");

@@ -1,5 +1,5 @@
 import { sql, sqlOne } from "@/lib/db";
-import { requireGuestId } from "@/lib/guest";
+import { getOptionalGuestId } from "@/lib/guest";
 import { json, jsonError, requireSameOrigin } from "@/lib/http";
 
 export async function DELETE(
@@ -10,7 +10,8 @@ export async function DELETE(
   if (forbidden) return forbidden;
 
   const { id } = await ctx.params;
-  const guestId = await requireGuestId();
+  const guestId = await getOptionalGuestId();
+  if (!guestId) return jsonError("No guest session", 401);
 
   const existing = await sqlOne<{ id: string }>(
     `select id from saved_custom_tests where id=$1 and guest_id=$2`,

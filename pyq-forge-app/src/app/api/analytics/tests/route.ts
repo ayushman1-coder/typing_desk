@@ -1,10 +1,11 @@
 import { sql } from "@/lib/db";
-import { getOrCreateGuestId } from "@/lib/guest";
+import { getOptionalGuestId } from "@/lib/guest";
 import { json } from "@/lib/http";
 
 export async function GET(req: Request) {
-  const guestId = await getOrCreateGuestId();
+  const guestId = await getOptionalGuestId();
   const sp = new URL(req.url).searchParams;
+  if (!guestId) return json({ tests: [] });
   const limit = Math.min(Math.max(Number(sp.get("limit") ?? 100) || 100, 1), 200);
   const offset = Math.max(Number(sp.get("offset") ?? 0) || 0, 0);
 

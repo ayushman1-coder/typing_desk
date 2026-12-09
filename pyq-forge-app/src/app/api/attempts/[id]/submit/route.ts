@@ -3,7 +3,7 @@ import {
   getOwnedAttempt,
   submitAttempt,
 } from "@/lib/attempts";
-import { requireGuestId } from "@/lib/guest";
+import { getOptionalGuestId } from "@/lib/guest";
 import { json, jsonError, requireSameOrigin } from "@/lib/http";
 
 export async function POST(
@@ -14,7 +14,8 @@ export async function POST(
   if (forbidden) return forbidden;
 
   const { id } = await ctx.params;
-  const guestId = await requireGuestId();
+  const guestId = await getOptionalGuestId();
+  if (!guestId) return jsonError("No guest session", 401);
   const attempt = await getOwnedAttempt(id, guestId);
   if (!attempt) return jsonError("Attempt not found", 404);
 

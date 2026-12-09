@@ -11,9 +11,10 @@ if (url === "" || files.length === 0) {
 }
 
 const needsSsl = !/localhost|127\.0\.0\.1/i.test(url) && !/[?&]sslmode=disable/i.test(url);
+const allowInsecureSsl = process.env.PGSSL_REJECT_UNAUTHORIZED === "false";
 const client = new pg.Client({
   connectionString: process.env.DATABASE_URL_UNPOOLED?.trim() || url,
-  ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
+  ssl: needsSsl ? { rejectUnauthorized: !allowInsecureSsl } : undefined,
 });
 await client.connect();
 try {

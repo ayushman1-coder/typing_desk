@@ -14,10 +14,11 @@ function createPool() {
     databaseUrl !== "" &&
     !/localhost|127\.0\.0\.1/i.test(databaseUrl) &&
     !/[?&]sslmode=disable/i.test(databaseUrl);
+  const allowInsecureSsl = process.env.PGSSL_REJECT_UNAUTHORIZED === "false";
   return new pg.Pool({
     connectionString: databaseUrl,
     max: 5,
-    ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
+    ssl: needsSsl ? { rejectUnauthorized: !allowInsecureSsl } : undefined,
   });
 }
 

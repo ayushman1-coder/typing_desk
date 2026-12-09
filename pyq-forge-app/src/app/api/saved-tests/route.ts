@@ -1,7 +1,12 @@
 import { nanoid } from "nanoid";
 import { z } from "zod";
 import { sql } from "@/lib/db";
-import { requireGuestId } from "@/lib/guest";
+import {
+  GuestQuotaError,
+  clientKeyFromRequest,
+  getOptionalGuestId,
+  requireGuestId,
+} from "@/lib/guest";
 import { json, jsonError, requireSameOrigin } from "@/lib/http";
 
 const createSchema = z.object({
@@ -14,7 +19,8 @@ const createSchema = z.object({
 });
 
 export async function GET() {
-  const guestId = await requireGuestId();
+  const guestId = await getOptionalGuestId();
+  if (!guestId) return json({ savedTests: [] });
   const rows = await sql<{
     id: string;
     name: string;
@@ -40,7 +46,13 @@ export async function POST(req: Request) {
   const forbidden = requireSameOrigin(req);
   if (forbidden) return forbidden;
 
-  const guestId = await requireGuestId();
+  let guestId: string;
+  try {
+    guestId = await requireGuestId({ clientKey: clientKeyFromRequest(req) });
+  } catch (err) {
+    if (err instanceof GuestQuotaError) return jsonError(err.message, err.status);
+    throw err;
+  }
   let body: unknown;
   try {
     body = await req.json();

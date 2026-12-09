@@ -1,9 +1,10 @@
 import { sql } from "@/lib/db";
-import { getOrCreateGuestId } from "@/lib/guest";
+import { getOptionalGuestId } from "@/lib/guest";
 import { json } from "@/lib/http";
 
 export async function GET() {
-  const guestId = await getOrCreateGuestId();
+  const guestId = await getOptionalGuestId();
+  if (!guestId) return json({ chapters: [] });
   const rows = await sql(
     `select c.id as chapter_id, c.name as chapter_name, c.subject_id,
             (select count(*)::int from questions qq where qq.chapter_id=c.id) as available,
