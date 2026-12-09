@@ -11,11 +11,14 @@ export const PALETTE_COLORS: Record<string, string> = {
 };
 
 export const PALETTE_LEGEND: Array<{ status: string; label: string }> = [
-  { status: "not_visited", label: "Not visited" },
-  { status: "not_answered", label: "Visited / not answered" },
-  { status: "answered", label: "Answered" },
-  { status: "marked_for_review", label: "Marked for review" },
-  { status: "answered_marked_for_review", label: "Answered + marked for review" },
+  { status: "not_visited", label: "Not visited (grey)" },
+  { status: "not_answered", label: "Visited / not answered (red)" },
+  { status: "answered", label: "Answered (green)" },
+  { status: "marked_for_review", label: "Marked for review only (purple)" },
+  {
+    status: "answered_marked_for_review",
+    label: "Answered + marked for review (blue)",
+  },
 ];
 
 export type PaletteItem = {

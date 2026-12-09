@@ -85,6 +85,29 @@ export default function AttemptClient() {
     submitted ||
     (attempt?.mode === "practice" && answeredCurrent);
 
+  const markVisitedLocal = useCallback((questionIds: Array<string | null | undefined>) => {
+    const ids = new Set(questionIds.filter(Boolean) as string[]);
+    if (!ids.size) return;
+    setData((prev: any) => {
+      if (!prev?.items) return prev;
+      let changed = false;
+      const items = prev.items.map((item: any) => {
+        if (!ids.has(item.question?.id)) return item;
+        const status = item.response?.status ?? "not_visited";
+        if (status !== "not_visited") return item;
+        changed = true;
+        return {
+          ...item,
+          response: {
+            ...(item.response || {}),
+            status: "not_answered",
+          },
+        };
+      });
+      return changed ? { ...prev, items } : prev;
+    });
+  }, []);
+
   useEffect(() => {
     if (!current) return;
     setSelected(current.selected_option);
@@ -103,11 +126,31 @@ export default function AttemptClient() {
     currentIdRef.current = current.question_id;
   }, [current?.question_id, reveal, data]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  async function flushTime(nextQuestionId?: string | null) {
-    const prev = currentIdRef.current;
-    if (!prev) return;
+  // Mark the open question as visited immediately (palette turns red without waiting to answer).
+  useEffect(() => {
+    if (!current || submitted || !attempt || attempt.status !== "in_progress") return;
+    markVisitedLocal([current.question_id]);
+    void fetch(`/api/attempts/${id}/navigate`, {
+      method: "POST",
+      credentials: "include",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        previousQuestionId: null,
+        nextQuestionId: current.question_id,
+        activeSecondsDelta: 0,
+      }),
+    });
+  }, [current?.question_id, attempt?.id, attempt?.status, submitted, id, markVisitedLocal]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function flushTime(
+    nextQuestionId?: string | null,
+    previousQuestionId?: string | null,
+  ) {
+    const prev =
+      previousQuestionId !== undefined ? previousQuestionId : currentIdRef.current;
+    if (!prev && !nextQuestionId) return;
     const seconds = Math.max(0, Math.round((Date.now() - startedRef.current) / 1000));
-    if (seconds <= 0 && !nextQuestionId) return;
+    markVisitedLocal([prev, nextQuestionId]);
     await fetch(`/api/attempts/${id}/navigate`, {
       method: "POST",
       credentials: "include",
@@ -123,9 +166,14 @@ export default function AttemptClient() {
 
   async function jump(position: number) {
     const target = questions.find((x) => x.position === position);
-    if (!target) return;
-    await flushTime(target.question_id);
+    if (!target || target.position === current?.position) return;
+    const previousId = currentIdRef.current;
+    // Instant UI: switch question + paint visited colour before the network round-trip.
+    markVisitedLocal([previousId, target.question_id]);
+    currentIdRef.current = target.question_id;
+    startedRef.current = Date.now();
     setIndex(questions.findIndex((x) => x.position === position));
+    void flushTime(target.question_id, previousId);
   }
 
   async function saveAnswer(
@@ -165,6 +213,21 @@ export default function AttemptClient() {
     await reload();
     setBusy(false);
     if (extra.andNext && index < questions.length - 1) {
+      const next = questions[index + 1];
+      if (next) {
+        markVisitedLocal([next.question_id]);
+        currentIdRef.current = next.question_id;
+        void fetch(`/api/attempts/${id}/navigate`, {
+          method: "POST",
+          credentials: "include",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            previousQuestionId: current.question_id,
+            nextQuestionId: next.question_id,
+            activeSecondsDelta: 0,
+          }),
+        });
+      }
       setIndex((i) => i + 1);
     }
   }
@@ -490,6 +553,7 @@ export default function AttemptClient() {
               disabled={busy || submitted}
               onClick={() => saveAnswer({ markForReview: true })}
               type="button"
+              title="Purple if unanswered, blue if answered + marked"
             >
               Mark for review
             </button>

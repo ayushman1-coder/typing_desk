@@ -20,22 +20,34 @@ export function QuestionCard({
   return (
     <div className="panel rounded-xl p-5">
       <div className="mb-3 flex flex-wrap items-center gap-2 text-xs text-muted">
-        {qNo != null ? <span className="rounded bg-[color-mix(in_oklab,var(--brand)_12%,transparent)] px-2 py-0.5 font-semibold text-brand-ink">Q{qNo}</span> : null}
+        {qNo != null ? (
+          <span className="rounded bg-[color-mix(in_oklab,var(--brand)_12%,transparent)] px-2 py-0.5 font-semibold text-brand-ink">
+            Q{qNo}
+          </span>
+        ) : null}
         {subject ? <span className="capitalize">{subject}</span> : null}
         {chapter ? <span>· {chapter}</span> : null}
         {type ? <span>· {type.replaceAll("_", " ")}</span> : null}
       </div>
-      <div className="text-[1.05rem] leading-8">
-        <MathText latex={stem} />
-      </div>
-      {images?.length ? (
-        <div className="mt-4 grid gap-3">
-          {images.map((img) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img key={img.url} src={img.url} alt={img.alt || "Question figure"} className="max-h-[420px] w-auto max-w-full rounded-md border border-border bg-white" />
-          ))}
+      {/* Long stems (e.g. multi-paragraph Chem Qs) scroll instead of stretching the page */}
+      <div className="max-h-[min(52vh,560px)] overflow-y-auto overscroll-contain pr-2 [scrollbar-gutter:stable]">
+        <div className="text-[1.05rem] leading-8">
+          <MathText latex={stem} />
         </div>
-      ) : null}
+        {images?.length ? (
+          <div className="mt-4 grid gap-3">
+            {images.map((img) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={img.url}
+                src={img.url}
+                alt={img.alt || "Question figure"}
+                className="max-h-[320px] w-auto max-w-full rounded-md border border-border bg-white"
+              />
+            ))}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
