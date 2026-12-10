@@ -1,0 +1,24 @@
+{
+  "displayable_via_figure_or_fixed": [
+    "chemistry:amines:q003",
+    "chemistry:chemical-bonding-and-molecular-structure:q015",
+    "chemistry:chemical-equilibrium:q016",
+    "chemistry:chemical-equilibrium:q087",
+    "chemistry:chemical-kinetics:q111",
+    "chemistry:d-and-f-block-elements:q023",
+    "chemistry:hydrogen:q001",
+    "chemistry:p-block-elements-group-13-14:q006",
+    "chemistry:redox-reactions:q004",
+    "chemistry:states-of-matter:q008",
+    "chemistry:states-of-matter:q009",
+    "chemistry:surface-chemistry:q118",
+    "chemistry:thermodynamics-c:q010",
+    "mathematics:application-of-derivatives:q021",
+    "mathematics:definite-integration:q145",
+    "mathematics:functions:q002",
+    "physics:mechanical-properties-of-solids:q002",
+    "physics:motion-in-one-dimension:q013",
+    "physics:thermal-properties-of-matter:q013"
+  ],
+  "still_no_page": []
+}
