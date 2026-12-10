@@ -35,15 +35,13 @@ function buildWhere(f: QuestionFilters) {
     where.push(`q.subject_id = any($${params.length})`);
   }
   if (f.chapterIds?.length) {
+    // Always bind as a text[] and use = any(...). A length===1 special-case
+    // previously used `q.chapter_id = $n` while still pushing the array, so
+    // single-chapter pages (Practice) always matched 0 questions.
     params.push(f.chapterIds);
-    // Prefer primary chapter_id; fall back to junction only when needed.
-    if (f.chapterIds.length === 1) {
-      where.push(`q.chapter_id = $${params.length}`);
-    } else {
-      where.push(`(q.chapter_id = any($${params.length}) or exists (
-        select 1 from question_chapters qc where qc.question_id=q.id and qc.chapter_id = any($${params.length})
-      ))`);
-    }
+    where.push(`(q.chapter_id = any($${params.length}) or exists (
+      select 1 from question_chapters qc where qc.question_id=q.id and qc.chapter_id = any($${params.length})
+    ))`);
   }
   if (f.topicIds?.length) {
     params.push(f.topicIds);
