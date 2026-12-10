@@ -1,0 +1,7 @@
+{
+  "assets": "Pack seed/assets.tar.gz on publish; extract on build/start via scripts/extract-assets.mjs",
+  "content": "Restored safe bank; Apr2 chem chapter peers forced; priority chapter polish for $ glue / Choose-in-option; rejected low-similarity peer swaps",
+  "ux": "Chapter title falls back from slug; attempt title no longer raw chemistry:biomolecules",
+  "remaining": "Many OCR match-lists still need PDF/OCR recovery (no trustworthy paper peer at high similarity)",
+  "payload_count": 4118
+}

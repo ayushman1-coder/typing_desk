@@ -75,9 +75,11 @@ function safeExtractTar(tarPath, label) {
 
 function extractAssetsOverlay() {
   mkdirSync(ASSET_ROOT, { recursive: true });
-  // Full archive only when public assets are missing (first deploy / cold start).
+  // Prefer scripts/extract-assets.mjs during build/start; keep seed resilient if called alone.
   if (existsSync(ASSETS_TAR) && !existsSync(path.join(ASSET_ROOT, "assets"))) {
     safeExtractTar(ASSETS_TAR, "seed/assets.tar.gz");
+  } else if (!existsSync(ASSETS_TAR)) {
+    console.warn("seed: seed/assets.tar.gz missing — figure URLs may 404 until assets are packed");
   }
   // Optional repair overlay (image-only under assets/).
   if (existsSync(ASSETS_REPAIR_TAR)) {
