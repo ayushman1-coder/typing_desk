@@ -55,3 +55,4 @@ seed/assets*.tar.gz
 seed/backups/
 seed/reports/*.full.local.json
 scripts/__pycache__/
+seed/reports/remaining_after_hard_recovery.json
