@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const ASSET_ROOT = path.join(ROOT, "public");
+const ASSETS_CRITICAL_TAR = path.join(ROOT, "seed", "assets-critical.tar.gz");
 const ASSETS_TAR = path.join(ROOT, "seed", "assets.tar.gz");
 const ASSETS_REPAIR_TAR = path.join(ROOT, "seed", "assets-repair.tar.gz");
 const ALLOWED_EXT = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"]);
@@ -19,7 +20,8 @@ function safeExtract(tarPath, label, { force = false } = {}) {
     return false;
   }
   const dest = path.join(ASSET_ROOT, "assets");
-  if (!force && existsSync(dest)) {
+  // Critical pack always overlays; full archive only when assets dir is absent.
+  if (!force && label.includes("assets.tar.gz") && !label.includes("critical") && existsSync(dest)) {
     console.log(`extract-assets: public/assets already present — skip ${label}`);
     return false;
   }
@@ -53,7 +55,8 @@ function safeExtract(tarPath, label, { force = false } = {}) {
 }
 
 mkdirSync(ASSET_ROOT, { recursive: true });
-// Full archive: extract when missing. Repair tar always overlays.
+// Publish ships assets-critical.tar.gz (~35MB). Full archive is optional/local.
+safeExtract(ASSETS_CRITICAL_TAR, "seed/assets-critical.tar.gz", { force: true });
 safeExtract(ASSETS_TAR, "seed/assets.tar.gz", { force: false });
 safeExtract(ASSETS_REPAIR_TAR, "seed/assets-repair.tar.gz", { force: true });
 console.log("extract-assets: done");
