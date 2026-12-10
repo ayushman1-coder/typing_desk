@@ -45,9 +45,10 @@ next-env.d.ts
 
 data/
 public/assets/
+public/assets
 
 # raw local copies (seed/ holds publishable archives)
-# data/ and public/assets/ remain ignored
+# data/ and public/assets/ remain ignored (dir or local symlink)
 
 # Large binary question bank — deploy uses the live DB; do not ship archives.
 seed/*.gz
