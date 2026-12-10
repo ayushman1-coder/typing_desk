@@ -29,9 +29,9 @@ export function QuestionCard({
         {chapter ? <span>· {chapter}</span> : null}
         {type ? <span>· {type.replaceAll("_", " ")}</span> : null}
       </div>
-      {/* Long stems (e.g. multi-paragraph Chem Qs) scroll instead of stretching the page */}
-      <div className="max-h-[min(52vh,560px)] overflow-y-auto overscroll-contain pr-2 [scrollbar-gutter:stable]">
-        <div className="text-[1.05rem] leading-8">
+      {/* Long stems scroll vertically; wide match-list math scrolls inside, not the page */}
+      <div className="max-h-[min(52vh,560px)] min-w-0 overflow-x-auto overflow-y-auto overscroll-contain pr-2 [scrollbar-gutter:stable]">
+        <div className="min-w-0 text-[1.05rem] leading-8 [&_.math-display]:max-w-full">
           <MathText latex={stem} />
         </div>
         {images?.length ? (
