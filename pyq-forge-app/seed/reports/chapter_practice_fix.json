@@ -1,0 +1,16 @@
+{
+  "assets": "Publish packs seed/assets-critical.tar.gz (~35MB). Removed tracked public/assets-clean from repo.",
+  "content": "Restored safe bank; Apr2 chem chapter peers forced; priority chapter polish for $ glue / Choose-in-option; rejected low-similarity peer swaps",
+  "ux": "Chapter title falls back from slug; attempt title no longer raw chemistry:biomolecules",
+  "remaining": "Many OCR match-lists still need PDF/OCR recovery (no trustworthy paper peer at high similarity)",
+  "payload_count": 4118,
+  "critical_asset_chapters": [
+    "physics:capacitance",
+    "chemistry:biomolecules",
+    "mathematics:probability",
+    "mathematics:vector-algebra",
+    "physics:current-electricity",
+    "chemistry:practical-chemistry",
+    "chemistry:coordination-compounds"
+  ]
+}

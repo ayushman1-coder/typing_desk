@@ -46,13 +46,17 @@ next-env.d.ts
 data/
 public/assets/
 public/assets
+public/assets-clean/
 
 # raw local copies (seed/ holds publishable archives)
 # data/ and public/assets/ remain ignored (dir or local symlink)
 
 # Large binary question bank — deploy uses the live DB; do not ship archives.
 seed/*.gz
-seed/assets*.tar.gz
+# Publish-sized figure pack (keep untracked; do not git-add).
+!seed/assets-critical.tar.gz
+seed/assets.tar.gz
+seed/assets-repair.tar.gz
 seed/backups/
 seed/reports/*.full.local.json
 scripts/__pycache__/

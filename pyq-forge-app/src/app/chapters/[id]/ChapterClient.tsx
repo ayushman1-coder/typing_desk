@@ -20,6 +20,15 @@ function subjectLabel(subjectId: string | null | undefined) {
   return subjectId.charAt(0).toUpperCase() + subjectId.slice(1);
 }
 
+function titleFromChapterId(chapterId: string) {
+  const slug = chapterId.includes(":") ? chapterId.split(":").slice(1).join(":") : chapterId;
+  return slug
+    .split("-")
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(" ");
+}
+
 const CURRENT_MAX_YEAR = 2026;
 const MIN_YEAR = 2002;
 
@@ -96,7 +105,9 @@ export default function ChapterClient() {
         body: JSON.stringify({
           mode,
           sourceType: "chapter",
-          title: `${subjectLabel(subjectId) || "Chapter"} · ${chapterName || id}`,
+          title: `${subjectLabel(subjectId) || subjectLabel(id.split(":")[0]) || "Chapter"} · ${
+            chapterName || titleFromChapterId(id)
+          }`,
           count: take,
           order: "random",
           durationSeconds: mode === "test" ? Math.max(take * 2 * 60, 600) : null,
@@ -126,10 +137,12 @@ export default function ChapterClient() {
     }
   }
 
+  const resolvedSubject = subjectId || (id.includes(":") ? id.split(":")[0] : "");
+  const resolvedName = chapterName || (id ? titleFromChapterId(id) : "");
   const heading =
-    subjectId && chapterName
-      ? `${subjectLabel(subjectId)} · ${chapterName}`
-      : chapterName || "Chapter practice";
+    resolvedSubject && resolvedName
+      ? `${subjectLabel(resolvedSubject)} · ${resolvedName}`
+      : resolvedName || "Chapter practice";
 
   return (
     <div className="space-y-4">
@@ -138,13 +151,13 @@ export default function ChapterClient() {
       </Link>
       <div className="panel max-w-3xl space-y-4 rounded-xl p-6">
         <div>
-          {subjectId ? (
+          {resolvedSubject ? (
             <p className="text-sm font-medium tracking-wide text-muted uppercase">
-              {subjectLabel(subjectId)}
+              {subjectLabel(resolvedSubject)}
             </p>
           ) : null}
           <h1 className="mt-1 font-[family-name:var(--font-source-serif)] text-3xl font-semibold">
-            {chapterName || "Loading chapter…"}
+            {resolvedName || "Loading chapter…"}
           </h1>
           <p className="mt-2 text-sm text-muted">{heading}</p>
         </div>

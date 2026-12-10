@@ -35,7 +35,7 @@ export function OptionList({
         const isCorrect = revealCorrect && correctOption === opt.label;
         const isWrong = revealCorrect && isSelected && correctOption && correctOption !== opt.label;
         const showLatex = hasUsableLatex(opt.latex);
-        // Prefer text latex over redundant OCR option PNGs; keep diagram-only options as images.
+        // Prefer text latex when usable; if latex is empty/broken, show the option figure.
         const showImage = Boolean(opt.image_url) && !showLatex;
         return (
           <button
