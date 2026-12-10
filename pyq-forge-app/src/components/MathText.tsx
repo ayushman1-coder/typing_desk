@@ -81,15 +81,32 @@ function repairLatex(src: string): string {
     .replace(/\\long\s+left\s+arrow/gi, "\\longleftarrow")
     .replace(/\\displaystyle/g, "\\displaystyle")
     .replace(/\\display\s*style/g, "\\displaystyle")
+    // nested \mathrm{$\mathrm{KOH}$} → \mathrm{KOH}
+    .replace(/\\mathrm\{\s*\$\\mathrm\{([^}]+)\}\$\s*\}/g, "\\mathrm{$1}")
+    .replace(/\\mathrm\{\s*\$([^$]+)\$\s*\}/g, "\\mathrm{$1}")
     // \sqrtg / 5\sqrt → proper sqrt
     .replace(/\\sqrtg\b/g, "\\sqrt{g}")
     .replace(/\\sqrt([a-zA-Z0-9])/g, "\\sqrt{$1}")
-    .replace(/\\sqrt\s*$/g, "\\sqrt{\\ }")
+    .replace(/\\sqrt\s*$/g, "\\sqrt{\\ }");
+
+  // Keep \\ row breaks inside tabular/array environments. Outside them,
+  // OCR option lists often use \\ between chem species and become very tall.
+  const protectedEnvs: string[] = [];
+  cleaned = cleaned.replace(/\\begin\{([a-zA-Z*]+)\}[\s\S]*?\\end\{\1\}/g, (block) => {
+    protectedEnvs.push(block);
+    return `@@ENV${protectedEnvs.length - 1}@@`;
+  });
+
+  cleaned = cleaned
+    .replace(/\\\\\s*\\mathrm/g, "\\,\\mathrm")
+    .replace(/\\\\\s+/g, "\\, ")
     // stray line continuations
     .replace(/\\\s*$/g, "")
-    // orphaned \( ... \end{array} \) fragments
+    // orphaned \( ... \) wrappers outside real environments
     .replace(/\\\(\s*/g, "")
     .replace(/\s*\\\)/g, "");
+
+  cleaned = cleaned.replace(/@@ENV(\d+)@@/g, (_, idx) => protectedEnvs[Number(idx)] ?? "");
 
   if (!/\\begin\{array\}/.test(cleaned) && /\\end\{array\}/.test(cleaned)) {
     cleaned = cleaned.replace(/\\end\{array\}/g, "");
@@ -130,7 +147,31 @@ function startsWithWord(value: string) {
   return /^[A-Za-z0-9(]/.test(value);
 }
 
-function splitMixedLatex(src: string): Part[] {
+/**
+ * Pull \\begin{env}...\\end{env} out as display-math parts so surrounding
+ * prose ("Choose the correct answer…") is not fed through KaTeX (which
+ * collapses spaces and can make the whole page scroll sideways).
+ */
+function splitLatexEnvironments(src: string): Part[] {
+  const re = /\\begin\{([a-zA-Z*]+)\}[\s\S]*?\\end\{\1\}/g;
+  const parts: Part[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) {
+    if (m.index > last) {
+      parts.push({ type: "text", value: src.slice(last, m.index), display: false });
+    }
+    parts.push({ type: "math", value: m[0], display: true });
+    last = m.index + m[0].length;
+  }
+  if (last < src.length) {
+    parts.push({ type: "text", value: src.slice(last), display: false });
+  }
+  if (!parts.length) parts.push({ type: "text", value: src, display: false });
+  return parts;
+}
+
+function splitDollarLatex(src: string): Part[] {
   const re =
     /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)/g;
   const parts: Part[] = [];
@@ -144,10 +185,11 @@ function splitMixedLatex(src: string): Part[] {
     else if (m[2] != null) parts.push({ type: "math", value: m[2], display: true });
     else if (m[3] != null) {
       const body = m[3];
+      // Keep option-sized chem formulas inline so \\ does not explode row height.
       parts.push({
         type: "math",
         value: body,
-        display: body.length > 72 || /\\begin\{|\\dfrac|\\frac|\\int|\\sum/.test(body),
+        display: false,
       });
     } else {
       parts.push({ type: "math", value: m[4]!, display: false });
@@ -159,6 +201,25 @@ function splitMixedLatex(src: string): Part[] {
   }
   if (!parts.length) parts.push({ type: "text", value: src, display: false });
   return parts;
+}
+
+function splitMixedLatex(src: string): Part[] {
+  // Environments first, then $…$ inside leftover prose.
+  const envParts = splitLatexEnvironments(src);
+  const out: Part[] = [];
+  for (const part of envParts) {
+    if (part.type === "math") {
+      out.push(part);
+      continue;
+    }
+    const hasDelim =
+      part.value.includes("$") ||
+      part.value.includes("\\(") ||
+      part.value.includes("\\[");
+    if (hasDelim) out.push(...splitDollarLatex(part.value));
+    else out.push(part);
+  }
+  return out.length ? out : [{ type: "text", value: src, display: false }];
 }
 
 /** Put Statement I / II, Assertion / Reason, List I / II on their own lines. */
@@ -257,10 +318,12 @@ export function MathText({
     if (!raw.trim()) return "";
     const src = sanitizeChemFormulas(raw);
 
+    const hasEnv = /\\begin\{[a-zA-Z*]+\}/.test(src);
     const hasDelim =
       src.includes("$") || src.includes("\\(") || src.includes("\\[");
 
-    if (hasDelim) {
+    // Match-list / table stems: keep "Choose the correct…" as prose.
+    if (hasEnv || hasDelim) {
       const parts = splitMixedLatex(src).map((p) =>
         p.type === "math" ? { ...p, display: display || p.display } : p,
       );
@@ -272,7 +335,7 @@ export function MathText({
     }
 
     if (looksLikeLatexBlock(src) || /\\[a-zA-Z]+/.test(src)) {
-      return renderLatex(src, display || src.length > 80 || /\\begin\{/.test(src));
+      return renderLatex(src, display || src.length > 80);
     }
 
     return proseToHtml(src);
