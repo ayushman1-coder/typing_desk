@@ -52,3 +52,6 @@ public/assets/
 # Large binary question bank — deploy uses the live DB; do not ship archives.
 seed/*.gz
 seed/assets*.tar.gz
+seed/backups/
+seed/reports/*.full.local.json
+scripts/__pycache__/
