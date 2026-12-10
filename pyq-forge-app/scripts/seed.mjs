@@ -16,6 +16,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BANK = path.join(ROOT, "seed", "bank.json.gz");
 const REPAIR_IDS = path.join(ROOT, "seed", "repair-ids.json");
 const PHYSICS_REPAIR_IDS = path.join(ROOT, "seed", "physics-repair-ids.json");
+const ALL_SUBJECTS_REPAIR_IDS = path.join(ROOT, "seed", "all-subjects-repair-ids.json");
+const ALL_SUBJECTS_CHANGED = path.join(
+  ROOT,
+  "seed",
+  "repairs",
+  "all_subjects_changed_questions.json",
+);
 const ASSETS_TAR = path.join(ROOT, "seed", "assets.tar.gz");
 const ASSETS_REPAIR_TAR = path.join(ROOT, "seed", "assets-repair.tar.gz");
 const ASSET_ROOT = path.join(ROOT, "public");
@@ -23,7 +30,7 @@ const ASSET_ROOT = path.join(ROOT, "public");
 function loadRepairIds() {
   const seen = new Set();
   const out = [];
-  for (const file of [REPAIR_IDS, PHYSICS_REPAIR_IDS]) {
+  for (const file of [REPAIR_IDS, PHYSICS_REPAIR_IDS, ALL_SUBJECTS_REPAIR_IDS]) {
     if (!existsSync(file)) continue;
     const ids = JSON.parse(readFileSync(file, "utf8"));
     if (!Array.isArray(ids)) continue;
@@ -176,6 +183,32 @@ function indexBankQuestions(bank) {
         sourceKind: "full_paper_pdf",
         sourcePdf: paper.source_pdf || null,
       });
+    }
+  }
+  // Overlay compact repair payload (shipped even when bank.json.gz is gitignored).
+  if (existsSync(ALL_SUBJECTS_CHANGED)) {
+    try {
+      const payload = JSON.parse(readFileSync(ALL_SUBJECTS_CHANGED, "utf8"));
+      for (const q of payload.questions || []) {
+        if (!q?.id) continue;
+        byId.set(q.id, q);
+        if (!chapterCtx.has(q.id)) {
+          const subject = String(q.subject || String(q.id).split(":")[0] || "").toLowerCase();
+          chapterCtx.set(q.id, {
+            subject,
+            chapterId: String(q.id).startsWith("jee-") ? null : String(q.id).split(":").slice(0, 2).join(":"),
+            paperId: String(q.id).startsWith("jee-") ? String(q.id).split(":")[0] : null,
+            year: q.year ?? null,
+            shift: q.shift ?? null,
+            examDate: q.exam_date || null,
+            sessionLabel: q.session_label || sessionFromDate(q.exam_date),
+            sourceKind: String(q.id).startsWith("jee-") ? "full_paper_pdf" : "chapter_pdf",
+            sourcePdf: null,
+          });
+        }
+      }
+    } catch (err) {
+      console.warn("seed: failed to overlay all_subjects_changed_questions.json", err?.message || err);
     }
   }
   return { byId, chapterCtx };
