@@ -97,41 +97,56 @@ export default function ChapterClient() {
     const take = Math.min(Math.max(1, n), available, 100);
     setBusy(true);
     setError(null);
-    try {
+    const title = `${subjectLabel(subjectId) || subjectLabel(id.split(":")[0]) || "Chapter"} · ${
+      chapterName || titleFromChapterId(id)
+    }`;
+    const body = {
+      mode,
+      sourceType: "chapter" as const,
+      title,
+      count: take,
+      order: "random" as const,
+      durationSeconds: mode === "test" ? Math.max(take * 2 * 60, 600) : null,
+      filter: {
+        chapterIds: [id],
+        years: years.length ? years.map(Number) : undefined,
+        onlyIncorrect: onlyIncorrect || undefined,
+        onlyUnattempted: onlyUnattempted || undefined,
+        bookmarked: bookmarked || undefined,
+      },
+    };
+
+    const attemptOnce = async () => {
       const res = await fetch("/api/attempts", {
         method: "POST",
         headers: { "content-type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({
-          mode,
-          sourceType: "chapter",
-          title: `${subjectLabel(subjectId) || subjectLabel(id.split(":")[0]) || "Chapter"} · ${
-            chapterName || titleFromChapterId(id)
-          }`,
-          count: take,
-          order: "random",
-          durationSeconds: mode === "test" ? Math.max(take * 2 * 60, 600) : null,
-          filter: {
-            chapterIds: [id],
-            years: years.length ? years.map(Number) : undefined,
-            onlyIncorrect: onlyIncorrect || undefined,
-            onlyUnattempted: onlyUnattempted || undefined,
-            bookmarked: bookmarked || undefined,
-          },
-        }),
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(90_000),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setError(data.error || "Could not create practice set");
-        return;
+      if (!res.ok) throw new Error(data.error || `Could not create practice set (${res.status})`);
+      if (!data?.attempt?.id) throw new Error("Practice set was created but no attempt id was returned.");
+      return data.attempt.id as string;
+    };
+
+    try {
+      let attemptId: string;
+      try {
+        attemptId = await attemptOnce();
+      } catch (first) {
+        // One retry for flaky gateway / cold DB.
+        await new Promise((r) => setTimeout(r, 800));
+        attemptId = await attemptOnce();
       }
-      if (!data?.attempt?.id) {
-        setError("Practice set was created but no attempt id was returned.");
-        return;
-      }
-      router.push(`/attempt/${data.attempt.id}`);
+      router.push(`/attempt/${attemptId}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(
+        /timeout|aborted/i.test(msg)
+          ? "Starting practice timed out. Please try again — the server may be waking up."
+          : msg,
+      );
     } finally {
       setBusy(false);
     }

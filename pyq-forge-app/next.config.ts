@@ -23,6 +23,16 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Serve figures via API (disk first, then DB bytea) so missing public/assets
+  // files from the slim publish pack still resolve after seed uploads blobs.
+  async rewrites() {
+    return [
+      {
+        source: "/assets/:path*",
+        destination: "/api/media/:path*",
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

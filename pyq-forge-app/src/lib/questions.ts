@@ -36,9 +36,14 @@ function buildWhere(f: QuestionFilters) {
   }
   if (f.chapterIds?.length) {
     params.push(f.chapterIds);
-    where.push(`(q.chapter_id = any($${params.length}) or exists (
-      select 1 from question_chapters qc where qc.question_id=q.id and qc.chapter_id = any($${params.length})
-    ))`);
+    // Prefer primary chapter_id; fall back to junction only when needed.
+    if (f.chapterIds.length === 1) {
+      where.push(`q.chapter_id = $${params.length}`);
+    } else {
+      where.push(`(q.chapter_id = any($${params.length}) or exists (
+        select 1 from question_chapters qc where qc.question_id=q.id and qc.chapter_id = any($${params.length})
+      ))`);
+    }
   }
   if (f.topicIds?.length) {
     params.push(f.topicIds);
@@ -109,7 +114,8 @@ export async function countQuestions(f: QuestionFilters = {}): Promise<number> {
 export async function listQuestionIds(f: QuestionFilters = {}): Promise<string[]> {
   const { whereSql, params } = buildWhere(f);
   let order = "q.year nulls last, q.paper_id nulls last, q.q_no nulls last, q.id";
-  if (f.order === "random") order = "random()";
+  // md5 hash order is much cheaper than ORDER BY random() on large chapters.
+  if (f.order === "random") order = "md5(q.id || clock_timestamp()::text)";
   if (f.order === "q_no") {
     // Full papers: Physics → Chemistry → Maths, then q_no (CBT-style sections).
     order = f.paperId

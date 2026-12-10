@@ -53,7 +53,7 @@ export function OptionList({
             <span className="mt-0.5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border text-sm font-semibold">
               {opt.label}
             </span>
-            <div className="min-w-0 flex-1 leading-snug [&_.math-display]:my-1 [&_.math-display]:overflow-x-auto">
+            <div className="min-w-0 flex-1 leading-snug [&_.katex-display]:my-0 [&_.math-display]:my-1 [&_.math-display]:overflow-x-auto [&_.katex]:text-[0.95em]">
               {showLatex ? <MathText latex={opt.latex!} /> : null}
               {showImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -61,7 +61,13 @@ export function OptionList({
                   src={opt.image_url!}
                   alt={`Option ${opt.label}`}
                   className="mt-1 max-h-48 max-w-full rounded border border-border bg-white p-2"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLImageElement).style.display = "none";
+                  }}
                 />
+              ) : null}
+              {!showLatex && !showImage ? (
+                <span className="text-sm text-muted">Option image unavailable</span>
               ) : null}
             </div>
           </button>
