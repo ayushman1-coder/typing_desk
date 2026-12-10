@@ -146,8 +146,13 @@ async function ensureAsset(client, relPath, kind, alt) {
   let content = null;
   try {
     bytes = statSync(diskPath).size;
-    // Cap individual blobs so seed stays responsive on large archives.
-    if (bytes > 0 && bytes <= 2_500_000) {
+    // Blobs are optional — static /assets after extract is enough for publish.
+    // Opt in with SEED_UPLOAD_BLOBS=1 (and keep rows under 2.5MB).
+    if (
+      process.env.SEED_UPLOAD_BLOBS === "1" &&
+      bytes > 0 &&
+      bytes <= 2_500_000
+    ) {
       content = readFileSync(diskPath);
     }
   } catch {
