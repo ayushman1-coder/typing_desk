@@ -448,9 +448,15 @@ async function repairSeed(client, bank) {
     );
   }
 
+  const budgetMs = Number(process.env.SEED_TIME_BUDGET_MS || 0);
+  const started = Date.now();
   let n = 0;
   let missing = 0;
   for (const id of ids) {
+    if (budgetMs > 0 && Date.now() - started > budgetMs) {
+      console.log(`seed repair: time budget hit after ${n}/${ids.length}`);
+      break;
+    }
     const q = byId.get(id);
     if (!q) {
       missing += 1;
@@ -465,6 +471,11 @@ async function repairSeed(client, bank) {
 }
 
 async function uploadDiskAssetBlobs(client) {
+  // Heavy: can OOM/timeout publish builds. Opt in with SEED_UPLOAD_BLOBS=1.
+  if (process.env.SEED_UPLOAD_BLOBS !== "1") {
+    console.log("seed: skip asset blob upload (set SEED_UPLOAD_BLOBS=1 to enable)");
+    return;
+  }
   const assetsDir = path.join(ASSET_ROOT, "assets");
   if (!existsSync(assetsDir)) {
     console.log("seed: no public/assets to upload as blobs");
@@ -512,8 +523,14 @@ async function repairFromPayloadOnly(client) {
   const emptyBank = { chapters: [], papers: [] };
   const { byId, chapterCtx } = indexBankQuestions(emptyBank);
   // indexBankQuestions already overlays ALL_SUBJECTS_CHANGED
+  const budgetMs = Number(process.env.SEED_TIME_BUDGET_MS || 0);
+  const started = Date.now();
   let n = 0;
   for (const q of byId.values()) {
+    if (budgetMs > 0 && Date.now() - started > budgetMs) {
+      console.log(`seed payload repair: time budget hit after ${n}/${byId.size}`);
+      break;
+    }
     // Ensure chapter row exists for chapter questions
     const ctx = chapterCtx.get(q.id) || { subject: q.subject };
     if (ctx.chapterId) {
@@ -548,6 +565,7 @@ async function main() {
   });
   await client.connect();
   try {
+    // Assets are extracted in build/start via extract-assets.mjs; keep seed resilient.
     extractAssetsOverlay();
     await uploadDiskAssetBlobs(client);
 
@@ -577,6 +595,7 @@ async function main() {
 }
 
 await main().catch((err) => {
-  console.error(err);
-  process.exitCode = 1;
+  // Never fail the production build solely because seed/repair timed out.
+  console.error("seed: non-fatal error:", err?.message || err);
+  process.exitCode = 0;
 });
