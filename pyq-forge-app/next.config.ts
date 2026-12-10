@@ -23,16 +23,9 @@ const nextConfig: NextConfig = {
       },
     ];
   },
-  // Serve figures via API (disk first, then DB bytea) so missing public/assets
-  // files from the slim publish pack still resolve after seed uploads blobs.
-  async rewrites() {
-    return [
-      {
-        source: "/assets/:path*",
-        destination: "/api/media/:path*",
-      },
-    ];
-  },
+  // Figures live in public/assets after extract-assets.mjs (static). /api/media
+  // remains available for explicit DB-blob fallbacks; do not rewrite /assets or
+  // Vercel static CDN serving breaks.
   turbopack: {
     rules: {
       "*.css": {
