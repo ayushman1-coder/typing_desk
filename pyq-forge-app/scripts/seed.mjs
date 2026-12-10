@@ -15,9 +15,26 @@ import pg from "pg";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const BANK = path.join(ROOT, "seed", "bank.json.gz");
 const REPAIR_IDS = path.join(ROOT, "seed", "repair-ids.json");
+const PHYSICS_REPAIR_IDS = path.join(ROOT, "seed", "physics-repair-ids.json");
 const ASSETS_TAR = path.join(ROOT, "seed", "assets.tar.gz");
 const ASSETS_REPAIR_TAR = path.join(ROOT, "seed", "assets-repair.tar.gz");
 const ASSET_ROOT = path.join(ROOT, "public");
+
+function loadRepairIds() {
+  const seen = new Set();
+  const out = [];
+  for (const file of [REPAIR_IDS, PHYSICS_REPAIR_IDS]) {
+    if (!existsSync(file)) continue;
+    const ids = JSON.parse(readFileSync(file, "utf8"));
+    if (!Array.isArray(ids)) continue;
+    for (const id of ids) {
+      if (!id || seen.has(id)) continue;
+      seen.add(id);
+      out.push(id);
+    }
+  }
+  return out;
+}
 
 const ALLOWED_ASSET_EXT = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"]);
 
@@ -358,13 +375,9 @@ async function fullSeed(client, bank) {
 }
 
 async function repairSeed(client, bank) {
-  if (!existsSync(REPAIR_IDS)) {
-    console.log("seed repair: no repair-ids.json — skip");
-    return;
-  }
-  const ids = JSON.parse(readFileSync(REPAIR_IDS, "utf8"));
-  if (!Array.isArray(ids) || ids.length === 0) {
-    console.log("seed repair: empty id list — skip");
+  const ids = loadRepairIds();
+  if (ids.length === 0) {
+    console.log("seed repair: no repair-ids.json / physics-repair-ids.json — skip");
     return;
   }
   await ensureSubjects(client);

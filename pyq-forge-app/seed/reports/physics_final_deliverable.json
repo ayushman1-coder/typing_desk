@@ -1,0 +1,523 @@
+{
+  "A_scope": {
+    "subject": "physics",
+    "year_papers_years": [
+      2024,
+      2025,
+      2026
+    ],
+    "year_papers_count": 58,
+    "year_physics_questions": 1550,
+    "physics_chapters": 33,
+    "chapter_physics_questions": 6011,
+    "chapter_ids": [
+      "physics:alternating-current",
+      "physics:atomic-physics",
+      "physics:capacitance",
+      "physics:center-of-mass-momentum-and-collision",
+      "physics:circular-motion",
+      "physics:communication-system",
+      "physics:current-electricity",
+      "physics:dual-nature-of-matter",
+      "physics:electromagnetic-induction",
+      "physics:electromagnetic-waves",
+      "physics:electrostatics",
+      "physics:experimental-physics",
+      "physics:gravitation",
+      "physics:kinetic-theory-of-gases",
+      "physics:laws-of-motion",
+      "physics:magnetic-effects-of-current",
+      "physics:magnetic-properties-of-matter",
+      "physics:mathematics-in-physics",
+      "physics:mechanical-properties-of-fluids",
+      "physics:mechanical-properties-of-solids",
+      "physics:motion-in-one-dimension",
+      "physics:motion-in-two-dimensions",
+      "physics:nuclear-physics",
+      "physics:oscillations",
+      "physics:ray-optics",
+      "physics:rotational-motion",
+      "physics:semiconductors",
+      "physics:thermal-properties-of-matter",
+      "physics:thermodynamics",
+      "physics:units-and-dimensions",
+      "physics:wave-optics",
+      "physics:waves-and-sound",
+      "physics:work-power-energy"
+    ]
+  },
+  "B_corrections": {
+    "chapter_updated_pass1": 350,
+    "paper_updated_pass1_2024_2026": 108,
+    "matching_type_synced_pass1": 9,
+    "ties_pass_chapter": 1,
+    "ties_pass_paper": 7,
+    "unique_ids_touched": 466,
+    "mathtext_matching_layout": "improved List/Column/Match List line breaks + OCR List-Il fix"
+  },
+  "C_matching": {
+    "confidence_counts": {
+      "none": 1522,
+      "exact": 4033,
+      "possible": 320,
+      "high": 136
+    },
+    "prefer_counts": {
+      "tie": 3575,
+      "chapter": 586,
+      "paper": 8
+    },
+    "exact_or_high": 4169,
+    "possible": 320,
+    "unmatched_chapter": 1522,
+    "year_paper_without_chapter_match": 439,
+    "sync_candidates": 2121
+  },
+  "D_original_source_needed": {
+    "count": 148,
+    "matching_incomplete_or_garbled": [
+      {
+        "id": "physics:alternating-current:q087",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-Iwith List-Il. List-I List-ll",
+        "year": 2022,
+        "session_label": "25 Jun, Shift 1"
+      },
+      {
+        "id": "physics:electromagnetic-waves:q017",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 5.0,
+        "stem_preview": "Match List - I (Electromagnetic wave type) with List - II (Its association/application) and select the correct option from the choices given below the lists:\\\\\\",
+        "year": 2014,
+        "session_label": "06 Apr"
+      },
+      {
+        "id": "physics:electromagnetic-waves:q115",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 8.0,
+        "stem_preview": "Match List I and List Il do B A Gauss's Law in Electrostatics dt B Faraday's Law$B\\cdot d A=0 f B\\cdot di=\\mu oe+\\mu o Eodt dp E C Gauss's Law in Magnetism $E.d",
+        "year": 2023,
+        "session_label": "25 Jan, Shift 2"
+      },
+      {
+        "id": "physics:electromagnetic-waves:q137",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List I with List Il List I List II",
+        "year": 2024,
+        "session_label": "30 Jan, Shift 2"
+      },
+      {
+        "id": "physics:electromagnetic-waves:q144",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-I with List II List-I List-II EM-Wave Wavelength Range",
+        "year": 2024,
+        "session_label": "05 Apr, Shift 2"
+      },
+      {
+        "id": "physics:electromagnetic-waves:q145",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-I with List-ll: List-I List-II EM-Wave Wavelength Range",
+        "year": 2024,
+        "session_label": "05 Apr, Shift 2"
+      },
+      {
+        "id": "physics:electromagnetic-waves:q165",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 5.0,
+        "stem_preview": "Match List-Iwith List-Il. List-I List-\u2161I Relation Law",
+        "year": 2026,
+        "session_label": "23 Jan, Shift 1"
+      },
+      {
+        "id": "physics:electromagnetic-waves:q167",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match the LIST-Iwith LIST-ll List-I List-II",
+        "year": 2026,
+        "session_label": "24 Jan, Shift 1"
+      },
+      {
+        "id": "physics:electrostatics:q250",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 8.0,
+        "stem_preview": "Match List - I with List - II.\\\\ List - I\\\\ (A) Angular Impulse\\\\ (B) Latent Heat\\\\ (C) Electrical resistivity\\\\ (D) Electromotive force\\\\ List - II\\\\ (I)$[M^{0",
+        "year": 2025,
+        "session_label": "28 Jan, Shift 2"
+      },
+      {
+        "id": "physics:electrostatics:q252",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 8.0,
+        "stem_preview": "Match List - I with List - II.\\\\List - I:\\\\(A) Electric field inside (distance$r>0$from center) of a uniformly charged spherical shell with surface charge densi",
+        "year": 2025,
+        "session_label": "29 Jan, Shift 1"
+      },
+      {
+        "id": "physics:gravitation:q197",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List I with List Il: List I List II",
+        "year": 2024,
+        "session_label": "05 Apr, Shift 1"
+      },
+      {
+        "id": "physics:kinetic-theory-of-gases:q110",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List I with List Il: List 1 List Il",
+        "year": 2023,
+        "session_label": "10 Apr, Shift 1"
+      },
+      {
+        "id": "physics:kinetic-theory-of-gases:q144",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match the List -I with List - II List-I List-II",
+        "year": 2025,
+        "session_label": "07 Apr, Shift 1"
+      },
+      {
+        "id": "physics:magnetic-properties-of-matter:q069",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-I with List-ll: List-1 List-11 Yvs X Shapeof Graph",
+        "year": 2024,
+        "session_label": "06 Apr, Shift 2"
+      },
+      {
+        "id": "physics:mathematics-in-physics:q084",
+        "flags": [
+          "likely_missing_stem_figure",
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List -I with List -ll. List -1(Number) List -Il (Signficant figure)",
+        "year": 2024,
+        "session_label": "01 Feb, Shift 2"
+      },
+      {
+        "id": "physics:mechanical-properties-of-solids:q089",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-I with List-ll: List-I List-II",
+        "year": 2024,
+        "session_label": "05 Apr, Shift 2"
+      },
+      {
+        "id": "physics:oscillations:q187",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-I with List-ll. List-I List-ll A.sin\u00b2wt 1.Periodic with time period T T but not simple harmonic motion(SHM) m B. sin 3(2 wt) 2\u03c0 ll. Periodic with tim",
+        "year": 2026,
+        "session_label": "05 Apr, Shift 2"
+      },
+      {
+        "id": "physics:semiconductors:q177",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Choose the correct answer from theoptions given below: Listl List II",
+        "year": 2023,
+        "session_label": null
+      },
+      {
+        "id": "physics:thermodynamics:q093",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 4.2,
+        "stem_preview": "List I(Process) List l Il(Condition) (a)Isothermal (i)Pressure constant (b)Isochoric (i)Temperature constant (c)Adiabatic (ii)Volume constant (d)Isobaric (iv)He",
+        "year": 2021,
+        "session_label": "24 Feb, Shift 1"
+      },
+      {
+        "id": "physics:thermodynamics:q220",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.4,
+        "stem_preview": "Match List-I with List-ll. List-I List-II",
+        "year": 2025,
+        "session_label": "04 Apr, Shift 2"
+      },
+      {
+        "id": "physics:thermodynamics:q222",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-I with List-ll. List-I List-II",
+        "year": 2025,
+        "session_label": "07 Apr, Shift 2"
+      },
+      {
+        "id": "physics:units-and-dimensions:q045",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 8.0,
+        "stem_preview": "Match List - I with List - II: List - I List - II (a)$h$(Planck's constant) (i)$[MLT^{-1}]$(b)$E$(kinetic energy) (ii)$[ML^2 T^{-1}]$(c)$V$(electric potential) ",
+        "year": 2021,
+        "session_label": "25 Feb, Shift 1"
+      },
+      {
+        "id": "physics:units-and-dimensions:q053",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 4.6,
+        "stem_preview": "List-I(Quantity) List-Il(Dimensions) a. Magnetic induction i. [MT-2 A-1] b. Magnetic flux i.[ML\u00b2T-2 A-1] c. Magnetic permeability iv.[MLT-2 A-2] d. Magnetizatio",
+        "year": 2021,
+        "session_label": null
+      },
+      {
+        "id": "physics:units-and-dimensions:q054",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 8.0,
+        "stem_preview": "Match List - I with List - II: List - I List - II a. Magnetic induction i.$ML^2 T^{-2}A^{-1}$b. Magnetic flux ii.$M^0 L^{-1}A$c. Magnetic permeability iii.$MT^{",
+        "year": 2021,
+        "session_label": "26 Aug, Shift 2"
+      },
+      {
+        "id": "physics:units-and-dimensions:q057",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 8.0,
+        "stem_preview": "Match List-(I) with List-(II). List-(I) List-(II) (a) R$_H$(Rydberg constant) (i) kg m$^{-1}$s$^{-1}$(b)$h$(Planck's constant) (ii) kg m$^2$s$^{-1}$(c)$\\mu_B$(M",
+        "year": 2021,
+        "session_label": "27 Aug, Shift 2"
+      },
+      {
+        "id": "physics:units-and-dimensions:q059",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 8.0,
+        "stem_preview": "Match List - I with List - II. List - I List - II (a) Torque (i) MLT$^{-1}$(b) Impulse (ii) MT$^{-2}$(c) Tension (iii) ML$^2$T$^{-2}$(d) Surface Tension (iv) ML",
+        "year": 2021,
+        "session_label": "31 Aug, Shift 1"
+      },
+      {
+        "id": "physics:units-and-dimensions:q078",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List I with List Il. List I List II",
+        "year": 2022,
+        "session_label": "29 Jul, Shift 2"
+      },
+      {
+        "id": "physics:units-and-dimensions:q086",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 3.4,
+        "stem_preview": "Match List I with List ll List 1 Listll A Torque kgm-1 s-2 B Energy density kgms-1 C Pressure gradient kgm-2 s-2 D Impulse kgm\u00b2s-2 Choose the correct answer fro",
+        "year": 2023,
+        "session_label": "30 Jan, Shift 2"
+      },
+      {
+        "id": "physics:units-and-dimensions:q101",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-I with List-ll. List-I List-II",
+        "year": 2024,
+        "session_label": "30 Jan, Shift 1"
+      },
+      {
+        "id": "physics:units-and-dimensions:q119",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List -I with List -Il. List-I List-II",
+        "year": 2025,
+        "session_label": "23 Jan, Shift 2"
+      },
+      {
+        "id": "physics:units-and-dimensions:q121",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-I with List-Il. List-I List-I",
+        "year": 2025,
+        "session_label": "28 Jan, Shift 2"
+      },
+      {
+        "id": "physics:units-and-dimensions:q124",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List -I with List -Il. List-I List-II",
+        "year": 2025,
+        "session_label": "29 Jan, Shift 2"
+      },
+      {
+        "id": "physics:units-and-dimensions:q125",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List -I with List -Il. List-I List-II",
+        "year": 2025,
+        "session_label": "29 Jan, Shift 2"
+      },
+      {
+        "id": "physics:units-and-dimensions:q126",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-I with List-ll. List-I List-II",
+        "year": 2025,
+        "session_label": "02 Apr, Shift 1"
+      },
+      {
+        "id": "physics:units-and-dimensions:q128",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-I with List-ll. List-I List-II",
+        "year": 2025,
+        "session_label": "02 Apr, Shift 2"
+      },
+      {
+        "id": "physics:units-and-dimensions:q133",
+        "flags": [
+          "matching_possibly_incomplete",
+          "matching_type"
+        ],
+        "quality": 4.2,
+        "stem_preview": "Match the LIST-I with LIST-Il LIST-I LIST-I Boltzmann constant I. ML'T-! A",
+        "year": 2025,
+        "session_label": "03 Apr, Shift 1"
+      },
+      {
+        "id": "physics:units-and-dimensions:q138",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-I with List-ll. List-I List-II",
+        "year": 2025,
+        "session_label": "07 Apr, Shift 2"
+      },
+      {
+        "id": "physics:units-and-dimensions:q142",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match the LIST-Iwith LIST-Il List-I List-II",
+        "year": 2026,
+        "session_label": "22 Jan, Shift 1"
+      },
+      {
+        "id": "physics:units-and-dimensions:q145",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match the LIST-Iwith LIST-ll List-I List-II",
+        "year": 2026,
+        "session_label": "24 Jan, Shift 1"
+      },
+      {
+        "id": "physics:units-and-dimensions:q146",
+        "flags": [
+          "matching_type"
+        ],
+        "quality": 3.0,
+        "stem_preview": "Match List-Iwith List -Il. List-I List-II",
+        "year": 2026,
+        "session_label": "28 Jan, Shift 2"
+      }
+    ],
+    "matching_incomplete_count": 40,
+    "note": "No PDF re-extraction performed yet (per workflow: only after dual-insufficient). Awaiting approval before source pass + publish."
+  },
+  "E_quality_notes": {
+    "subjects_modified": [
+      "physics"
+    ],
+    "year_paper_writes_restricted_to": [
+      2024,
+      2025,
+      2026
+    ],
+    "chemistry_mathematics_untouched": true,
+    "published": false
+  },
+  "F_unresolved_summary": {
+    "possible_matches_need_review": 320,
+    "unmatched_chapter_questions": 1522,
+    "year_2024_2026_physics_without_chapter_peer": 439,
+    "remaining_content_diff_exact_high": 2121,
+    "likely_missing_stem_figures_chapter": 222,
+    "matching_type_flagged_chapter": 92
+  }
+}
