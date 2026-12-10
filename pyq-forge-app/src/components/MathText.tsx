@@ -71,6 +71,19 @@ function repairLatex(src: string): string {
     .replace(/\s+/g, " ")
     .trim();
 
+  // Unstick prose glued to math delimiters: that$A → that $A
+  cleaned = cleaned.replace(/([A-Za-z0-9.,;:?!\)])\$(?!\$)/g, "$1 $");
+  // and$A / matrixand$A style: letter immediately after closing intent — keep inside math;
+  // only insert space when $ opens after a word with no space: word$\\mathrm → word $\\mathrm
+  cleaned = cleaned.replace(/([A-Za-z0-9])\$(?=\\)/g, "$1 $");
+  cleaned = cleaned.replace(/([A-Za-z0-9])\$(?=[A-Za-z])/g, "$1 $");
+
+  // Drop one orphan $ if count is odd (common OCR truncation).
+  if ((cleaned.match(/\$/g) || []).length % 2 === 1) {
+    const idx = cleaned.lastIndexOf("$");
+    if (idx >= 0) cleaned = cleaned.slice(0, idx) + cleaned.slice(idx + 1);
+  }
+
   cleaned = cleaned
     // unit vectors: k ^ → \hat{k}
     .replace(/\b([ijk])\s*\^\s*(?=$|[^a-zA-Z{])/g, "\\hat{$1}")
@@ -233,7 +246,11 @@ function structureProse(text: string): string {
   t = t.replace(/\s*(List\s*[-–]?\s*I{1,3}\b[^\n]*)/gi, "\n\n$1");
   t = t.replace(/\s*(Column\s*[-–]?\s*I{1,3}\b[^\n]*)/gi, "\n\n$1");
   t = t.replace(/\s*(Match\s+List\b[^\n]*)/gi, "\n\n$1");
+  t = t.replace(/List[- ]*Iwith\s*List[- ]*I[l1]/gi, "List-I with List-II");
+  t = t.replace(/LIST[- ]*l\b/gi, "List-II");
   t = t.replace(/\s*((?:Codes?|Choose the correct)\b[^\n]*)/gi, "\n\n$1");
+  // Strip Choose… if it leaked into the same paragraph after list rows
+  t = t.replace(/\s*(Choose the correct answer from the options given below:?)/gi, "\n\n$1");
   t = t.replace(/\s*(Case\s*[-–:]?\s*(?:I{1,3}|[0-9]+)\s*:)/gi, "\n\n$1");
   t = t.replace(/(^|[\n.])\s*((?:I{1,3}|IV))\s*[\.:)]\s+/gm, "$1\n\n$2. ");
   t = t.replace(/\s*(\([A-D]\))\s+/g, "\n$1 ");

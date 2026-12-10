@@ -6,6 +6,7 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, createReadStream, readFileSync, statSync, mkdirSync } from "node:fs";
+// readFileSync used for asset bytea upload
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -140,17 +141,34 @@ async function ensureAsset(client, relPath, kind, alt) {
     ? normalized
     : `assets/${normalized.replace(/^assets\//, "")}`;
   const id = assetIdFor(publicPath);
+  const diskPath = path.join(ASSET_ROOT, publicPath);
   let bytes = null;
+  let content = null;
   try {
-    bytes = statSync(path.join(ASSET_ROOT, publicPath)).size;
+    bytes = statSync(diskPath).size;
+    // Cap individual blobs so seed stays responsive on large archives.
+    if (bytes > 0 && bytes <= 2_500_000) {
+      content = readFileSync(diskPath);
+    }
   } catch {
     bytes = null;
+    content = null;
   }
+  const niceAlt =
+    alt && /^figure for (q\d+|.*:q\d+)/i.test(String(alt).trim())
+      ? "Figure"
+      : alt || null;
   await client.query(
-    `insert into assets (id, path, url, kind, bytes, alt)
-     values ($1,$2,$3,$4,$5,$6)
-     on conflict (id) do update set path=excluded.path, url=excluded.url, kind=excluded.kind, bytes=excluded.bytes, alt=excluded.alt`,
-    [id, publicPath, `/${publicPath}`, kind, bytes, alt || null],
+    `insert into assets (id, path, url, kind, bytes, alt, content)
+     values ($1,$2,$3,$4,$5,$6,$7)
+     on conflict (id) do update set
+       path=excluded.path,
+       url=excluded.url,
+       kind=excluded.kind,
+       bytes=coalesce(excluded.bytes, assets.bytes),
+       alt=coalesce(excluded.alt, assets.alt),
+       content=coalesce(excluded.content, assets.content)`,
+    [id, publicPath, `/${publicPath}`, kind, bytes, niceAlt, content],
   );
   return id;
 }
@@ -446,14 +464,79 @@ async function repairSeed(client, bank) {
   console.log(`seed repair: upserted ${n} (missing in bank: ${missing})`);
 }
 
+async function uploadDiskAssetBlobs(client) {
+  const assetsDir = path.join(ASSET_ROOT, "assets");
+  if (!existsSync(assetsDir)) {
+    console.log("seed: no public/assets to upload as blobs");
+    return;
+  }
+  // Ensure column exists even if migrate order races.
+  await client.query(`alter table assets add column if not exists content bytea`);
+  const { execFileSync } = await import("node:child_process");
+  let listing = [];
+  try {
+    listing = execFileSync("find", [assetsDir, "-type", "f"], { encoding: "utf8" })
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+  } catch {
+    listing = [];
+  }
+  let n = 0;
+  for (const file of listing) {
+    const rel = path.relative(ASSET_ROOT, file).replace(/\\/g, "/");
+    if (!rel.startsWith("assets/")) continue;
+    const ext = path.extname(rel).toLowerCase();
+    if (!ALLOWED_ASSET_EXT.has(ext)) continue;
+    try {
+      const st = statSync(file);
+      if (st.size <= 0 || st.size > 2_500_000) continue;
+      await ensureAsset(client, rel, "figure", "Figure");
+      n += 1;
+      if (n % 200 === 0) console.log(`seed: uploaded ${n} asset blobs…`);
+    } catch {
+      // skip unreadable
+    }
+  }
+  console.log(`seed: uploaded ${n} asset blobs into Postgres`);
+}
+
+async function repairFromPayloadOnly(client) {
+  if (!existsSync(ALL_SUBJECTS_CHANGED)) {
+    console.log("seed: no repair payload — nothing to upsert");
+    return;
+  }
+  const payload = JSON.parse(readFileSync(ALL_SUBJECTS_CHANGED, "utf8"));
+  const questions = payload.questions || [];
+  await ensureSubjects(client);
+  const emptyBank = { chapters: [], papers: [] };
+  const { byId, chapterCtx } = indexBankQuestions(emptyBank);
+  // indexBankQuestions already overlays ALL_SUBJECTS_CHANGED
+  let n = 0;
+  for (const q of byId.values()) {
+    // Ensure chapter row exists for chapter questions
+    const ctx = chapterCtx.get(q.id) || { subject: q.subject };
+    if (ctx.chapterId) {
+      const subject = String(ctx.subject || q.subject || "").toLowerCase();
+      const slug = String(ctx.chapterId).split(":").pop();
+      await client.query(
+        `insert into chapters (id, subject_id, slug, name, source_pdf_url)
+         values ($1,$2,$3,$4,$5)
+         on conflict (id) do update set name=excluded.name`,
+        [ctx.chapterId, subject, slug, titleFromSlug(slug), null],
+      );
+    }
+    await upsertQuestion(client, q, ctx);
+    n += 1;
+    if (n % 500 === 0) console.log(`seed payload repair: ${n}/${byId.size}…`);
+  }
+  console.log(`seed payload repair: upserted ${n} (payload listed ${questions.length})`);
+}
+
 async function main() {
   const url = process.env.DATABASE_URL?.trim() ?? "";
   if (!url) {
     console.log("seed: DATABASE_URL unset — skip");
-    return;
-  }
-  if (!existsSync(BANK)) {
-    console.log("seed: bank archive not present in this deploy — skip (use live DB)");
     return;
   }
 
@@ -466,15 +549,27 @@ async function main() {
   await client.connect();
   try {
     extractAssetsOverlay();
-    console.log("seed: loading bank…");
-    const bank = await readGzipJson(BANK);
+    await uploadDiskAssetBlobs(client);
+
     const count = await client.query("select count(*)::int as c from questions");
     const existing = count.rows[0]?.c || 0;
-    if (existing === 0) {
-      await fullSeed(client, bank);
+
+    if (existsSync(BANK)) {
+      console.log("seed: loading bank…");
+      const bank = await readGzipJson(BANK);
+      if (existing === 0) {
+        await fullSeed(client, bank);
+      } else {
+        console.log(`seed: already has ${existing} questions — running repair upsert`);
+        await repairSeed(client, bank);
+      }
     } else {
-      console.log(`seed: already has ${existing} questions — running repair upsert`);
-      await repairSeed(client, bank);
+      console.log("seed: bank archive absent — applying repair payload only (live DB mode)");
+      if (existing === 0) {
+        console.warn("seed: empty DB and no bank.json.gz — cannot full-seed");
+      } else {
+        await repairFromPayloadOnly(client);
+      }
     }
   } finally {
     await client.end();

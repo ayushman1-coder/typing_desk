@@ -358,7 +358,16 @@ export default function AttemptClient() {
 
   const stemImages = (q.assets || [])
     .filter((a: any) => a.role === "stem_figure" || a.role === "figure" || a.role === "stem")
-    .map((a: any) => ({ url: a.url, alt: a.alt }));
+    .map((a: any, i: number) => ({
+      url: a.url,
+      // Practice attempts use position 1…N — don't show paper Q numbers in alt text.
+      alt:
+        a.alt && !/^figure for q\d+/i.test(String(a.alt))
+          ? a.alt
+          : i === 0
+            ? "Figure"
+            : `Figure ${i + 1}`,
+    }));
 
   return (
     <div className="min-h-screen bg-background">

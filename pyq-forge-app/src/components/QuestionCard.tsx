@@ -41,8 +41,11 @@ export function QuestionCard({
               <img
                 key={img.url}
                 src={img.url}
-                alt={img.alt || "Question figure"}
+                alt={img.alt || "Figure"}
                 className="max-h-[320px] w-auto max-w-full rounded-md border border-border bg-white"
+                onError={(e) => {
+                  (e.currentTarget as HTMLImageElement).style.display = "none";
+                }}
               />
             ))}
           </div>
