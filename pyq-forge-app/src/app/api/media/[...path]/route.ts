@@ -2,8 +2,6 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { sqlOne } from "@/lib/db";
 
-export const runtime = "nodejs";
-
 const ROOT = path.join(process.cwd(), "public");
 const ALLOWED = new Set([".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"]);
 
@@ -26,6 +24,10 @@ function normalizeAssetPath(parts: string[]): string | null {
   return withPrefix;
 }
 
+function asBody(data: Buffer): Blob {
+  return new Blob([new Uint8Array(data)]);
+}
+
 export async function GET(
   _req: Request,
   ctx: { params: Promise<{ path: string[] }> },
@@ -37,13 +39,13 @@ export async function GET(
   const disk = path.join(ROOT, publicPath);
   if (existsSync(disk)) {
     const ext = path.extname(disk).toLowerCase();
-    const body = readFileSync(disk);
-    return new Response(body, {
+    const raw = readFileSync(disk);
+    return new Response(asBody(raw), {
       status: 200,
       headers: {
         "content-type": MIME[ext] || "application/octet-stream",
         "cache-control": "public, max-age=86400, stale-while-revalidate=604800",
-        "content-length": String(statSync(disk).size),
+        "content-length": String(raw.byteLength),
       },
     });
   }
@@ -55,13 +57,15 @@ export async function GET(
   if (!row?.content) return new Response("Not found", { status: 404 });
 
   const ext = path.extname(row.path || publicPath).toLowerCase();
-  const buf = Buffer.isBuffer(row.content) ? row.content : Buffer.from(row.content as ArrayBuffer);
-  return new Response(buf, {
+  const raw = Buffer.isBuffer(row.content)
+    ? row.content
+    : Buffer.from(row.content as ArrayBuffer);
+  return new Response(asBody(raw), {
     status: 200,
     headers: {
       "content-type": MIME[ext] || "application/octet-stream",
       "cache-control": "public, max-age=86400, stale-while-revalidate=604800",
-      "content-length": String(buf.length),
+      "content-length": String(raw.byteLength),
     },
   });
 }
