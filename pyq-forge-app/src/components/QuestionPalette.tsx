@@ -64,50 +64,57 @@ export function QuestionPalette({
         },
       ];
 
+  const selectedId =
+    (activeSubject && groups.some((g) => g.id === activeSubject) && activeSubject) ||
+    groups[0]?.id ||
+    "all";
+  const visibleGroup = groups.find((g) => g.id === selectedId) || groups[0];
+
   return (
     <div className="panel rounded-xl p-3">
       <div className="mb-2 text-xs font-semibold tracking-wide text-muted uppercase">
         Question palette
       </div>
-      <div className="space-y-4">
-        {groups.map((group) => (
-          <div key={group.id}>
-            {groupBySubject ? (
-              <button
-                type="button"
-                onClick={() => onSubjectChange?.(group.id)}
-                className={clsx(
-                  "mb-2 w-full rounded-md px-2 py-1 text-left text-sm font-semibold",
-                  activeSubject === group.id
-                    ? "bg-brand/15 text-brand"
-                    : "text-muted hover:bg-elevated",
-                )}
-              >
-                {group.label}
-                <span className="ml-2 font-normal text-muted">({group.items.length})</span>
-              </button>
-            ) : null}
-            <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
-              {group.items.map((item) => (
-                <button
-                  key={item.position}
-                  type="button"
-                  onClick={() => onJump(item.position)}
-                  className={clsx(
-                    "h-9 rounded-md text-sm font-semibold",
-                    current === item.position && "ring-2 ring-brand",
-                  )}
-                  style={{
-                    background: PALETTE_COLORS[item.status] || PALETTE_COLORS.not_visited,
-                  }}
-                >
-                  {item.position}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+      {groupBySubject && groups.length > 1 ? (
+        <div className="mb-3 grid grid-cols-1 gap-1.5">
+          {groups.map((group) => (
+            <button
+              key={group.id}
+              type="button"
+              onClick={() => onSubjectChange?.(group.id)}
+              className={clsx(
+                "w-full rounded-md px-2 py-1.5 text-left text-sm font-semibold transition",
+                selectedId === group.id
+                  ? "bg-brand/15 text-brand"
+                  : "text-muted hover:bg-elevated",
+              )}
+            >
+              {group.label}
+              <span className="ml-2 font-normal text-muted">({group.items.length})</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      {visibleGroup ? (
+        <div className="grid grid-cols-5 gap-2 sm:grid-cols-6">
+          {visibleGroup.items.map((item) => (
+            <button
+              key={item.position}
+              type="button"
+              onClick={() => onJump(item.position)}
+              className={clsx(
+                "h-9 rounded-md text-sm font-semibold",
+                current === item.position && "ring-2 ring-brand",
+              )}
+              style={{
+                background: PALETTE_COLORS[item.status] || PALETTE_COLORS.not_visited,
+              }}
+            >
+              {item.position}
+            </button>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
