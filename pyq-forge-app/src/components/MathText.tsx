@@ -263,7 +263,9 @@ function structureProse(text: string): string {
   t = t.replace(/\s*(Choose the correct answer from the options given below:?)/gi, "\n\n$1");
   t = t.replace(/\s*(Case\s*[-–:]?\s*(?:I{1,3}|[0-9]+)\s*:)/gi, "\n\n$1");
   t = t.replace(/(^|[\n.])\s*((?:I{1,3}|IV))\s*[\.:)]\s+/gm, "$1\n\n$2. ");
-  t = t.replace(/\s*(\([A-D]\))\s+/g, "\n$1 ");
+  // Only break onto a new line for list-style "(A) …" items, not mid-sentence
+  // labels like "… (A), (B) and (C) respectively".
+  t = t.replace(/(?:^|\n)\s*(\([A-D]\))\s+(?=[A-Za-z$\\])/gm, "\n$1 ");
   // Common OCR: "List-Iwith List-Il" / "List-ll"
   t = t.replace(/List[- ]*Iwith\s*List[- ]*I[l1]/gi, "List-I with List-II");
   t = t.replace(/List[- ]*I[l1]\b/g, "List-II");
