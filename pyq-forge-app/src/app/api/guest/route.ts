@@ -13,14 +13,14 @@ export async function GET() {
   return json({ hasGuest: Boolean(id) });
 }
 
-/** Create a guest session (same-origin only, rate-limited). */
+/** Create a guest session (same-origin only, rate-limited). Cookie only — never echo the id. */
 export async function POST(req: Request) {
   if (!assertSameOrigin(req)) {
     return jsonError("Forbidden", 403);
   }
   try {
-    const id = await getOrCreateGuestId({ clientKey: clientKeyFromRequest(req) });
-    return json({ id });
+    await getOrCreateGuestId({ clientKey: clientKeyFromRequest(req) });
+    return json({ ok: true, hasGuest: true });
   } catch (err) {
     if (err instanceof GuestQuotaError) {
       return jsonError(err.message, err.status);

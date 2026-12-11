@@ -1,8 +1,11 @@
 /**
  * Extract seed/assets.tar.gz (+ optional repair tar) into public/assets
  * so published builds actually serve figure/option images.
+ *
+ * Refuses path traversal, absolute paths, non-image extensions, and any
+ * symlink / hardlink members (Python tarfile check — tar -t alone is not enough).
  */
-import { existsSync, lstatSync, mkdirSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, readdirSync, rmSync, unlinkSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -32,6 +35,49 @@ function ensureRealAssetsDir({ reset = false } = {}) {
   mkdirSync(ASSETS_DIR, { recursive: true });
 }
 
+function removeSymlinksRecursive(dir) {
+  if (!existsSync(dir)) return;
+  for (const name of readdirSync(dir)) {
+    const p = path.join(dir, name);
+    const st = lstatSync(p);
+    if (st.isSymbolicLink()) {
+      unlinkSync(p);
+      continue;
+    }
+    if (st.isDirectory()) removeSymlinksRecursive(p);
+  }
+}
+
+function assertSafeArchive(tarPath, label) {
+  // Validate member types + paths with Python tarfile (detects links gnu tar -t can miss).
+  const script = `
+import sys, tarfile, os
+path = sys.argv[1]
+label = sys.argv[2]
+allowed = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
+with tarfile.open(path, "r:gz") as tf:
+    for m in tf.getmembers():
+        name = m.name.lstrip("./")
+        if not name or name.startswith("/") or ".." in name.split("/") or "\\0" in name:
+            raise SystemExit(f"{label}: refused unsafe path {m.name!r}")
+        if m.issym() or m.islnk():
+            raise SystemExit(f"{label}: refused link entry {m.name!r}")
+        if m.isdir():
+            if not (name == "assets" or name.startswith("assets/")):
+                raise SystemExit(f"{label}: refused non-assets dir {m.name!r}")
+            continue
+        if not m.isfile():
+            raise SystemExit(f"{label}: refused non-file entry {m.name!r} type={m.type!r}")
+        if not name.startswith("assets/"):
+            raise SystemExit(f"{label}: refused non-assets path {m.name!r}")
+        ext = os.path.splitext(name)[1].lower()
+        if ext not in allowed:
+            raise SystemExit(f"{label}: refused non-image path {m.name!r}")
+print("ok", sum(1 for _ in tarfile.open(path, "r:gz").getmembers()))
+`;
+  execFileSync("python3", ["-c", script, tarPath, label], { stdio: "inherit" });
+}
+
 function safeExtract(tarPath, label, { force = false } = {}) {
   if (!existsSync(tarPath)) {
     console.log(`extract-assets: skip missing ${label}`);
@@ -44,39 +90,36 @@ function safeExtract(tarPath, label, { force = false } = {}) {
   }
   // Critical extract must not follow a local symlink into another mount/repo.
   ensureRealAssetsDir({ reset: Boolean(force && label.includes("critical")) });
-  const listing = execFileSync("tar", ["-tzf", tarPath], { encoding: "utf8" })
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean);
-  for (const entry of listing) {
-    const normalized = entry.replace(/^\.?\//, "");
-    if (
-      !normalized ||
-      normalized.startsWith("/") ||
-      normalized.includes("..") ||
-      normalized.includes("\0")
-    ) {
-      throw new Error(`${label}: refused unsafe path ${entry}`);
-    }
-    if (normalized.endsWith("/")) continue;
-    if (!normalized.startsWith("assets/")) {
-      throw new Error(`${label}: refused non-assets path ${entry}`);
-    }
-    const ext = path.extname(normalized).toLowerCase();
-    if (!ALLOWED_EXT.has(ext)) {
-      throw new Error(`${label}: refused non-image path ${entry}`);
-    }
-  }
-  console.log(`extract-assets: extracting ${label} (${listing.length} entries)`);
-  // --no-same-owner avoids hardlink/xattr quirks on some hosts.
-  execFileSync("tar", ["-xzf", tarPath, "-C", ASSET_ROOT, "--no-same-owner"], {
+  assertSafeArchive(tarPath, label);
+  console.log(`extract-assets: extracting ${label}`);
+  // Extract regular files/dirs only via Python filter (never materialize links).
+  const extractScript = `
+import tarfile, sys, os
+path, dest, label = sys.argv[1], sys.argv[2], sys.argv[3]
+allowed = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"}
+with tarfile.open(path, "r:gz") as tf:
+    safe = []
+    for m in tf.getmembers():
+        name = m.name.lstrip("./")
+        if m.issym() or m.islnk():
+            raise SystemExit(f"{label}: refused link {m.name!r}")
+        if m.isdir():
+            if name == "assets" or name.startswith("assets/"):
+                safe.append(m)
+            continue
+        if m.isfile() and name.startswith("assets/") and os.path.splitext(name)[1].lower() in allowed:
+            safe.append(m)
+    tf.extractall(dest, members=safe)
+`;
+  execFileSync("python3", ["-c", extractScript, tarPath, ASSET_ROOT, label], {
     stdio: "inherit",
   });
+  removeSymlinksRecursive(ASSETS_DIR);
   return true;
 }
 
 mkdirSync(ASSET_ROOT, { recursive: true });
-// Publish ships assets-critical.tar.gz (~35MB). Full archive is optional/local.
+// Publish ships assets-critical.tar.gz. Full archive is optional/local.
 safeExtract(ASSETS_CRITICAL_TAR, "seed/assets-critical.tar.gz", { force: true });
 safeExtract(ASSETS_TAR, "seed/assets.tar.gz", { force: false });
 safeExtract(ASSETS_REPAIR_TAR, "seed/assets-repair.tar.gz", { force: true });

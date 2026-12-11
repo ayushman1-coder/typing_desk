@@ -59,14 +59,106 @@ export async function getOrCreateGuestId(opts?: { clientKey?: string }): Promise
 
 export class GuestQuotaError extends Error {
   status = 429;
-  constructor() {
-    super("Too many guest sessions from this client. Try again shortly.");
+  constructor(message = "Too many guest sessions from this client. Try again shortly.") {
+    super(message);
     this.name = "GuestQuotaError";
   }
 }
 
 export async function requireGuestId(opts?: { clientKey?: string }): Promise<string> {
   return getOrCreateGuestId(opts);
+}
+
+/** Per-guest + per-client caps so anonymous write routes cannot fill the DB. */
+export type GuestWriteKind = "report" | "attempt" | "saved_test";
+
+const WRITE_CAPS: Record<
+  GuestWriteKind,
+  { perDay: number; total: number; perMinute: number }
+> = {
+  report: { perDay: 30, total: 100, perMinute: 6 },
+  attempt: { perDay: 40, total: 200, perMinute: 8 },
+  saved_test: { perDay: 20, total: 40, perMinute: 6 },
+};
+
+const writeMinuteBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function writeMinuteAllowed(key: string, limit: number): boolean {
+  const now = Date.now();
+  const row = writeMinuteBuckets.get(key);
+  if (!row || row.resetAt <= now) {
+    writeMinuteBuckets.set(key, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+  if (row.count >= limit) return false;
+  row.count += 1;
+  return true;
+}
+
+export async function assertGuestWriteAllowed(
+  guestId: string,
+  kind: GuestWriteKind,
+  clientKey?: string,
+): Promise<void> {
+  const caps = WRITE_CAPS[kind];
+  const minuteKey = `${kind}:${clientKey?.slice(0, 128) || guestId}`;
+  if (!writeMinuteAllowed(minuteKey, caps.perMinute)) {
+    throw new GuestQuotaError("Too many requests. Slow down and try again.");
+  }
+
+  if (kind === "report") {
+    const day = await sqlOne<{ n: number }>(
+      `select count(*)::int as n from question_reports
+       where guest_id=$1 and created_at > now() - interval '1 day'`,
+      [guestId],
+    );
+    if ((day?.n ?? 0) >= caps.perDay) {
+      throw new GuestQuotaError("Daily report limit reached. Try again tomorrow.");
+    }
+    const total = await sqlOne<{ n: number }>(
+      `select count(*)::int as n from question_reports where guest_id=$1`,
+      [guestId],
+    );
+    if ((total?.n ?? 0) >= caps.total) {
+      throw new GuestQuotaError("Report limit reached for this session.");
+    }
+    return;
+  }
+
+  if (kind === "attempt") {
+    const day = await sqlOne<{ n: number }>(
+      `select count(*)::int as n from test_attempts
+       where guest_id=$1 and created_at > now() - interval '1 day'`,
+      [guestId],
+    );
+    if ((day?.n ?? 0) >= caps.perDay) {
+      throw new GuestQuotaError("Daily practice/test limit reached. Try again tomorrow.");
+    }
+    const total = await sqlOne<{ n: number }>(
+      `select count(*)::int as n from test_attempts where guest_id=$1`,
+      [guestId],
+    );
+    if ((total?.n ?? 0) >= caps.total) {
+      throw new GuestQuotaError("Session limit reached for practice/tests.");
+    }
+    return;
+  }
+
+  const day = await sqlOne<{ n: number }>(
+    `select count(*)::int as n from saved_custom_tests
+     where guest_id=$1 and created_at > now() - interval '1 day'`,
+    [guestId],
+  );
+  if ((day?.n ?? 0) >= caps.perDay) {
+    throw new GuestQuotaError("Daily saved-test limit reached. Try again tomorrow.");
+  }
+  const total = await sqlOne<{ n: number }>(
+    `select count(*)::int as n from saved_custom_tests where guest_id=$1`,
+    [guestId],
+  );
+  if ((total?.n ?? 0) >= caps.total) {
+    throw new GuestQuotaError("Saved-test limit reached for this session.");
+  }
 }
 
 /**
