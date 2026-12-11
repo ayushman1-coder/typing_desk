@@ -71,12 +71,13 @@ function repairLatex(src: string): string {
     .replace(/\s+/g, " ")
     .trim();
 
-  // Unstick prose glued to math delimiters: that$A → that $A
-  cleaned = cleaned.replace(/([A-Za-z0-9.,;:?!\)])\$(?!\$)/g, "$1 $");
-  // and$A / matrixand$A style: letter immediately after closing intent — keep inside math;
-  // only insert space when $ opens after a word with no space: word$\\mathrm → word $\\mathrm
+  // Closing $ glued to following prose: 12$such → 12$ such
+  cleaned = cleaned.replace(/([A-Za-z0-9\)\]])\$([A-Za-z])/g, "$1$ $2");
+  // Opening $ glued after a word: that$A → that $A , word$\mathrm → word $\mathrm
+  // Only when the next char starts math (letter, digit, or backslash) — never before
+  // punctuation, so closing `$` in `$S$,` is left alone.
+  cleaned = cleaned.replace(/([A-Za-z])\$(?=[A-Za-z0-9=\\])/g, "$1 $");
   cleaned = cleaned.replace(/([A-Za-z0-9])\$(?=\\)/g, "$1 $");
-  cleaned = cleaned.replace(/([A-Za-z0-9])\$(?=[A-Za-z])/g, "$1 $");
 
   // Drop one orphan $ if count is odd (common OCR truncation).
   if ((cleaned.match(/\$/g) || []).length % 2 === 1) {
@@ -185,8 +186,10 @@ function splitLatexEnvironments(src: string): Part[] {
 }
 
 function splitDollarLatex(src: string): Part[] {
+  // Allow \\begin{…}\\end{…} inside $…$ (non-greedy still stops at the next $).
+  // Do NOT exclude newlines — matrix/adj stems are often one logical $…$ block.
   const re =
-    /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([^$\n]+?)\$|\\\(([\s\S]+?)\\\)/g;
+    /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\$([\s\S]+?)\$|\\\(([\s\S]+?)\\\)/g;
   const parts: Part[] = [];
   let last = 0;
   let m: RegExpExecArray | null;
@@ -198,11 +201,12 @@ function splitDollarLatex(src: string): Part[] {
     else if (m[2] != null) parts.push({ type: "math", value: m[2], display: true });
     else if (m[3] != null) {
       const body = m[3];
-      // Keep option-sized chem formulas inline so \\ does not explode row height.
+      // Matrices / large blocks inside $…$ render better as display math.
+      const display = /\\begin\{/.test(body) || body.length > 80;
       parts.push({
         type: "math",
         value: body,
-        display: false,
+        display,
       });
     } else {
       parts.push({ type: "math", value: m[4]!, display: false });
@@ -217,22 +221,28 @@ function splitDollarLatex(src: string): Part[] {
 }
 
 function splitMixedLatex(src: string): Part[] {
-  // Environments first, then $…$ inside leftover prose.
-  const envParts = splitLatexEnvironments(src);
-  const out: Part[] = [];
-  for (const part of envParts) {
-    if (part.type === "math") {
-      out.push(part);
-      continue;
+  // CRITICAL: split $…$ BEFORE extracting \\begin environments.
+  // Doing environments first orphans `$A=` / `$` around bmatrix and makes
+  // the next `$` swallow following prose (spaces collapse → "Thenthesum…").
+  const hasDelim =
+    src.includes("$") || src.includes("\\(") || src.includes("\\[");
+  if (hasDelim) {
+    const dollarParts = splitDollarLatex(src);
+    const out: Part[] = [];
+    for (const part of dollarParts) {
+      if (part.type === "math") {
+        out.push(part);
+        continue;
+      }
+      if (/\\begin\{/.test(part.value)) {
+        out.push(...splitLatexEnvironments(part.value));
+      } else {
+        out.push(part);
+      }
     }
-    const hasDelim =
-      part.value.includes("$") ||
-      part.value.includes("\\(") ||
-      part.value.includes("\\[");
-    if (hasDelim) out.push(...splitDollarLatex(part.value));
-    else out.push(part);
+    return out.length ? out : [{ type: "text", value: src, display: false }];
   }
-  return out.length ? out : [{ type: "text", value: src, display: false }];
+  return splitLatexEnvironments(src);
 }
 
 /** Put Statement I / II, Assertion / Reason, List I / II on their own lines. */
