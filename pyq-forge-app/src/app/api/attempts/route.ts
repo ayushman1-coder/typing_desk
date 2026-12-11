@@ -3,10 +3,13 @@ import {
   AttemptError,
   createAttempt,
   listAttemptsForGuest,
+  publicAttempt,
+  publicAttempts,
 } from "@/lib/attempts";
 import { filterFromJson } from "@/lib/filters";
 import {
   GuestQuotaError,
+  assertGuestWriteAllowed,
   clientKeyFromRequest,
   getOptionalGuestId,
   requireGuestId,
@@ -45,16 +48,18 @@ export async function GET(req: Request) {
         ? status
         : undefined,
   });
-  return json({ attempts });
+  return json({ attempts: publicAttempts(attempts) });
 }
 
 export async function POST(req: Request) {
   const forbidden = requireSameOrigin(req);
   if (forbidden) return forbidden;
 
+  const clientKey = clientKeyFromRequest(req);
   let guestId: string;
   try {
-    guestId = await requireGuestId({ clientKey: clientKeyFromRequest(req) });
+    guestId = await requireGuestId({ clientKey });
+    await assertGuestWriteAllowed(guestId, "attempt", clientKey);
   } catch (err) {
     if (err instanceof GuestQuotaError) return jsonError(err.message, err.status);
     throw err;
@@ -85,7 +90,7 @@ export async function POST(req: Request) {
       durationSeconds: data.durationSeconds,
       order: data.order,
     });
-    return json({ attempt }, { status: 201 });
+    return json({ attempt: publicAttempt(attempt) }, { status: 201 });
   } catch (err) {
     if (err instanceof AttemptError) {
       return jsonError(err.message, err.status);

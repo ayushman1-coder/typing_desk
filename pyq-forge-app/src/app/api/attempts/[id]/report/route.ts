@@ -45,8 +45,15 @@ export async function GET(
   );
   const byId = new Map(details.map((d) => [d.question_id, d]));
 
+  const testDone =
+    attempt.status === "submitted" || attempt.status === "expired";
   const questions = attemptQuestions.map((aq) => {
     const q = byId.get(aq.question_id);
+    const answered =
+      aq.is_correct != null ||
+      (aq.selected_option != null && aq.selected_option !== "") ||
+      aq.numerical_value != null;
+    const reveal = testDone || (attempt.mode === "practice" && answered);
     return {
       position: aq.position,
       questionId: aq.question_id,
@@ -59,10 +66,10 @@ export async function GET(
       stemPreview: q?.stem_latex ?? "",
       selectedOption: aq.selected_option,
       numericalValue: aq.numerical_value,
-      correctOption: q?.correct_option ?? null,
-      correctValue: q?.correct_value ?? null,
-      isCorrect: aq.is_correct,
-      marksAwarded: aq.marks_awarded,
+      correctOption: reveal ? (q?.correct_option ?? null) : null,
+      correctValue: reveal ? (q?.correct_value ?? null) : null,
+      isCorrect: reveal ? aq.is_correct : null,
+      marksAwarded: reveal ? aq.marks_awarded : null,
       status: aq.status,
       activeSeconds: aq.active_seconds,
     };

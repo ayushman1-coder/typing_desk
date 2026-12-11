@@ -1,6 +1,7 @@
 import {
   AttemptError,
   getOwnedAttempt,
+  publicAttempt,
   submitAttempt,
 } from "@/lib/attempts";
 import { getOptionalGuestId } from "@/lib/guest";
@@ -23,7 +24,7 @@ export async function POST(
     const result = await submitAttempt(attempt);
     return json({
       ok: true,
-      attempt: result.attempt,
+      attempt: publicAttempt(result.attempt),
       summary: {
         correctCount: result.correctCount,
         incorrectCount: result.incorrectCount,

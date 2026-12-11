@@ -3,6 +3,7 @@ import { z } from "zod";
 import { sql, sqlOne } from "@/lib/db";
 import {
   GuestQuotaError,
+  assertGuestWriteAllowed,
   clientKeyFromRequest,
   getOptionalGuestId,
   requireGuestId,
@@ -78,9 +79,11 @@ export async function POST(req: Request) {
   const forbidden = requireSameOrigin(req);
   if (forbidden) return forbidden;
 
+  const clientKey = clientKeyFromRequest(req);
   let guestId: string;
   try {
-    guestId = await requireGuestId({ clientKey: clientKeyFromRequest(req) });
+    guestId = await requireGuestId({ clientKey });
+    await assertGuestWriteAllowed(guestId, "report", clientKey);
   } catch (err) {
     if (err instanceof GuestQuotaError) return jsonError(err.message, err.status);
     throw err;

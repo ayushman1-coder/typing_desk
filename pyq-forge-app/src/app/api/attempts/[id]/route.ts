@@ -1,7 +1,7 @@
 import {
-  canRevealAnswers,
   getOwnedAttempt,
   listAttemptQuestions,
+  publicAttempt,
 } from "@/lib/attempts";
 import { getOptionalGuestId } from "@/lib/guest";
 import { json, jsonError } from "@/lib/http";
@@ -17,9 +17,8 @@ export async function GET(
   const attempt = await getOwnedAttempt(id, guestId);
   if (!attempt) return jsonError("Attempt not found", 404);
 
-  const attemptFullyRevealed = canRevealAnswers(attempt) && attempt.mode === "test"
-    ? attempt.status === "submitted" || attempt.status === "expired"
-    : attempt.status === "submitted" || attempt.status === "expired";
+  const attemptFullyRevealed =
+    attempt.status === "submitted" || attempt.status === "expired";
 
   const attemptQuestions = await listAttemptQuestions(attempt.id);
   const questions = await getQuestionsByIds(attempt.question_ids, {
@@ -37,9 +36,7 @@ export async function GET(
         (aq.selected_option != null && aq.selected_option !== "") ||
         aq.numerical_value != null);
     const revealItem =
-      attemptFullyRevealed ||
-      (attempt.mode === "practice" && answered) ||
-      (attempt.mode === "test" && (attempt.status === "submitted" || attempt.status === "expired"));
+      attemptFullyRevealed || (attempt.mode === "practice" && answered);
 
     const question = revealItem
       ? q
@@ -67,12 +64,12 @@ export async function GET(
     };
   });
 
-  const revealSummary =
-    attempt.status === "submitted" || attempt.status === "expired";
+  const revealSummary = attemptFullyRevealed;
+  const pub = publicAttempt(attempt);
 
   return json({
     attempt: {
-      ...attempt,
+      ...pub,
       marks_obtained: revealSummary ? attempt.marks_obtained : null,
       accuracy: revealSummary ? attempt.accuracy : null,
       correct_count: revealSummary ? attempt.correct_count : null,

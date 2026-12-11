@@ -1,4 +1,7 @@
-import { canRevealAnswers, getOwnedAttempt } from "@/lib/attempts";
+import {
+  getOwnedAttempt,
+  mayRevealQuestionAnswer,
+} from "@/lib/attempts";
 import { getOptionalGuestId } from "@/lib/guest";
 import { boolParam, json, jsonError } from "@/lib/http";
 import { getQuestionsByIds } from "@/lib/questions";
@@ -18,7 +21,7 @@ export async function GET(
   if (wantReveal && guestId) {
     if (attemptId) {
       const attempt = await getOwnedAttempt(attemptId, guestId);
-      if (attempt && attempt.question_ids.includes(id) && canRevealAnswers(attempt)) {
+      if (attempt && (await mayRevealQuestionAnswer(attempt, id))) {
         includeAnswers = true;
       }
     } else {

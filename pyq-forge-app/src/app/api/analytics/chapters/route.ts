@@ -5,6 +5,7 @@ import { json } from "@/lib/http";
 export async function GET() {
   const guestId = await getOptionalGuestId();
   if (!guestId) return json({ chapters: [] });
+  // Join only this guest's attempt_questions so aggregates never mix visitors.
   const rows = await sql(
     `select c.id as chapter_id, c.name as chapter_name, c.subject_id,
             (select count(*)::int from questions qq where qq.chapter_id=c.id) as available,
@@ -13,11 +14,11 @@ export async function GET() {
             count(aq.id) filter (where aq.is_correct=false)::int as incorrect,
             coalesce(avg(aq.active_seconds) filter (where aq.active_seconds > 0),0)::float as avg_seconds
      from chapters c
-     left join questions q on q.chapter_id=c.id
-     left join attempt_questions aq on aq.question_id=q.id
-     left join test_attempts ta on ta.id=aq.attempt_id and ta.guest_id=$1
+     inner join questions q on q.chapter_id=c.id
+     inner join attempt_questions aq on aq.question_id=q.id
+     inner join test_attempts ta on ta.id=aq.attempt_id and ta.guest_id=$1
      group by c.id, c.name, c.subject_id
-     having count(aq.id) filter (where ta.guest_id=$1) > 0
+     having count(aq.id) > 0
      order by
        case when (count(aq.id) filter (where aq.is_correct=true)+count(aq.id) filter (where aq.is_correct=false))>0
          then (count(aq.id) filter (where aq.is_correct=true))::float /
