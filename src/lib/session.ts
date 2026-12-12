@@ -13,32 +13,18 @@ export type SessionClaims = {
 
 function secretKey(): Uint8Array | null {
   const raw = process.env.AUTH_SECRET?.trim()
-  if (!raw) return null
+  if (!raw || raw.length < 16) return null
   return new TextEncoder().encode(raw)
 }
 
-/** Dev-only fallback so local sign-in can be tested without secrets. Never used when published. */
-function localDevKey(): Uint8Array | null {
-  if (process.env.CURSOR_APP_ID || process.env.VERCEL) return null
-  if (process.env.NODE_ENV === 'production' && process.env.DATABASE_URL) {
-    // Published hosts set DATABASE_URL; require a real AUTH_SECRET there.
-    return null
-  }
-  return new TextEncoder().encode('typing-desk-local-dev-auth-secret')
-}
-
-function signingKey(): Uint8Array | null {
-  return secretKey() ?? localDevKey()
-}
-
 export function sessionConfigured(): boolean {
-  return Boolean(signingKey())
+  return Boolean(secretKey())
 }
 
 export async function createSessionToken(
   claims: SessionClaims,
 ): Promise<string | null> {
-  const key = signingKey()
+  const key = secretKey()
   if (!key) return null
   return new SignJWT({
     email: claims.email,
@@ -56,7 +42,7 @@ export async function createSessionToken(
 export async function readSessionToken(
   token: string,
 ): Promise<SessionClaims | null> {
-  const key = signingKey()
+  const key = secretKey()
   if (!key) return null
   try {
     const { payload } = await jwtVerify(token, key, {
@@ -64,8 +50,7 @@ export async function readSessionToken(
     })
     const sub = typeof payload.sub === 'string' ? payload.sub : ''
     if (!sub.startsWith('google:')) return null
-    const provider = payload.provider
-    if (provider !== 'google') return null
+    if (payload.provider !== 'google') return null
     return {
       sub,
       email: typeof payload.email === 'string' ? payload.email : '',
@@ -79,10 +64,7 @@ export async function readSessionToken(
 }
 
 export function sessionCookieOptions(maxAgeSec = SESSION_DAYS * 24 * 60 * 60) {
-  const secure =
-    Boolean(process.env.CURSOR_APP_ID) ||
-    Boolean(process.env.VERCEL) ||
-    process.env.NODE_ENV === 'production'
+  const secure = process.env.NODE_ENV === 'production'
   return {
     httpOnly: true,
     secure,

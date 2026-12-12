@@ -17,7 +17,7 @@ export type AccountState = {
   configured: boolean
   clientId: string
   signedIn: boolean
-  provider: 'google' | 'cursor' | null
+  provider: 'google' | null
   viewer: AccountViewer | null
   profileName: string
   syncing: boolean
@@ -65,12 +65,7 @@ export function useAccount() {
         me.profile && typeof me.profile === 'object'
           ? (me.profile as { name?: string })
           : null
-      const provider =
-        me.provider === 'google' || me.provider === 'cursor'
-          ? me.provider
-          : signedIn
-            ? 'cursor'
-            : null
+      const provider = me.provider === 'google' ? 'google' : null
       setState((s) => ({
         ...s,
         loading: false,

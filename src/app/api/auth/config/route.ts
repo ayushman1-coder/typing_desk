@@ -4,10 +4,7 @@ import { withSecurityHeaders } from '../../../../lib/requestGuard'
 
 export const dynamic = 'force-dynamic'
 
-/**
- * Public config for the Google button.
- * Client ID is designed to be public (like a publishable key); the secret is never sent.
- */
+/** Public Google Sign-In client id for the browser button (not a secret). */
 export async function GET() {
   const configured = googleSignInConfigured() && sessionConfigured()
   return withSecurityHeaders(

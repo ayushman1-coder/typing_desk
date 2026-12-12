@@ -1,4 +1,4 @@
-import MeridianApp from '../../components/MeridianApp'
+import TypingDeskApp from '../../components/TypingDeskApp'
 
 export default async function LearnPage({
   searchParams,
@@ -6,5 +6,5 @@ export default async function LearnPage({
   searchParams: Promise<{ lesson?: string }>
 }) {
   const { lesson } = await searchParams
-  return <MeridianApp initialView="learn" initialLessonId={lesson} />
+  return <TypingDeskApp initialView="learn" initialLessonId={lesson} />
 }

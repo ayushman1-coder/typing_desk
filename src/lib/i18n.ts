@@ -88,7 +88,7 @@ const EN = {
   accountSync: 'Sync now',
   accountSignOut: 'Sign out',
   accountNotConfigured:
-    'Google Sign-In needs GOOGLE_CLIENT_ID + AUTH_SECRET on the host. Practice still works offline.',
+    'Cloud sign-in is not set up on this host yet. Practice still works on this device.',
   passage: 'Passage',
   typeHere: 'Type the passage here',
   timeLeft: 'Time left',
@@ -324,7 +324,7 @@ const HI: typeof EN = {
   accountSync: 'अभी सिंक करें',
   accountSignOut: 'साइन आउट',
   accountNotConfigured:
-    'Google साइन-इन के लिए होस्ट पर GOOGLE_CLIENT_ID और AUTH_SECRET चाहिए। अभ्यास ऑफ़लाइन चलता रहेगा।',
+    'इस होस्ट पर क्लाउड साइन-इन अभी सेट नहीं है। अभ्यास इस डिवाइस पर चलता रहेगा।',
   passage: 'अनुच्छेद',
   typeHere: 'अनुच्छेद यहाँ टाइप करें',
   timeLeft: 'शेष समय',
