@@ -4,7 +4,7 @@ import type { MetadataRoute } from 'next'
 const SITE_URL = process.env.SITE_URL?.replace(/\/$/, '') ?? ''
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const paths = ['', '/learn', '/exam', '/guide', '/analysis', '/privacy']
+  const paths = ['/learn', '', '/exam', '/guide', '/analysis', '/privacy']
   const now = new Date()
   return paths.map((path) => ({
     url: SITE_URL ? `${SITE_URL}${path || '/'}` : path || '/',
