@@ -271,7 +271,9 @@ function structureProse(text: string): string {
   // Common OCR: "List-Iwith List-Il" / "List-ll"
   t = t.replace(/List[- ]*Iwith\s*List[- ]*I[l1]/gi, "List-I with List-II");
   t = t.replace(/List[- ]*I[l1]\b/g, "List-II");
-  return t.replace(/\n{3,}/g, "\n\n").trim();
+  // Do NOT .trim() — joinParts feeds fragments like "\n\nB. " after $…$, and
+  // trimming those newlines collapses A/B/C stem lists onto one line.
+  return t.replace(/\n{3,}/g, "\n\n");
 }
 
 function proseToHtml(text: string): string {
@@ -368,7 +370,10 @@ export function MathText({
       const parts = splitMixedLatex(src).map((p) =>
         p.type === "math" ? { ...p, display: display || p.display } : p,
       );
-      return joinParts(parts);
+      // Trim only the full rendered result — never trim per-fragment newlines.
+      return joinParts(parts)
+        .replace(/^(?:<br\/>)+/, "")
+        .replace(/(?:<br\/>)+$/, "");
     }
 
     if (looksLikeProse(src) && !looksLikeLatexBlock(src)) {
