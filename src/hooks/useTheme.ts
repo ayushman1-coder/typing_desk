@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-
-const THEME_KEY = 'meridian-theme'
+import { readStorage, STORAGE, writeStorage } from '../lib/storageKeys'
 
 export type Theme = 'light' | 'dark'
 
 function readTheme(): Theme {
   try {
-    const saved = localStorage.getItem(THEME_KEY)
+    const saved = readStorage(STORAGE.theme, STORAGE.themeLegacy)
     if (saved === 'dark' || saved === 'light') return saved
   } catch {
     /* ignore */
@@ -22,7 +21,7 @@ export function useTheme() {
   useEffect(() => {
     const root = document.documentElement
     root.classList.toggle('dark', theme === 'dark')
-    localStorage.setItem(THEME_KEY, theme)
+    writeStorage(STORAGE.theme, theme, STORAGE.themeLegacy)
   }, [theme])
 
   const toggle = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))

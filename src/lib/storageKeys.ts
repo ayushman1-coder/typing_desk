@@ -1,0 +1,59 @@
+/**
+ * Canonical localStorage keys for Typing Desk.
+ * Legacy "meridian-*" keys are still read so existing progress is not lost.
+ */
+
+export function readStorage(primary: string, ...legacy: string[]): string | null {
+  try {
+    const hit = localStorage.getItem(primary)
+    if (hit != null) return hit
+    for (const key of legacy) {
+      const old = localStorage.getItem(key)
+      if (old != null) return old
+    }
+  } catch {
+    /* ignore */
+  }
+  return null
+}
+
+export function writeStorage(primary: string, value: string, ...legacyToClear: string[]): void {
+  try {
+    localStorage.setItem(primary, value)
+    for (const key of legacyToClear) {
+      localStorage.removeItem(key)
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+export function removeStorage(...keys: string[]): void {
+  try {
+    for (const key of keys) localStorage.removeItem(key)
+  } catch {
+    /* ignore */
+  }
+}
+
+export const STORAGE = {
+  history: 'typing-desk-history-v1',
+  historyLegacy: 'meridian-history-v1',
+  keyStats: 'typing-desk-key-stats-v2',
+  keyStatsLegacyV2: 'meridian-key-stats-v2',
+  keyStatsLegacyV1: 'meridian-key-stats-v1',
+  mocks: 'typing-desk-exam-mocks-v1',
+  mocksLegacy: 'meridian-exam-mocks-v1',
+  onboarding: 'typing-desk-onboarding-v1',
+  onboardingLegacy: 'meridian-onboarding-v1',
+  uiLang: 'typing-desk-ui-lang',
+  uiLangLegacy: 'meridian-ui-lang',
+  hindiLayout: 'typing-desk-hindi-layout',
+  hindiLayoutLegacy: 'meridian-hindi-layout',
+  streak: 'typing-desk-streak-v1',
+  streakLegacy: 'meridian-streak-v1',
+  phoneAck: 'typing-desk-phone-ack',
+  phoneAckLegacy: 'meridian-phone-ack',
+  theme: 'typing-desk-theme',
+  themeLegacy: 'meridian-theme',
+} as const

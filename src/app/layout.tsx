@@ -5,10 +5,46 @@ import { headers } from 'next/headers'
 import { PwaRegister } from '../components/PwaRegister'
 import './globals.css'
 
+const siteUrl = 'https://typing-desk.ayushmany845.workers.dev'
+
 export const metadata: Metadata = {
-  title: 'Typing Desk — SSC & CPCT typing practice',
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: 'Typing Desk — SSC & CPCT typing practice',
+    template: '%s · Typing Desk',
+  },
   description:
-    'Desk practice and real-exam mocks for SSC CGL DEST, CHSL, CPCT, High Court and railway typing. Progress stays on this device.',
+    'Adaptive typing practice and real-exam mocks for SSC CGL DEST, CHSL, CPCT, High Court and railway exams. English and Hindi. Progress stays on this device.',
+  applicationName: 'Typing Desk',
+  keywords: [
+    'typing practice',
+    'SSC typing',
+    'CPCT',
+    'DEST',
+    'CHSL',
+    'Hindi typing',
+    'Remington Gail',
+    'InScript',
+    'adaptive typing',
+  ],
+  authors: [{ name: 'Typing Desk' }],
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    url: siteUrl,
+    siteName: 'Typing Desk',
+    title: 'Typing Desk — SSC & CPCT typing practice',
+    description:
+      'Adaptive weak-key drills, chapter practice, and real-exam mocks for Indian government typing tests.',
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Typing Desk' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Typing Desk',
+    description:
+      'Adaptive typing practice and exam mocks for SSC, CPCT, High Court and railway.',
+    images: ['/og.png'],
+  },
   appleWebApp: {
     capable: true,
     title: 'Typing Desk',

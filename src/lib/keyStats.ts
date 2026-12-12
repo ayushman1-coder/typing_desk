@@ -1,3 +1,10 @@
+import {
+  readStorage,
+  removeStorage,
+  STORAGE,
+  writeStorage,
+} from './storageKeys'
+
 export type KeyPerf = {
   correct: number
   incorrect: number
@@ -11,7 +18,6 @@ export type KeyPerf = {
 
 export type KeyPerfMap = Record<string, KeyPerf>
 
-const KEY_STATS_KEY = 'meridian-key-stats-v2'
 const MAX_SAMPLES = 80
 const MAX_OUTCOMES = 80
 
@@ -37,7 +43,11 @@ function normalizePerf(raw: Partial<KeyPerf> | undefined): KeyPerf {
 
 export function loadKeyStats(): KeyPerfMap {
   try {
-    const raw = localStorage.getItem(KEY_STATS_KEY) ?? localStorage.getItem('meridian-key-stats-v1')
+    const raw = readStorage(
+      STORAGE.keyStats,
+      STORAGE.keyStatsLegacyV2,
+      STORAGE.keyStatsLegacyV1,
+    )
     if (!raw) return {}
     const parsed = JSON.parse(raw) as KeyPerfMap
     if (!parsed || typeof parsed !== 'object') return {}
@@ -52,7 +62,12 @@ export function loadKeyStats(): KeyPerfMap {
 }
 
 export function saveKeyStats(stats: KeyPerfMap): void {
-  localStorage.setItem(KEY_STATS_KEY, JSON.stringify(stats))
+  writeStorage(
+    STORAGE.keyStats,
+    JSON.stringify(stats),
+    STORAGE.keyStatsLegacyV2,
+    STORAGE.keyStatsLegacyV1,
+  )
 }
 
 export function mergeKeyStats(base: KeyPerfMap, delta: KeyPerfMap): KeyPerfMap {
@@ -98,8 +113,11 @@ export function subtractKeyStats(base: KeyPerfMap, delta: KeyPerfMap): KeyPerfMa
 }
 
 export function clearKeyStats(): void {
-  localStorage.removeItem(KEY_STATS_KEY)
-  localStorage.removeItem('meridian-key-stats-v1')
+  removeStorage(
+    STORAGE.keyStats,
+    STORAGE.keyStatsLegacyV2,
+    STORAGE.keyStatsLegacyV1,
+  )
 }
 
 export function keyAccuracy(perf: KeyPerf): number {
