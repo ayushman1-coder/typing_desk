@@ -49,8 +49,8 @@ export type Config = {
   uiLang?: 'en' | 'hi'
   /** Override passage (mistake replay). */
   forceText?: string | null
-  /** Practice chapters vs adaptive (weak-key) lessons. */
-  practiceStyle?: 'chapters' | 'adaptive'
+  /** adaptive = Learn unlock; chapters/lessons = Practice. */
+  practiceStyle?: 'chapters' | 'adaptive' | 'lessons'
 }
 
 export type UnlockNotice = {
@@ -90,7 +90,7 @@ function fillFrom(config: Config, random: boolean, passageIndex?: number) {
     examWords: config.examWords,
     chapterId: config.chapterId,
     levelId: config.levelId,
-    practiceStyle: config.practiceStyle ?? 'adaptive',
+    practiceStyle: config.practiceStyle ?? 'lessons',
   }
   if (!random && passageIndex == null) return buildStarterFill(shared)
   return buildFillText(shared)
@@ -331,8 +331,10 @@ export function useTypingTest(config: Config) {
           ? `exam:${cfg.examLang}:${Math.max(1, Math.round(cfg.duration / 60))}m:${cfg.examWords}w`
           : cfg.textMode === 'practice'
             ? practiceStyle === 'adaptive'
-              ? `practice:adaptive:${Math.max(1, Math.round(cfg.duration / 60))}m`
-              : `practice:ch${cfg.chapterId}:L${cfg.levelId}:${Math.max(1, Math.round(cfg.duration / 60))}m`
+              ? `learn:adaptive:${Math.max(1, Math.round(cfg.duration / 60))}m`
+              : practiceStyle === 'lessons'
+                ? `practice:mix:${cfg.lessonId}:${Math.max(1, Math.round(cfg.duration / 60))}m`
+                : `practice:ch${cfg.chapterId}:L${cfg.levelId}:${Math.max(1, Math.round(cfg.duration / 60))}m`
             : `${cfg.textMode}${cfg.punctuation ? '+punct' : ''}`
 
     const next: TestResult = {

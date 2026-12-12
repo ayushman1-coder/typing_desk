@@ -68,7 +68,7 @@ export function GuidePanel({
     if (!tip.action) return
     if (tip.action.lessonHint) {
       onOpenLesson?.(tip.action.lessonHint)
-      router.push(`/learn?lesson=${encodeURIComponent(tip.action.lessonHint)}`)
+      router.push(`/practice?lesson=${encodeURIComponent(tip.action.lessonHint)}`)
       return
     }
     router.push(tip.action.href)
@@ -229,7 +229,7 @@ export function GuidePanel({
                       if (r.drill.lesson) onOpenLesson?.(r.drill.lesson)
                       router.push(
                         r.drill.lesson
-                          ? `/learn?lesson=${encodeURIComponent(r.drill.lesson)}`
+                          ? `/practice?lesson=${encodeURIComponent(r.drill.lesson)}`
                           : r.drill.href,
                       )
                     }}

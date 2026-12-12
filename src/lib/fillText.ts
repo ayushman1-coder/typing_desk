@@ -68,8 +68,8 @@ export type FillConfig = {
   examWords?: number
   chapterId?: number
   levelId?: number
-  /** Practice: fixed chapters or Keybr-style adaptive text. */
-  practiceStyle?: 'chapters' | 'adaptive'
+  /** adaptive = Learn unlock path; chapters/lessons = Practice mixes. */
+  practiceStyle?: 'chapters' | 'adaptive' | 'lessons'
 }
 
 function maybePunctuate(text: string, on: boolean): string {
@@ -214,6 +214,15 @@ export function buildFillText(config: FillConfig): {
         focusKeys: adaptive.focusKeys,
       }
     }
+    if (config.practiceStyle === 'lessons') {
+      const lesson = getLesson(config.lessonId)
+      const words = takeWords(lesson.words, count)
+      return {
+        text: words.join(' '),
+        source: `Practice · ${lesson.title}`,
+        wordCount: words.length,
+      }
+    }
     return practiceFill(config.chapterId ?? 1, config.levelId ?? 1, count, true)
   }
 
@@ -246,7 +255,7 @@ export function buildStarterFill(config: {
   examWords?: number
   chapterId?: number
   levelId?: number
-  practiceStyle?: 'chapters' | 'adaptive'
+  practiceStyle?: 'chapters' | 'adaptive' | 'lessons'
 }): { text: string; source?: string; wordCount: number; focusKeys?: string[] } {
   if (config.textMode === 'exam') {
     return examFill(
@@ -274,6 +283,15 @@ export function buildStarterFill(config: {
         source: adaptive.source,
         wordCount: adaptive.wordCount,
         focusKeys: adaptive.focusKeys,
+      }
+    }
+    if (config.practiceStyle === 'lessons') {
+      const lesson = getLesson(config.lessonId)
+      const slice = cycleWords(lesson.words, Math.min(count, 24))
+      return {
+        text: slice.join(' '),
+        source: `Practice · ${lesson.title}`,
+        wordCount: slice.length,
       }
     }
     return practiceFill(config.chapterId ?? 1, config.levelId ?? 1, count, false)

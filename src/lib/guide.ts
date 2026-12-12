@@ -17,7 +17,7 @@ import {
 
 export type GuideAction = {
   label: string
-  href: '/learn' | '/exam' | '/' | '/analysis'
+  href: '/practice' | '/exam' | '/' | '/analysis'
   lessonHint?: string
 }
 
@@ -67,18 +67,18 @@ function mergeSession(base: KeyPerfMap, session: KeyPerfMap): KeyPerfMap {
 function lessonForKey(key: string): GuideAction {
   const lower = key.toLowerCase()
   if (key.length === 1 && key >= 'A' && key <= 'Z') {
-    return { label: 'Open Learn · Capitals', href: '/learn', lessonHint: 'capitals' }
+    return { label: 'Open Practice · Capitals', href: '/practice', lessonHint: 'capitals' }
   }
   if (/[,.;:!?'"]/.test(key) || lower === '.' || lower === ',' || lower === ';' || lower === '/') {
-    return { label: 'Open Learn · Punctuation', href: '/learn', lessonHint: 'punctuation' }
+    return { label: 'Open Practice · Punctuation', href: '/practice', lessonHint: 'punctuation' }
   }
   if ('zxcvbnm'.includes(lower)) {
-    return { label: 'Open Learn · Both · lower', href: '/learn', lessonHint: 'both-down' }
+    return { label: 'Open Practice · Both · lower', href: '/practice', lessonHint: 'both-down' }
   }
   if ('qwertyuiop'.includes(lower)) {
-    return { label: 'Open Learn · Both · upper', href: '/learn', lessonHint: 'both-up' }
+    return { label: 'Open Practice · Both · upper', href: '/practice', lessonHint: 'both-up' }
   }
-  return { label: 'Open Learn · Both · up+down', href: '/learn', lessonHint: 'both-mix' }
+  return { label: 'Open Practice · Both · up+down', href: '/practice', lessonHint: 'both-mix' }
 }
 
 /**
@@ -114,7 +114,7 @@ export function buildPersonalGuide(
           priority: 'high',
           title: 'Start with a short Practice run',
           body: 'Type for a minute in Practice chapters. After a few runs, this page ranks your weak keys and picks drills for you.',
-          action: { label: 'Go to Practice', href: '/' },
+          action: { label: 'Go to Practice', href: '/practice' },
         },
       ],
     }
@@ -179,7 +179,7 @@ export function buildPersonalGuide(
           ? 'Your last run averages'
           : `Your last ${recent.length || 'few'} runs average`
       } ${Math.round(recentAcc * 10) / 10}% accuracy. Slow 10–15% until you stay above 95%, then raise speed.`,
-      action: { label: 'Open Learn · Both · upper', href: '/learn', lessonHint: 'both-up' },
+      action: { label: 'Open Practice · Both · upper', href: '/practice', lessonHint: 'both-up' },
     })
   }
 
@@ -204,7 +204,7 @@ export function buildPersonalGuide(
       priority: 'medium',
       title: 'Several keys need attention',
       body: `Focus order: ${cluster}. One short Learn burst on each is better than racing Exam with the same mistakes.`,
-      action: { label: 'Open Learn · Both · up+down', href: '/learn', lessonHint: 'both-mix' },
+      action: { label: 'Open Practice · Both · up+down', href: '/practice', lessonHint: 'both-mix' },
     })
   }
 
@@ -234,7 +234,7 @@ export function buildPersonalGuide(
       priority: 'low',
       title: 'Keep building volume',
       body: 'No sharp weak spot yet. Alternate Practice chapters with a short Exam so your guide has more mistake data to work with.',
-      action: { label: 'Open Practice', href: '/' },
+      action: { label: 'Open Practice', href: '/practice' },
     })
   }
 
