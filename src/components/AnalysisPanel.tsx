@@ -31,6 +31,13 @@ import { MockAnalysis } from './MockAnalysis'
 import { t, type UiLang } from '../lib/i18n'
 import { averagesByLanguage } from '../lib/dailyPlan'
 import { loadMocks } from '../lib/examStorage'
+import { clearKeyStage } from '../lib/keyProgress'
+import {
+  clearKeySnapshots,
+  improvedKeysThisWeek,
+  recordKeySnapshot,
+  stillWeakKeys,
+} from '../lib/keySnapshots'
 
 type Props = {
   sessionKeyStats?: KeyPerfMap
@@ -49,7 +56,9 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
   }))
 
   useEffect(() => {
-    setStored(loadKeyStats())
+    const stats = loadKeyStats()
+    setStored(stats)
+    recordKeySnapshot(stats)
     setHistory(liveHistory ?? loadHistory())
     setLangAvgs(averagesByLanguage(loadMocks()))
   }, [liveHistory, sessionKeyStats])
@@ -142,8 +151,13 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
     (p) => p.correct + p.incorrect > 0 && p.correct + p.incorrect < MIN_KEY_HITS,
   ).length
 
+  const improved = useMemo(() => improvedKeysThisWeek(merged).slice(0, 8), [merged])
+  const stillWeak = useMemo(() => stillWeakKeys(merged, 8), [merged])
+
   const refresh = () => {
-    setStored(loadKeyStats())
+    const stats = loadKeyStats()
+    setStored(stats)
+    recordKeySnapshot(stats)
     setHistory(loadHistory())
     setSelectedKey(null)
   }
@@ -193,6 +207,64 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
       </p>
 
       <MockAnalysis uiLang={uiLang} />
+
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="desk-panel p-5 sm:p-6">
+          <h2 className="font-display text-xl font-bold text-ink">{copy.improvedWeek}</h2>
+          {improved.length === 0 ? (
+            <p className="mt-3 text-sm text-pending">{copy.noImprovementYet}</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {improved.map((row) => (
+                <li key={row.key}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedKey(row.key)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl bg-panel-muted px-3 py-2 text-left text-sm transition hover:ring-1 hover:ring-teal/40"
+                  >
+                    <span className="font-mono font-semibold uppercase text-ink">
+                      {displayKey(row.key)}
+                    </span>
+                    <span className="text-teal">
+                      {row.accuracyDelta >= 0 ? '+' : ''}
+                      {row.accuracyDelta.toFixed(0)}% acc
+                    </span>
+                    <span className="text-teal">
+                      {row.wpmDelta >= 0 ? '+' : ''}
+                      {row.wpmDelta.toFixed(1)} wpm
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="desk-panel p-5 sm:p-6">
+          <h2 className="font-display text-xl font-bold text-ink">{copy.stillWeak}</h2>
+          {stillWeak.length === 0 ? (
+            <p className="mt-3 text-sm text-pending">{copy.noKeysBand}</p>
+          ) : (
+            <ul className="mt-3 space-y-2">
+              {stillWeak.map((row) => (
+                <li key={row.key}>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedKey(row.key)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl bg-panel-muted px-3 py-2 text-left text-sm transition hover:ring-1 hover:ring-coral/40"
+                  >
+                    <span className="font-mono font-semibold uppercase text-ink">
+                      {displayKey(row.key)}
+                    </span>
+                    <span className="text-pending">{row.accuracy.toFixed(0)}%</span>
+                    <span className="text-pending">{row.wpm.toFixed(1)} wpm</span>
+                    <span className="text-xs text-pending">{row.hits}×</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
 
       <section className="desk-panel p-5 sm:p-6">
         <h2 className="font-display text-xl font-bold text-ink">{copy.byType}</h2>
@@ -315,6 +387,8 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
             onClick={() => {
               clearHistory()
               clearKeyStats()
+              clearKeyStage()
+              clearKeySnapshots()
               refresh()
             }}
             className="text-xs font-medium text-pending underline-offset-2 hover:text-coral hover:underline"

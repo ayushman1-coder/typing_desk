@@ -12,6 +12,9 @@ type Props = {
   onDiscard: () => void
   onReplayMistakes?: (words: string[]) => void
   uiLang?: UiLang
+  /** Primary CTA label (e.g. next adaptive lesson). */
+  againLabel?: string
+  unlockedKeys?: string | null
 }
 
 export function Results({
@@ -22,6 +25,8 @@ export function Results({
   onDiscard,
   onReplayMistakes,
   uiLang = 'en',
+  againLabel,
+  unlockedKeys = null,
 }: Props) {
   const copy = t(uiLang)
   const vsBest =
@@ -113,6 +118,17 @@ export function Results({
       )}
 
       <div className="px-5 pb-6 sm:px-8">
+        {unlockedKeys && (
+          <p
+            role="status"
+            className="mb-4 rounded-xl border border-teal/40 bg-teal/15 px-4 py-3 text-sm font-semibold text-ink"
+          >
+            {copy.newKeyUnlocked}:{' '}
+            <span className="font-mono uppercase tracking-wide text-teal">
+              {unlockedKeys.replace(/[^a-z;]/gi, '').split('').join(' ')}
+            </span>
+          </p>
+        )}
         <p className="text-sm font-medium text-ink-soft">{copy.coaching}</p>
         <p className="mt-1 text-base leading-relaxed text-ink">{result.tip}</p>
 
@@ -157,7 +173,7 @@ export function Results({
             onClick={onAgain}
             className="pulse-cta rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong transition hover:opacity-90"
           >
-            {copy.practiceAgain}
+            {againLabel ?? copy.practiceAgain}
           </button>
           {mistyped.length > 0 && onReplayMistakes && (
             <button

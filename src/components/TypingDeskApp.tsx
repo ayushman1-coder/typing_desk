@@ -36,6 +36,7 @@ import {
 } from '../lib/examStorage'
 import { AccountProvider, useAccountContext } from '../lib/accountContext'
 import { t, type UiLang } from '../lib/i18n'
+import { getKeyProgress } from '../lib/keyProgress'
 import { remingtonSequenceForRemaining, remainingAfterTyped } from '../lib/remington'
 import { UiLangProvider } from '../lib/uiLang'
 import {
@@ -44,6 +45,27 @@ import {
   personalBestExcluding,
 } from '../lib/storage'
 import type { TestResult } from '../lib/stats'
+
+const PRACTICE_STYLE_KEY = 'typing-desk-practice-style-v1'
+type PracticeStyle = 'adaptive' | 'chapters'
+
+function loadPracticeStyle(): PracticeStyle {
+  try {
+    const raw = localStorage.getItem(PRACTICE_STYLE_KEY)
+    if (raw === 'chapters' || raw === 'adaptive') return raw
+  } catch {
+    /* ignore */
+  }
+  return 'adaptive'
+}
+
+function savePracticeStyle(style: PracticeStyle) {
+  try {
+    localStorage.setItem(PRACTICE_STYLE_KEY, style)
+  } catch {
+    /* ignore */
+  }
+}
 
 type View = 'practice' | 'learn' | 'exam' | 'analysis' | 'guide'
 
@@ -117,6 +139,13 @@ function TypingDeskAppInner({
   const [practiceMinutesInput, setPracticeMinutesInput] = useState(() =>
     String(suggestedPracticeMinutes(1)),
   )
+  const [practiceStyle, setPracticeStyle] = useState<PracticeStyle>('adaptive')
+  const [keyProgress, setKeyProgress] = useState(() => ({
+    unlockedCount: 8,
+    totalLetters: 26,
+    nextLabel: null as string | null,
+    stageId: 0,
+  }))
   const [history, setHistory] = useState<TestResult[]>([])
   const [forceText, setForceText] = useState<string | null>(null)
   const [showFingerIntro, setShowFingerIntro] = useState(false)
@@ -135,6 +164,8 @@ function TypingDeskAppInner({
     setHistory(loadHistory())
     setUiLang(loadUiLang())
     setHindiLayout(loadHindiLayout())
+    setPracticeStyle(loadPracticeStyle())
+    setKeyProgress(getKeyProgress())
     try {
       if (typeof window !== 'undefined' && !localStorage.getItem(FINGER_INTRO_KEY)) {
         setShowFingerIntro(true)
@@ -174,6 +205,7 @@ function TypingDeskAppInner({
       captureKeys: view === 'practice' || view === 'learn' || view === 'exam',
       uiLang,
       forceText,
+      practiceStyle: view === 'practice' ? practiceStyle : undefined,
     }),
     [
       view,
@@ -188,10 +220,17 @@ function TypingDeskAppInner({
       safeLevelId,
       uiLang,
       forceText,
+      practiceStyle,
     ],
   )
 
   const test = useTypingTest(config)
+
+  useEffect(() => {
+    if (test.status === 'finished') {
+      setKeyProgress(getKeyProgress())
+    }
+  }, [test.status, test.unlockNotice])
   const copy = t(uiLang)
   const remLive = useMemo(
     () => remingtonSequenceForRemaining(remainingAfterTyped(test.text, test.typed)),
@@ -493,10 +532,17 @@ function TypingDeskAppInner({
             personalBest={priorBest}
             averageNet={avgNet}
             uiLang={uiLang}
+            againLabel={
+              view === 'practice' && practiceStyle === 'adaptive'
+                ? copy.nextAdaptive
+                : undefined
+            }
+            unlockedKeys={test.unlockNotice?.unlocked ?? null}
             onAgain={() => {
               clearForceText()
               test.reset()
               refreshHistory()
+              setKeyProgress(getKeyProgress())
               if (focusMode) void exitFocus()
             }}
             onReplayMistakes={(words) => {
@@ -563,6 +609,29 @@ function TypingDeskAppInner({
           <p className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
             {copy.brand}
           </p>
+          {view === 'practice' && practiceStyle === 'adaptive' && !forceText && (
+            <p className="mt-2 text-sm text-ink-soft">
+              {copy.keysUnlocked}{' '}
+              <span className="font-semibold tabular-nums text-ink">
+                {keyProgress.unlockedCount}/{keyProgress.totalLetters}
+              </span>
+              {test.focusKeys.length > 0 && (
+                <>
+                  <span className="mx-2 text-pending">·</span>
+                  {copy.focusingOn}{' '}
+                  <span className="font-mono font-semibold uppercase tracking-wide text-teal">
+                    {test.focusKeys.join(' ')}
+                  </span>
+                </>
+              )}
+              {keyProgress.nextLabel && (
+                <>
+                  <span className="mx-2 text-pending">·</span>
+                  {copy.nextKeys}: {keyProgress.nextLabel}
+                </>
+              )}
+            </p>
+          )}
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           <nav
@@ -816,38 +885,58 @@ function TypingDeskAppInner({
             <div className="rise-in mt-4 space-y-3">
               <div className="flex flex-wrap gap-2">
                 <ModeChip
+                  active={!forceText && practiceStyle === 'adaptive'}
+                  disabled={controlsLocked}
+                  onClick={() => {
+                    clearForceText()
+                    setPracticeStyle('adaptive')
+                    savePracticeStyle('adaptive')
+                  }}
+                  label={copy.adaptiveMode}
+                />
+                <ModeChip
+                  active={!forceText && practiceStyle === 'chapters'}
+                  disabled={controlsLocked}
+                  onClick={() => {
+                    clearForceText()
+                    setPracticeStyle('chapters')
+                    savePracticeStyle('chapters')
+                  }}
+                  label={copy.chaptersMode}
+                />
+                <ModeChip
                   active={Boolean(forceText && forceText === WARMUP_TEXT)}
                   disabled={controlsLocked}
                   onClick={() => startWarmUp()}
                   label={copy.warmUp}
                 />
-                {PRACTICE_CHAPTERS.map((ch) => (
-                  <ModeChip
-                    key={ch.id}
-                    active={!forceText && chapterId === ch.id}
-                    disabled={controlsLocked}
-                    onClick={() => {
-                      clearForceText()
-                      selectChapter(ch.id)
-                    }}
-                    label={`${copy.ch} ${ch.id}`}
-                  />
-                ))}
               </div>
-              <div className="flex flex-wrap gap-2">
-                {chapter.levels.map((lv) => (
-                <ModeChip
-                    key={lv.id}
-                    active={!forceText && safeLevelId === lv.id}
-                    disabled={controlsLocked || Boolean(forceText)}
-                    onClick={() => {
-                      clearForceText()
-                      setLevelId(lv.id)
-                    }}
-                    label={lv.title}
-                  />
-                ))}
-              </div>
+              {practiceStyle === 'chapters' && !forceText && (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    {PRACTICE_CHAPTERS.map((ch) => (
+                      <ModeChip
+                        key={ch.id}
+                        active={chapterId === ch.id}
+                        disabled={controlsLocked}
+                        onClick={() => selectChapter(ch.id)}
+                        label={`${copy.ch} ${ch.id}`}
+                      />
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {chapter.levels.map((lv) => (
+                      <ModeChip
+                        key={lv.id}
+                        active={safeLevelId === lv.id}
+                        disabled={controlsLocked}
+                        onClick={() => setLevelId(lv.id)}
+                        label={lv.title}
+                      />
+                    ))}
+                  </div>
+                </>
+              )}
               <p className="text-sm text-ink-soft">
                 {forceText === WARMUP_TEXT ? (
                   <>
@@ -860,6 +949,12 @@ function TypingDeskAppInner({
                     <span className="font-semibold text-ink">{copy.replayMistakes}</span>
                     {' — '}
                     {copy.mistypedThisRun}
+                  </>
+                ) : practiceStyle === 'adaptive' ? (
+                  <>
+                    <span className="font-semibold text-ink">{copy.adaptiveMode}</span>
+                    {' — '}
+                    {copy.adaptiveHint} Idle {test.idleLimitSec}s {copy.idlePause}
                   </>
                 ) : (
                   <>

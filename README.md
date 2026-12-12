@@ -9,12 +9,13 @@ Open the site and start typing — no account required. Progress stays in the br
 
 ## Features
 
-- **Practice** — 10 chapters × 3 difficulty levels, warm-up, and mistake replay
+- **Practice · Adaptive** — lessons from your weak keys, with a letter unlock path (home row → full alphabet)
+- **Practice · Chapters** — 10 chapters × 3 difficulty levels, warm-up, and mistake replay
 - **Learn** — English finger-map drills (correct key only advances)
 - **Real exam** — Passage above, empty box below; no backspace; SSC/CPCT-style scoring
 - **Live practice** — Coloured timed passage mode
 - **Hindi** — Remington Gail + InScript layouts, Hindi UI toggle
-- **Guide & Analysis** — Targets, streaks, weak keys, charts
+- **Guide & Analysis** — Targets, streaks, improved-this-week / still-weak keys, heatmaps
 - **Optional Google Sign-In** — Sync sessions and key stats to Postgres
 
 ## Quick start
