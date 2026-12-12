@@ -255,20 +255,25 @@ function structureProse(text: string): string {
   t = t.replace(/\s*(Assertion\s*\(?\s*A\s*\)?\s*:)/gi, "\n\n$1");
   t = t.replace(/\s*(Reason\s*\(?\s*R\s*\)?\s*:)/gi, "\n\n$1");
   t = t.replace(/\s*(List\s*[-–]?\s*I{1,3}\b[^\n]*)/gi, "\n\n$1");
+  t = t.replace(/\s*(LIST[- ]*I{1,3}\b[^\n]*)/g, "\n\n$1");
   t = t.replace(/\s*(Column\s*[-–]?\s*I{1,3}\b[^\n]*)/gi, "\n\n$1");
-  t = t.replace(/\s*(Match\s+List\b[^\n]*)/gi, "\n\n$1");
+  t = t.replace(/\s*(Match\s+(?:the\s+)?List\b[^\n]*)/gi, "\n\n$1");
+  t = t.replace(/\s*(Match\s+LIST[- ]*I\b[^\n]*)/gi, "\n\n$1");
   t = t.replace(/List[- ]*Iwith\s*List[- ]*I[l1]/gi, "List-I with List-II");
   t = t.replace(/LIST[- ]*l\b/gi, "List-II");
   t = t.replace(/\s*((?:Codes?|Choose the correct)\b[^\n]*)/gi, "\n\n$1");
   // Strip Choose… if it leaked into the same paragraph after list rows
   t = t.replace(/\s*(Choose the correct answer from the options given below:?)/gi, "\n\n$1");
   t = t.replace(/\s*(Case\s*[-–:]?\s*(?:I{1,3}|[0-9]+)\s*:)/gi, "\n\n$1");
-  t = t.replace(/(^|[\n.])\s*((?:I{1,3}|IV))\s*[\.:)]\s+/gm, "$1\n\n$2. ");
+  // List-II roman rows: I. / II. / III. / IV.
+  t = t.replace(/(^|[\n.])\s*((?:I{1,3}|IV))\s*[\.:)]\s+/gm, "$1\n$2. ");
   // Only break onto a new line for list-style "(A) …" items, not mid-sentence
   // labels like "… (A), (B) and (C) respectively".
   t = t.replace(/(?:^|\n)\s*(\([A-D]\))\s+(?=[A-Za-z$\\])/gm, "\n$1 ");
-  // Lettered stem lists: "A. 10 mL…" / "B. …" each on their own row (tight).
+  // Lettered stem lists: "A. …" / "B. …" and "A. Foo" after List headers.
   t = t.replace(/\s+([A-E])\.\s+/g, "\n$1. ");
+  // Statement lines without a dot: "A Foo" / "B Bar" after a newline/header.
+  t = t.replace(/(?:^|\n)\s*([A-E])\s+(?=[A-Z$\\])/gm, "\n$1. ");
   // Common OCR: "List-Iwith List-Il" / "List-ll"
   t = t.replace(/List[- ]*Iwith\s*List[- ]*I[l1]/gi, "List-I with List-II");
   t = t.replace(/List[- ]*I[l1]\b/g, "List-II");
