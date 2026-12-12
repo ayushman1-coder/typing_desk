@@ -1,7 +1,28 @@
 {
   "name": "typing-desk",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
+  "description": "Adaptive typing practice and real-exam mocks for SSC, CPCT, High Court and railway exams.",
+  "homepage": "https://typing-desk.ayushmany845.workers.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ayushman1-coder/typing_desk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/ayushman1-coder/typing_desk/issues"
+  },
+  "license": "MIT",
+  "author": "Typing Desk",
+  "keywords": [
+    "typing",
+    "ssc",
+    "cpct",
+    "dest",
+    "chsl",
+    "hindi-typing",
+    "nextjs",
+    "cloudflare-workers"
+  ],
   "scripts": {
     "dev": "next dev --port 3847",
     "build": "next build && node scripts/migrate.mjs",

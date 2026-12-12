@@ -1,14 +1,19 @@
 import { clearKeyStats, loadKeyStats, saveKeyStats, type KeyPerfMap } from './keyStats'
 import type { TestResult } from './stats'
+import {
+  readStorage,
+  removeStorage,
+  STORAGE,
+  writeStorage,
+} from './storageKeys'
 
-const HISTORY_KEY = 'meridian-history-v1'
 const MAX_HISTORY = 50
 
 export type ModeBucket = 'practice' | 'real' | 'common' | 'learn' | 'exam' | 'other'
 
 export function loadHistory(): TestResult[] {
   try {
-    const raw = localStorage.getItem(HISTORY_KEY)
+    const raw = readStorage(STORAGE.history, STORAGE.historyLegacy)
     if (!raw) return []
     const parsed = JSON.parse(raw) as TestResult[]
     return Array.isArray(parsed) ? parsed : []
@@ -19,18 +24,18 @@ export function loadHistory(): TestResult[] {
 
 export function saveResult(result: TestResult): TestResult[] {
   const history = [result, ...loadHistory()].slice(0, MAX_HISTORY)
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history))
+  writeStorage(STORAGE.history, JSON.stringify(history), STORAGE.historyLegacy)
   return history
 }
 
 export function discardResult(id: string): TestResult[] {
   const history = loadHistory().filter((h) => h.id !== id)
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(history))
+  writeStorage(STORAGE.history, JSON.stringify(history), STORAGE.historyLegacy)
   return history
 }
 
 export function clearHistory(): void {
-  localStorage.removeItem(HISTORY_KEY)
+  removeStorage(STORAGE.history, STORAGE.historyLegacy)
 }
 
 export function countedHistory(history: TestResult[]): TestResult[] {
@@ -214,7 +219,11 @@ export function importProgress(data: {
   if (!data.keyStats || typeof data.keyStats !== 'object') {
     return { ok: false, error: 'Invalid key stats' }
   }
-  localStorage.setItem(HISTORY_KEY, JSON.stringify(data.history.slice(0, MAX_HISTORY)))
+  writeStorage(
+    STORAGE.history,
+    JSON.stringify(data.history.slice(0, MAX_HISTORY)),
+    STORAGE.historyLegacy,
+  )
   saveKeyStats(data.keyStats)
   return { ok: true }
 }
@@ -222,10 +231,14 @@ export function importProgress(data: {
 export function clearAllProgress(): void {
   clearHistory()
   clearKeyStats()
-  try {
-    localStorage.removeItem('typing-desk-key-stage-v1')
-    localStorage.removeItem('typing-desk-key-snaps-v1')
-  } catch {
-    /* ignore */
-  }
+  removeStorage(
+    'typing-desk-key-stage-v1',
+    'typing-desk-key-snaps-v1',
+    STORAGE.mocks,
+    STORAGE.mocksLegacy,
+    STORAGE.onboarding,
+    STORAGE.onboardingLegacy,
+    STORAGE.streak,
+    STORAGE.streakLegacy,
+  )
 }

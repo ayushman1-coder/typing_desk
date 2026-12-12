@@ -6,14 +6,14 @@ import {
   loadHistory,
   type ProgressExport,
 } from './storage'
+import {
+  readStorage,
+  removeStorage,
+  STORAGE,
+  writeStorage,
+} from './storageKeys'
 import type { TestResult } from './stats'
 
-const MOCKS_KEY = 'meridian-exam-mocks-v1'
-const ONBOARD_KEY = 'meridian-onboarding-v1'
-const UI_LANG_KEY = 'meridian-ui-lang'
-const LAYOUT_KEY = 'meridian-hindi-layout'
-const STREAK_KEY = 'meridian-streak-v1'
-const PHONE_ACK_KEY = 'meridian-phone-ack'
 const MAX_MOCKS = 80
 
 export type HindiLayout = 'inscript' | 'remington'
@@ -57,7 +57,7 @@ export const DEFAULT_ONBOARDING: Onboarding = {
 
 export function loadMocks(): ExamMock[] {
   try {
-    const raw = localStorage.getItem(MOCKS_KEY)
+    const raw = readStorage(STORAGE.mocks, STORAGE.mocksLegacy)
     if (!raw) return []
     const parsed = JSON.parse(raw) as ExamMock[]
     return Array.isArray(parsed) ? parsed : []
@@ -68,14 +68,14 @@ export function loadMocks(): ExamMock[] {
 
 export function saveMock(mock: ExamMock): ExamMock[] {
   const next = [mock, ...loadMocks()].slice(0, MAX_MOCKS)
-  localStorage.setItem(MOCKS_KEY, JSON.stringify(next))
+  writeStorage(STORAGE.mocks, JSON.stringify(next), STORAGE.mocksLegacy)
   bumpStreak()
   return next
 }
 
 export function loadOnboarding(): Onboarding | null {
   try {
-    const raw = localStorage.getItem(ONBOARD_KEY)
+    const raw = readStorage(STORAGE.onboarding, STORAGE.onboardingLegacy)
     if (!raw) return null
     return { ...DEFAULT_ONBOARDING, ...(JSON.parse(raw) as Onboarding) }
   } catch {
@@ -84,31 +84,33 @@ export function loadOnboarding(): Onboarding | null {
 }
 
 export function saveOnboarding(data: Onboarding): void {
-  localStorage.setItem(ONBOARD_KEY, JSON.stringify(data))
+  writeStorage(STORAGE.onboarding, JSON.stringify(data), STORAGE.onboardingLegacy)
 }
 
 export function loadUiLang(): UiLang {
   try {
-    return localStorage.getItem(UI_LANG_KEY) === 'hi' ? 'hi' : 'en'
+    return readStorage(STORAGE.uiLang, STORAGE.uiLangLegacy) === 'hi' ? 'hi' : 'en'
   } catch {
     return 'en'
   }
 }
 
 export function saveUiLang(lang: UiLang): void {
-  localStorage.setItem(UI_LANG_KEY, lang)
+  writeStorage(STORAGE.uiLang, lang, STORAGE.uiLangLegacy)
 }
 
 export function loadHindiLayout(): HindiLayout {
   try {
-    return localStorage.getItem(LAYOUT_KEY) === 'remington' ? 'remington' : 'inscript'
+    return readStorage(STORAGE.hindiLayout, STORAGE.hindiLayoutLegacy) === 'remington'
+      ? 'remington'
+      : 'inscript'
   } catch {
     return 'inscript'
   }
 }
 
 export function saveHindiLayout(layout: HindiLayout): void {
-  localStorage.setItem(LAYOUT_KEY, layout)
+  writeStorage(STORAGE.hindiLayout, layout, STORAGE.hindiLayoutLegacy)
 }
 
 export type Streak = { count: number; lastDay: string }
@@ -119,7 +121,7 @@ export function todayStamp(d = new Date()): string {
 
 export function loadStreak(): Streak {
   try {
-    const raw = localStorage.getItem(STREAK_KEY)
+    const raw = readStorage(STORAGE.streak, STORAGE.streakLegacy)
     if (!raw) return { count: 0, lastDay: '' }
     return JSON.parse(raw) as Streak
   } catch {
@@ -138,20 +140,20 @@ export function bumpStreak(): Streak {
     prev.lastDay === yesterday
       ? { count: prev.count + 1, lastDay: today }
       : { count: 1, lastDay: today }
-  localStorage.setItem(STREAK_KEY, JSON.stringify(next))
+  writeStorage(STORAGE.streak, JSON.stringify(next), STORAGE.streakLegacy)
   return next
 }
 
 export function phoneAcked(): boolean {
   try {
-    return localStorage.getItem(PHONE_ACK_KEY) === '1'
+    return readStorage(STORAGE.phoneAck, STORAGE.phoneAckLegacy) === '1'
   } catch {
     return false
   }
 }
 
 export function ackPhone(): void {
-  localStorage.setItem(PHONE_ACK_KEY, '1')
+  writeStorage(STORAGE.phoneAck, '1', STORAGE.phoneAckLegacy)
 }
 
 export function detectPhone(): boolean {
@@ -206,7 +208,11 @@ export function importAllProgress(
   }
   // Drop prototype-polluting keys before writing localStorage.
   const safeHistory = data.history.slice(0, 50).filter((row) => row && typeof row === 'object')
-  localStorage.setItem('meridian-history-v1', JSON.stringify(safeHistory))
+  writeStorage(
+    STORAGE.history,
+    JSON.stringify(safeHistory),
+    STORAGE.historyLegacy,
+  )
   const safeKeys: KeyPerfMap = {}
   for (const [key, value] of Object.entries(data.keyStats)) {
     if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue
@@ -217,7 +223,11 @@ export function importAllProgress(
   if (data.version === 2) {
     const v2 = data as ProgressExportV2
     if (Array.isArray(v2.mocks)) {
-      localStorage.setItem(MOCKS_KEY, JSON.stringify(v2.mocks.slice(0, MAX_MOCKS)))
+      writeStorage(
+        STORAGE.mocks,
+        JSON.stringify(v2.mocks.slice(0, MAX_MOCKS)),
+        STORAGE.mocksLegacy,
+      )
     }
     if (v2.onboarding && typeof v2.onboarding === 'object') saveOnboarding(v2.onboarding)
     if (v2.uiLang === 'en' || v2.uiLang === 'hi') saveUiLang(v2.uiLang)
@@ -225,16 +235,21 @@ export function importAllProgress(
       saveHindiLayout(v2.hindiLayout)
     }
     if (v2.streak && typeof v2.streak === 'object') {
-      localStorage.setItem(STREAK_KEY, JSON.stringify(v2.streak))
+      writeStorage(STORAGE.streak, JSON.stringify(v2.streak), STORAGE.streakLegacy)
     }
   }
   return { ok: true }
 }
 
 export function clearExamProgress(): void {
-  localStorage.removeItem(MOCKS_KEY)
-  localStorage.removeItem(ONBOARD_KEY)
-  localStorage.removeItem(STREAK_KEY)
+  removeStorage(
+    STORAGE.mocks,
+    STORAGE.mocksLegacy,
+    STORAGE.onboarding,
+    STORAGE.onboardingLegacy,
+    STORAGE.streak,
+    STORAGE.streakLegacy,
+  )
 }
 
 export function clearEverything(): void {

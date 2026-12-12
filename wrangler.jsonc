@@ -1,11 +1,6 @@
 {
-  // Cloudflare Workers config for the OpenNext build.
-  //
-  // IMPORTANT: `name` and services[WORKER_SELF_REFERENCE].service MUST match the
-  // Cloudflare Worker project name exactly. A mismatch fails deploy with:
-  //   Service binding 'WORKER_SELF_REFERENCE' references Worker '…' which was not found [code: 10143]
-  // Must match the Cloudflare Worker project name exactly (your live
-  // https://typing-desk.ayushmany845.workers.dev → name `typing-desk`).
+  // Cloudflare Worker for the OpenNext build of Typing Desk.
+  // `name` and WORKER_SELF_REFERENCE must match the Worker project name.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "typing-desk",
   "main": ".open-next/worker.js",

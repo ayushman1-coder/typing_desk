@@ -30,7 +30,7 @@ export function ScorecardShare({ mock, lang }: Props) {
     ctx.fillRect(0, 0, w, h)
     ctx.fillStyle = '#5eead4'
     ctx.font = '700 28px sans-serif'
-    ctx.fillText('MERIDIAN', 72, 90)
+    ctx.fillText('TYPING DESK', 72, 90)
     ctx.fillStyle = '#e7f6f2'
     ctx.font = '800 52px sans-serif'
     ctx.fillText(mock.score.qualified ? 'QUALIFIED' : 'NOT QUALIFIED', 72, 170)
