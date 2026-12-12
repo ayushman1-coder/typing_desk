@@ -23,12 +23,7 @@ export function sameOriginOrFail(request: Request): Response | null {
   // Prefer Sec-Fetch-Site when the browser sends it (do not invent Origin≠Host
   // checks that break reverse proxies).
   const fetchSite = request.headers.get('sec-fetch-site')?.toLowerCase()
-  if (
-    fetchSite &&
-    fetchSite !== 'same-origin' &&
-    fetchSite !== 'none' &&
-    fetchSite !== 'same-site'
-  ) {
+  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
     return Response.json(
       { error: 'forbidden', message: 'Cross-site request blocked.' },
       { status: 403, headers: { 'cache-control': 'no-store' } },
