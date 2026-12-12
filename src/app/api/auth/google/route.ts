@@ -32,8 +32,7 @@ export async function POST(request: Request) {
       Response.json(
         {
           error: 'not_configured',
-          message:
-            'Google Sign-In is not configured yet. Add GOOGLE_CLIENT_ID and AUTH_SECRET.',
+          message: 'Google Sign-In is not configured on this host yet.',
         },
         { status: 503 },
       ),

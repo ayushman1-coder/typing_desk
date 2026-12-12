@@ -1,5 +1,5 @@
-import MeridianApp from '../../components/MeridianApp'
+import TypingDeskApp from '../../components/TypingDeskApp'
 
 export default function AnalysisPage() {
-  return <MeridianApp initialView="analysis" />
+  return <TypingDeskApp initialView="analysis" />
 }

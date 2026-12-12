@@ -20,6 +20,21 @@ export function sameOriginOrFail(request: Request): Response | null {
   const method = request.method.toUpperCase()
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return null
 
+  // Prefer Sec-Fetch-Site when the browser sends it (do not invent Origin≠Host
+  // checks that break reverse proxies).
+  const fetchSite = request.headers.get('sec-fetch-site')?.toLowerCase()
+  if (
+    fetchSite &&
+    fetchSite !== 'same-origin' &&
+    fetchSite !== 'none' &&
+    fetchSite !== 'same-site'
+  ) {
+    return Response.json(
+      { error: 'forbidden', message: 'Cross-site request blocked.' },
+      { status: 403, headers: { 'cache-control': 'no-store' } },
+    )
+  }
+
   const host =
     request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
     request.headers.get('host')?.trim()

@@ -1,6 +1,6 @@
 /**
- * Simple in-memory sliding-window rate limiter for API routes.
- * Good enough for a single Node process (Cursor / Vercel-style one instance).
+ * In-memory sliding-window rate limiter for API routes.
+ * Suitable for a single Node process; use an edge/shared store at higher scale.
  */
 
 type Bucket = { hits: number[] }

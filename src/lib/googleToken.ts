@@ -20,10 +20,7 @@ export function googleSignInConfigured(): boolean {
   return Boolean(googleClientId())
 }
 
-/**
- * Verify a Google Identity Services ID token (credential JWT).
- * Checks signature, issuer, audience, expiry, and email_verified.
- */
+/** Verify a Google Identity Services ID token. */
 export async function verifyGoogleIdToken(
   credential: string,
 ): Promise<GoogleIdClaims | null> {

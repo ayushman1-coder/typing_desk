@@ -47,7 +47,7 @@ export function AccountBar({ uiLang = 'en' }: Props) {
       if (cancelled || !buttonHost.current || !window.google?.accounts?.id) {
         return false
       }
-      buttonHost.current.innerHTML = ''
+      buttonHost.current.replaceChildren()
       window.google.accounts.id.initialize({
         client_id: account.clientId,
         callback: (response) => {
@@ -102,7 +102,6 @@ export function AccountBar({ uiLang = 'en' }: Props) {
     return (
       <div className="desk-panel flex max-w-full flex-wrap items-center gap-2 px-3 py-2">
         {account.viewer.picture ? (
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={account.viewer.picture}
             alt=""

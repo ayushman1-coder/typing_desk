@@ -74,7 +74,6 @@ export function proxy(request: NextRequest) {
     'Permissions-Policy',
     'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
   )
-  // Allow Google Sign-In popups while keeping opener isolation for other windows.
   response.headers.set('Cross-Origin-Opener-Policy', 'same-origin-allow-popups')
   response.headers.set('X-DNS-Prefetch-Control', 'off')
   return response

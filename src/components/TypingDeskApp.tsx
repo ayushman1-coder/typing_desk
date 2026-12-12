@@ -75,15 +75,15 @@ type Props = {
   initialLessonId?: string
 }
 
-export default function MeridianApp(props: Props) {
+export default function TypingDeskApp(props: Props) {
   return (
     <AccountProvider>
-      <MeridianAppInner {...props} />
+      <TypingDeskAppInner {...props} />
     </AccountProvider>
   )
 }
 
-function MeridianAppInner({
+function TypingDeskAppInner({
   initialView = 'practice',
   initialLessonId,
 }: Props) {
