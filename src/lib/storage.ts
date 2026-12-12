@@ -99,33 +99,20 @@ const LABELS: Record<ModeBucket, string> = {
 
 export function formatModeLabel(mode: string, uiLang: 'en' | 'hi' = 'en'): string {
   const hi = uiLang === 'hi'
-  if (mode.startsWith('learn:adaptive:')) {
-    const adaptive = mode.match(/learn:adaptive:(\d+)m/)
-    if (adaptive) {
-      return hi
-        ? `सीखें · अनुकूल · ${adaptive[1]} मिनट`
-        : `Learn · Adaptive · ${adaptive[1]} min`
-    }
+  if (mode.startsWith('learn:adaptive') || mode.startsWith('practice:adaptive')) {
+    return hi ? 'सीखें · अनुकूल' : 'Learn · Adaptive'
   }
   if (mode.startsWith('practice:')) {
-    const legacyAdaptive = mode.match(/practice:adaptive:(\d+)m/)
-    if (legacyAdaptive) {
-      return hi
-        ? `सीखें · अनुकूल · ${legacyAdaptive[1]} मिनट`
-        : `Learn · Adaptive · ${legacyAdaptive[1]} min`
-    }
-    const mix = mode.match(/practice:mix:([^:]+):(\d+)m/)
+    const mix = mode.match(/practice:mix:([^:]+)/)
     if (mix) {
       const lesson = mix[1].replace(/-/g, ' ')
-      return hi
-        ? `अभ्यास · ${lesson} · ${mix[2]} मिनट`
-        : `Practice · ${lesson} · ${mix[2]} min`
+      return hi ? `अभ्यास · ${lesson}` : `Practice · ${lesson}`
     }
-    const match = mode.match(/practice:ch(\d+):L(\d+):(\d+)m/)
+    const match = mode.match(/practice:ch(\d+):L(\d+)/)
     if (match) {
       return hi
-        ? `अभ्यास · अध्याय ${match[1]} L${match[2]} · ${match[3]} मिनट`
-        : `Practice · Ch ${match[1]} L${match[2]} · ${match[3]} min`
+        ? `अभ्यास · अध्याय ${match[1]} L${match[2]}`
+        : `Practice · Ch ${match[1]} L${match[2]}`
     }
     return hi ? 'अभ्यास' : 'Practice'
   }

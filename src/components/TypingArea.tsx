@@ -19,6 +19,8 @@ type Props = {
   inputRef?: RefObject<HTMLTextAreaElement | null>
   imeLang?: string
   composingText?: string
+  /** False after Esc — show re-enter hint. */
+  armed?: boolean
 }
 
 type Token =
@@ -80,6 +82,7 @@ export function TypingArea({
   inputRef,
   imeLang = 'en',
   composingText = '',
+  armed = true,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)
@@ -140,12 +143,17 @@ export function TypingArea({
       }}
       className="relative w-full min-w-0 outline-none"
     >
-      {status === 'idle' && (
-        <p className="mb-4 text-center text-sm text-ink-soft/70 rise-in">
-          Start typing — no click needed. Esc leaves this box.
+      {!armed && (
+        <p className="mb-4 text-center text-sm font-medium text-amber rise-in">
+          Box inactive — click here to type again. Esc leaves the box.
         </p>
       )}
-      {status === 'paused' && (
+      {armed && status === 'idle' && (
+        <p className="mb-4 text-center text-sm text-ink-soft/70 rise-in">
+          Start typing — no click needed. Esc leaves this box (stops typing).
+        </p>
+      )}
+      {armed && status === 'paused' && (
         <p className="mb-4 text-center text-sm font-medium text-teal rise-in">
           Press Enter to continue typing.
         </p>

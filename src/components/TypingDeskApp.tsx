@@ -2,11 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
-import {
-  getChapter,
-  PRACTICE_CHAPTERS,
-  suggestedPracticeMinutes,
-} from '../data/chapters'
+import { getChapter, PRACTICE_CHAPTERS } from '../data/chapters'
 import { suggestedExamWords, type ExamLang } from '../data/exams'
 import { LEARN_LESSONS } from '../data/texts'
 import { AccountBar } from './AccountBar'
@@ -29,7 +25,14 @@ import {
 } from '../lib/examStorage'
 import { AccountProvider, useAccountContext } from '../lib/accountContext'
 import { t, type UiLang } from '../lib/i18n'
-import { getKeyProgress } from '../lib/keyProgress'
+import {
+  getKeyProgress,
+  unlockReadiness,
+  MIN_ACC_TO_UNLOCK,
+  MIN_WPM_TO_UNLOCK,
+  MIN_HITS_PER_NEW,
+} from '../lib/keyProgress'
+import { loadKeyStats } from '../lib/keyStats'
 import { UiLangProvider } from '../lib/uiLang'
 import {
   averageWpm,
@@ -128,19 +131,9 @@ function TypingDeskAppInner({
   )
   /** When true, changing minutes also updates the word target. */
   const [wordsFollowMinutes, setWordsFollowMinutes] = useState(true)
-  const [practiceMinutes, setPracticeMinutes] = useState(() =>
-    suggestedPracticeMinutes(1),
-  )
-  const [practiceMinutesInput, setPracticeMinutesInput] = useState(() =>
-    String(suggestedPracticeMinutes(1)),
-  )
   const [practiceStyle, setPracticeStyle] = useState<PracticeStyle>('lessons')
-  const [keyProgress, setKeyProgress] = useState(() => ({
-    unlockedCount: 8,
-    totalLetters: 26,
-    nextLabel: null as string | null,
-    stageId: 0,
-  }))
+  const [keyProgress, setKeyProgress] = useState(() => getKeyProgress())
+  const [unlockReady, setUnlockReady] = useState(() => unlockReadiness())
   const [history, setHistory] = useState<TestResult[]>([])
   const [forceText, setForceText] = useState<string | null>(null)
   const view = pathname ? viewFromPath(pathname) : initialView
@@ -160,6 +153,7 @@ function TypingDeskAppInner({
     setHindiLayout(loadHindiLayout())
     setPracticeStyle(loadPracticeStyle())
     setKeyProgress(getKeyProgress())
+    setUnlockReady(unlockReadiness())
   }, [])
 
   const goView = (id: View) => {
@@ -172,13 +166,8 @@ function TypingDeskAppInner({
       // Learn = adaptive unlock path; Practice = mixed lessons / chapters.
       // Both use practice scoring (advance on miss) so Learn is not strict-key.
       textMode: view === 'exam' ? ('exam' as const) : ('practice' as const),
-      duration: forceText
-        ? 30
-        : view === 'exam'
-          ? examMinutes * 60
-          : view === 'learn' || view === 'practice'
-            ? practiceMinutes * 60
-            : 0,
+      // Learn + Practice: no countdown — type until you End session / unlock.
+      duration: forceText ? 30 : view === 'exam' ? examMinutes * 60 : 0,
       lessonId,
       punctuation,
       boxWidth,
@@ -195,6 +184,7 @@ function TypingDeskAppInner({
           : view === 'practice'
             ? practiceStyle
             : undefined,
+      noBackspace: view === 'learn',
     }),
     [
       view,
@@ -204,7 +194,6 @@ function TypingDeskAppInner({
       examLang,
       examMinutes,
       examWords,
-      practiceMinutes,
       chapterId,
       safeLevelId,
       uiLang,
@@ -216,10 +205,31 @@ function TypingDeskAppInner({
   const test = useTypingTest(config)
 
   useEffect(() => {
-    if (test.status === 'finished') {
+    if (test.status === 'finished' || test.unlockNotice?.unlocked) {
       setKeyProgress(getKeyProgress())
+      setUnlockReady(unlockReadiness(loadKeyStats()))
     }
-  }, [test.status, test.unlockNotice])
+  }, [test.status, test.unlockNotice, test.burstCount])
+
+  // Practice chapters: strong finish → bump level (then chapter).
+  useEffect(() => {
+    if (view !== 'practice' || practiceStyle !== 'chapters') return
+    if (test.status !== 'finished' || !test.result || test.result.counted === false)
+      return
+    if (test.result.accuracy < MIN_ACC_TO_UNLOCK || test.result.netWpm < MIN_WPM_TO_UNLOCK)
+      return
+    const levels = chapter.levels
+    const idx = levels.findIndex((l) => l.id === safeLevelId)
+    if (idx >= 0 && idx < levels.length - 1) {
+      setLevelId(levels[idx + 1]!.id)
+      return
+    }
+    const chIdx = PRACTICE_CHAPTERS.findIndex((c) => c.id === chapterId)
+    if (chIdx >= 0 && chIdx < PRACTICE_CHAPTERS.length - 1) {
+      selectChapter(PRACTICE_CHAPTERS[chIdx + 1]!.id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [test.status, test.result?.id])
   const copy = t(uiLang)
 
   const clearForceText = () => setForceText(null)
@@ -312,16 +322,6 @@ function TypingDeskAppInner({
     }
   }
 
-  const commitPracticeMinutes = (raw: string) => {
-    const n = clampMinutes(raw, 30)
-    if (n == null) {
-      setPracticeMinutesInput(String(practiceMinutes))
-      return
-    }
-    setPracticeMinutes(n)
-    setPracticeMinutesInput(String(n))
-  }
-
   const commitExamWords = (raw: string) => {
     const n = clampExamWords(raw)
     if (n == null) {
@@ -336,13 +336,10 @@ function TypingDeskAppInner({
   const selectChapter = (id: number) => {
     setChapterId(id)
     setLevelId(1)
-    const mins = suggestedPracticeMinutes(id)
-    setPracticeMinutes(mins)
-    setPracticeMinutesInput(String(mins))
   }
 
-  const timedView = view === 'exam' || view === 'practice' || view === 'learn'
-  const timerMinutes = view === 'exam' ? examMinutes : practiceMinutes
+  const timedView = view === 'exam'
+  const timerMinutes = examMinutes
 
   const liveStatus =
     test.status === 'idle'
@@ -477,6 +474,8 @@ function TypingDeskAppInner({
             inputRef={test.inputRef}
             imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
             composingText={test.composingText}
+            armed={test.boxArmed}
+            onFocusRequest={() => test.armBox()}
           />
         </>
       ) : (
@@ -556,31 +555,6 @@ function TypingDeskAppInner({
           <p className="font-display text-4xl font-bold tracking-tight text-ink whitespace-nowrap sm:text-5xl">
             {copy.brand}
           </p>
-          {view === 'learn' && !forceText && (
-            <p className="mt-2 flex max-w-xl flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-ink-soft">
-              <span>
-                {copy.keysUnlocked}{' '}
-                <span className="font-semibold tabular-nums text-ink">
-                  {keyProgress.unlockedCount}/{keyProgress.totalLetters}
-                </span>
-              </span>
-              {test.focusKeys.length > 0 && (
-                <span>
-                  <span className="text-pending">·</span>{' '}
-                  {copy.focusingOn}{' '}
-                  <span className="font-mono font-semibold uppercase tracking-wide text-teal">
-                    {test.focusKeys.join(' ')}
-                  </span>
-                </span>
-              )}
-              {keyProgress.nextLabel && (
-                <span className="whitespace-nowrap">
-                  <span className="text-pending">·</span>{' '}
-                  {copy.nextKeys}: {keyProgress.nextLabel}
-                </span>
-              )}
-            </p>
-          )}
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto">
           <nav
@@ -659,36 +633,6 @@ function TypingDeskAppInner({
       ) : (
         <>
           <div className="rise-in-delay-1 mt-8 flex flex-wrap items-center gap-2">
-            {(view === 'practice' || view === 'learn') && (
-              <>
-                <label className="desk-panel flex items-center gap-2 px-3 py-1.5 text-sm text-ink-soft">
-                  <span>{copy.minutes}</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    max={30}
-                    step={1}
-                    value={practiceMinutesInput}
-                    disabled={
-                      test.status === 'running' || test.status === 'paused'
-                    }
-                    aria-label="Session length in minutes — type a number from 1 to 30"
-                    onChange={(e) => setPracticeMinutesInput(e.target.value)}
-                    onBlur={(e) => commitPracticeMinutes(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        commitPracticeMinutes(practiceMinutesInput)
-                        ;(e.target as HTMLInputElement).blur()
-                      }
-                      e.stopPropagation()
-                    }}
-                    className="w-14 rounded-md border border-edge bg-panel-muted px-2 py-0.5 text-center font-semibold tabular-nums text-ink outline-none focus:border-teal"
-                  />
-                </label>
-              </>
-            )}
             {view === 'exam' && (
               <>
                 <ModeChip
@@ -821,7 +765,101 @@ function TypingDeskAppInner({
           </div>
 
           {view === 'learn' && (
-            <div className="rise-in mt-4 space-y-3">
+            <div className="rise-in mt-4 space-y-4">
+              {test.unlockNotice?.unlocked && (
+                <p
+                  role="status"
+                  className="rounded-xl border border-teal/40 bg-teal/15 px-4 py-3 text-sm font-semibold text-ink"
+                >
+                  {copy.newKeyUnlocked}:{' '}
+                  <span className="font-mono uppercase tracking-wide text-teal">
+                    {test.unlockNotice.unlocked
+                      .replace(/[^a-z;]/gi, '')
+                      .split('')
+                      .join(' ')}
+                  </span>
+                </p>
+              )}
+              <section className="desk-panel space-y-3 p-4 sm:p-5">
+                <div className="flex flex-wrap items-end justify-between gap-2">
+                  <div>
+                    <h2 className="font-display text-lg font-bold text-ink">
+                      {copy.keysUnlocked} {keyProgress.unlockedCount}/
+                      {keyProgress.totalLetters}
+                    </h2>
+                    <p className="mt-1 text-sm text-ink-soft">{copy.adaptiveHint}</p>
+                  </div>
+                  {test.focusKeys.length > 0 && (
+                    <p className="text-sm text-ink-soft">
+                      {copy.focusingOn}{' '}
+                      <span className="font-mono font-semibold uppercase tracking-wide text-teal">
+                        {test.focusKeys.join(' ')}
+                      </span>
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-pending">
+                    {copy.openNow}
+                  </p>
+                  <ul className="mt-2 flex flex-wrap gap-1.5">
+                    {keyProgress.unlockedLetters.map((ch) => (
+                      <li
+                        key={ch}
+                        className="flex h-8 min-w-8 items-center justify-center rounded-md border border-teal/30 bg-teal/10 px-2 font-mono text-sm font-semibold uppercase text-ink"
+                      >
+                        {ch === ';' ? ';' : ch}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                {keyProgress.nextLetters.length > 0 && (
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-pending">
+                      {copy.nextKeys}: {keyProgress.nextLabel}
+                    </p>
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {keyProgress.nextLetters.map((ch) => (
+                        <li
+                          key={ch}
+                          className="flex h-8 min-w-8 items-center justify-center rounded-md border border-dashed border-edge bg-panel-muted px-2 font-mono text-sm font-semibold uppercase text-ink-soft"
+                        >
+                          {ch}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-xs text-pending">
+                      {copy.unlockNeed
+                        .replace('{acc}', String(MIN_ACC_TO_UNLOCK))
+                        .replace('{wpm}', String(MIN_WPM_TO_UNLOCK))
+                        .replace('{hits}', String(MIN_HITS_PER_NEW))}
+                    </p>
+                    {unlockReady.letters.length > 0 && (
+                      <ul className="mt-2 space-y-1 text-xs text-ink-soft">
+                        {unlockReady.letters.map((row) => (
+                          <li key={row.key} className="flex flex-wrap gap-x-3 gap-y-0.5">
+                            <span className="font-mono font-semibold uppercase text-ink">
+                              {row.key}
+                            </span>
+                            <span>
+                              {row.accuracy.toFixed(0)}% / {MIN_ACC_TO_UNLOCK}%
+                            </span>
+                            <span>
+                              {row.wpm.toFixed(0)} / {MIN_WPM_TO_UNLOCK} WPM
+                            </span>
+                            <span>
+                              {row.hits}/{MIN_HITS_PER_NEW}
+                            </span>
+                            <span className={row.ready ? 'text-teal' : 'text-pending'}>
+                              {row.ready ? copy.readyKey : copy.keepGoing}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                )}
+              </section>
               <p className="text-sm text-ink-soft">
                 {forceText ? (
                   <>
@@ -831,9 +869,9 @@ function TypingDeskAppInner({
                   </>
                 ) : (
                   <>
-                    <span className="font-semibold text-ink">{copy.nav.learn}</span>
+                    <span className="font-semibold text-ink">{copy.noBackspaceLearn}</span>
                     {' — '}
-                    {copy.adaptiveHint} Idle {test.idleLimitSec}s {copy.idlePause}
+                    {copy.noTimerHint} Idle {test.idleLimitSec}s {copy.idlePause}
                   </>
                 )}
               </p>
@@ -916,14 +954,14 @@ function TypingDeskAppInner({
                       {LEARN_LESSONS.find((l) => l.id === lessonId)?.title}
                     </span>
                     {' — '}
-                    {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} Idle{' '}
-                    {test.idleLimitSec}s {copy.idlePause}
+                    {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip}{' '}
+                    {copy.noTimerHint} Idle {test.idleLimitSec}s {copy.idlePause}
                   </>
                 ) : (
                   <>
                     <span className="font-semibold text-ink">{chapter.title}</span>
                     {' — '}
-                    {chapter.blurb} {copy.levelTip}: {level.tip} Idle{' '}
+                    {chapter.blurb} {copy.levelTip}: {level.tip} {copy.noTimerHint} Idle{' '}
                     {test.idleLimitSec}s {copy.idlePause}
                   </>
                 )}
