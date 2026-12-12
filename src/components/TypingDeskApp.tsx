@@ -635,8 +635,8 @@ function TypingDeskAppInner({
           >
             {(
               [
-                ['practice', copy.nav.practice],
                 ['learn', copy.nav.learn],
+                ['practice', copy.nav.practice],
                 ['exam', copy.nav.exam],
                 ['guide', copy.nav.guide],
                 ['analysis', copy.nav.analysis],
