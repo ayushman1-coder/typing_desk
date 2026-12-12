@@ -201,8 +201,9 @@ function splitDollarLatex(src: string): Part[] {
     else if (m[2] != null) parts.push({ type: "math", value: m[2], display: true });
     else if (m[3] != null) {
       const body = m[3];
-      // Matrices / large blocks inside $…$ render better as display math.
-      const display = /\\begin\{/.test(body) || body.length > 80;
+      // Only matrix/array environments need display math. Long inline stems
+      // (e.g. mixture A/B/C lines) must stay inline or they create huge gaps.
+      const display = /\\begin\{/.test(body);
       parts.push({
         type: "math",
         value: body,
@@ -266,8 +267,8 @@ function structureProse(text: string): string {
   // Only break onto a new line for list-style "(A) …" items, not mid-sentence
   // labels like "… (A), (B) and (C) respectively".
   t = t.replace(/(?:^|\n)\s*(\([A-D]\))\s+(?=[A-Za-z$\\])/gm, "\n$1 ");
-  // Lettered stem lists: "A. 10 mL…" / "B. …" each on their own row.
-  t = t.replace(/\s+([A-E])\.\s+/g, "\n\n$1. ");
+  // Lettered stem lists: "A. 10 mL…" / "B. …" each on their own row (tight).
+  t = t.replace(/\s+([A-E])\.\s+/g, "\n$1. ");
   // Common OCR: "List-Iwith List-Il" / "List-ll"
   t = t.replace(/List[- ]*Iwith\s*List[- ]*I[l1]/gi, "List-I with List-II");
   t = t.replace(/List[- ]*I[l1]\b/g, "List-II");
