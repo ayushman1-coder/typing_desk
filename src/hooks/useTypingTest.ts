@@ -51,6 +51,8 @@ export type Config = {
   forceText?: string | null
   /** adaptive = Learn unlock; chapters/lessons = Practice. */
   practiceStyle?: 'chapters' | 'adaptive' | 'lessons'
+  /** Learn: typed characters cannot be erased with Backspace. */
+  noBackspace?: boolean
 }
 
 export type UnlockNotice = {
@@ -129,6 +131,9 @@ export function useTypingTest(config: Config) {
   const [remainingSec, setRemainingSec] = useState<number | null>(null)
   const [composingText, setComposingText] = useState('')
   const [unlockNotice, setUnlockNotice] = useState<UnlockNotice | null>(null)
+  /** After Esc, ignore typing until the box is focused again. */
+  const [boxArmed, setBoxArmed] = useState(true)
+  const boxArmedRef = useRef(true)
 
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const startRef = useRef<number | null>(null)
@@ -331,10 +336,10 @@ export function useTypingTest(config: Config) {
           ? `exam:${cfg.examLang}:${Math.max(1, Math.round(cfg.duration / 60))}m:${cfg.examWords}w`
           : cfg.textMode === 'practice'
             ? practiceStyle === 'adaptive'
-              ? `learn:adaptive:${Math.max(1, Math.round(cfg.duration / 60))}m`
+              ? `learn:adaptive`
               : practiceStyle === 'lessons'
-                ? `practice:mix:${cfg.lessonId}:${Math.max(1, Math.round(cfg.duration / 60))}m`
-                : `practice:ch${cfg.chapterId}:L${cfg.levelId}:${Math.max(1, Math.round(cfg.duration / 60))}m`
+                ? `practice:mix:${cfg.lessonId}`
+                : `practice:ch${cfg.chapterId}:L${cfg.levelId}`
             : `${cfg.textMode}${cfg.punctuation ? '+punct' : ''}`
 
     const next: TestResult = {
@@ -445,6 +450,16 @@ export function useTypingTest(config: Config) {
   const refreshBurst = () => {
     bankFinishedWords()
     const cfg = configRef.current
+    if (
+      cfg.textMode === 'practice' &&
+      (cfg.practiceStyle ?? '') === 'adaptive'
+    ) {
+      const unlock = maybeUnlockNextStage(loadKeyStats())
+      if (unlock.unlocked) {
+        setUnlockNotice(unlock)
+        recordKeySnapshot(loadKeyStats())
+      }
+    }
     if (cfg.textMode === 'exam') {
       passageIndexRef.current += 1
       const built = fillFrom(cfg, true, passageIndexRef.current)
@@ -567,6 +582,8 @@ export function useTypingTest(config: Config) {
     insertedRef.current = ''
     heldKeysRef.current.clear()
     setUnlockNotice(null)
+    boxArmedRef.current = true
+    setBoxArmed(true)
     if (inputRef.current) inputRef.current.value = ''
   }, [])
 
@@ -711,6 +728,12 @@ export function useTypingTest(config: Config) {
     syncTarget(textRef.current, nextCaret)
   }
 
+  const armBox = useCallback(() => {
+    boxArmedRef.current = true
+    setBoxArmed(true)
+    inputRef.current?.focus({ preventScroll: true })
+  }, [])
+
   const onKeyDown = useCallback((e: KeyboardEvent) => {
     if (!configRef.current.captureKeys) return
     if (Date.now() < ignoreKeyUntilRef.current) return
@@ -727,9 +750,14 @@ export function useTypingTest(config: Config) {
     if (inOtherField) return
 
     if (e.key === 'Escape') {
+      e.preventDefault()
+      boxArmedRef.current = false
+      setBoxArmed(false)
       inputRef.current?.blur()
       return
     }
+
+    if (!boxArmedRef.current) return
 
     const strokeKey =
       e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter'
@@ -760,6 +788,7 @@ export function useTypingTest(config: Config) {
     if (e.key === 'Backspace') {
       e.preventDefault()
       backspaceAtRef.current = Date.now()
+      if (configRef.current.noBackspace) return
       undoChar()
       return
     }
@@ -816,9 +845,14 @@ export function useTypingTest(config: Config) {
     }
     const onBeforeInput = (e: InputEvent) => {
       if (!configRef.current.captureKeys) return
+      if (!boxArmedRef.current) {
+        e.preventDefault()
+        return
+      }
       if (e.inputType === 'insertCompositionText') return
       if (e.inputType === 'deleteContentBackward') {
         e.preventDefault()
+        if (configRef.current.noBackspace) return
         if (Date.now() - backspaceAtRef.current < 40) return
         backspaceAtRef.current = Date.now()
         undoChar()
@@ -909,6 +943,8 @@ export function useTypingTest(config: Config) {
     idleLimitSec: IDLE_PAUSE_MS / 1000,
     composingText,
     unlockNotice,
+    boxArmed,
+    armBox,
     inputRef,
     reset,
     finish: () => finish('manual'),
