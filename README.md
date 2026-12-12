@@ -4,7 +4,8 @@ Typing practice for SSC, CPCT, High Court, and railway exams.
 
 Open the site and start typing — no account required. Progress stays in the browser (Export / Import to move devices). Install as a PWA for offline use after the first visit.
 
-**Live demo:** https://meridian-type.apps.grok.bot
+**Live demo:** https://typing-desk.ayushmany845.workers.dev  
+**Source:** https://github.com/ayushman1-coder/typing_website
 
 ## Features
 
