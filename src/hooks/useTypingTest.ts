@@ -47,7 +47,7 @@ export type Config = {
   /** When false, ignore global key capture (Analysis, Guide). */
   captureKeys: boolean
   uiLang?: 'en' | 'hi'
-  /** Override passage (warm-up / mistake replay). */
+  /** Override passage (mistake replay). */
   forceText?: string | null
   /** Practice chapters vs adaptive (weak-key) lessons. */
   practiceStyle?: 'chapters' | 'adaptive'
