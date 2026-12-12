@@ -266,6 +266,8 @@ function structureProse(text: string): string {
   // Only break onto a new line for list-style "(A) …" items, not mid-sentence
   // labels like "… (A), (B) and (C) respectively".
   t = t.replace(/(?:^|\n)\s*(\([A-D]\))\s+(?=[A-Za-z$\\])/gm, "\n$1 ");
+  // Lettered stem lists: "A. 10 mL…" / "B. …" each on their own row.
+  t = t.replace(/\s+([A-E])\.\s+/g, "\n\n$1. ");
   // Common OCR: "List-Iwith List-Il" / "List-ll"
   t = t.replace(/List[- ]*Iwith\s*List[- ]*I[l1]/gi, "List-I with List-II");
   t = t.replace(/List[- ]*I[l1]\b/g, "List-II");
@@ -286,12 +288,22 @@ function joinParts(parts: Part[]): string {
     if (part.type === "text") {
       let html = proseToHtml(part.value);
       const prevPart = parts[i - 1];
-      if (prevPart?.type === "math" && startsWithWord(part.value.trimStart())) {
-        html = " " + html.replace(/^(?:&nbsp;|\s|<br\/>)*/, "");
+      // Insert a space when math is glued to the next word mid-line, but NEVER
+      // strip leading <br/> — that collapses "A./B./C." stem lists after $…$.
+      if (
+        prevPart?.type === "math" &&
+        startsWithWord(part.value.trimStart()) &&
+        !/^\s*\n/.test(part.value)
+      ) {
+        html = " " + html.replace(/^(?:&nbsp;|\s)*/, "");
       }
       const nextPart = parts[i + 1];
-      if (nextPart?.type === "math" && endsWithWord(part.value.trimEnd())) {
-        html = html.replace(/(?:&nbsp;|\s|<br\/>)*$/, "") + " ";
+      if (
+        nextPart?.type === "math" &&
+        endsWithWord(part.value.trimEnd()) &&
+        !/\n\s*$/.test(part.value)
+      ) {
+        html = html.replace(/(?:&nbsp;|\s)*$/, "") + " ";
       }
       rebuilt.push(html);
     } else {
