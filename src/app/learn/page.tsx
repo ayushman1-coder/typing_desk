@@ -1,10 +1,6 @@
-import TypingDeskApp from '../../components/TypingDeskApp'
+import { redirect } from 'next/navigation'
 
-export default async function LearnPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ lesson?: string }>
-}) {
-  const { lesson } = await searchParams
-  return <TypingDeskApp initialView="learn" initialLessonId={lesson} />
+/** Legacy /learn bookmarks → home Learn (adaptive). */
+export default function LearnRedirectPage() {
+  redirect('/')
 }

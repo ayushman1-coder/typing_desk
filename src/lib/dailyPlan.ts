@@ -3,15 +3,15 @@ import type { ExamMock, Onboarding } from './examStorage'
 import { EXAM_MISTAKE_RULES, type MistakeKind } from '../data/examRules'
 
 const LEARN_FOR: Record<MistakeKind, { href: string; lesson?: string; label: string }> = {
-  omitted: { href: '/learn', lesson: 'both-mix', label: 'Learn · Both · up+down' },
-  substituted: { href: '/learn', lesson: 'both-mix', label: 'Learn · Both · up+down' },
-  extra: { href: '/learn', lesson: 'both-mix', label: 'Learn · Both · up+down' },
-  spelling: { href: '/learn', lesson: 'both-up', label: 'Learn · Both · upper' },
-  incomplete: { href: '/', label: 'Practice · accuracy' },
-  repeated: { href: '/learn', lesson: 'both-down', label: 'Learn · Both · lower' },
-  capital: { href: '/learn', lesson: 'capitals', label: 'Learn · Capitals' },
-  spacing: { href: '/learn', lesson: 'punctuation', label: 'Learn · Punctuation' },
-  punctuation: { href: '/learn', lesson: 'punctuation', label: 'Learn · Punctuation' },
+  omitted: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both · up+down' },
+  substituted: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both · up+down' },
+  extra: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both · up+down' },
+  spelling: { href: '/practice', lesson: 'both-up', label: 'Practice · Both · upper' },
+  incomplete: { href: '/', label: 'Learn · Adaptive' },
+  repeated: { href: '/practice', lesson: 'both-down', label: 'Practice · Both · lower' },
+  capital: { href: '/practice', lesson: 'capitals', label: 'Practice · Capitals' },
+  spacing: { href: '/practice', lesson: 'punctuation', label: 'Practice · Punctuation' },
+  punctuation: { href: '/practice', lesson: 'punctuation', label: 'Practice · Punctuation' },
   paragraph: { href: '/exam', label: 'Real exam mock' },
 }
 

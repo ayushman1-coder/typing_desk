@@ -11,8 +11,6 @@ import { suggestedExamWords, type ExamLang } from '../data/exams'
 import { LEARN_LESSONS } from '../data/texts'
 import { AccountBar } from './AccountBar'
 import { AnalysisPanel } from './AnalysisPanel'
-import { FingerIntro } from './FingerIntro'
-import { FingerMap } from './FingerMap'
 import { GuidePanel } from './GuidePanel'
 import { HistoryPanel } from './HistoryPanel'
 import { PhoneNotice } from './PhoneNotice'
@@ -20,7 +18,6 @@ import { RealExam } from './RealExam'
 import { Results } from './Results'
 import { TypingArea } from './TypingArea'
 
-const FINGER_INTRO_KEY = 'typing-desk-finger-intro-v1'
 import { useTheme } from '../hooks/useTheme'
 import { useTypingTest } from '../hooks/useTypingTest'
 import {
@@ -33,7 +30,6 @@ import {
 import { AccountProvider, useAccountContext } from '../lib/accountContext'
 import { t, type UiLang } from '../lib/i18n'
 import { getKeyProgress } from '../lib/keyProgress'
-import { remingtonSequenceForRemaining, remainingAfterTyped } from '../lib/remington'
 import { UiLangProvider } from '../lib/uiLang'
 import {
   averageWpm,
@@ -43,16 +39,18 @@ import {
 import type { TestResult } from '../lib/stats'
 
 const PRACTICE_STYLE_KEY = 'typing-desk-practice-style-v1'
-type PracticeStyle = 'adaptive' | 'chapters'
+type PracticeStyle = 'lessons' | 'chapters'
 
 function loadPracticeStyle(): PracticeStyle {
   try {
     const raw = localStorage.getItem(PRACTICE_STYLE_KEY)
-    if (raw === 'chapters' || raw === 'adaptive') return raw
+    if (raw === 'chapters' || raw === 'lessons') return raw
+    // Old adaptive preference now lives under Learn.
+    if (raw === 'adaptive') return 'lessons'
   } catch {
     /* ignore */
   }
-  return 'adaptive'
+  return 'lessons'
 }
 
 function savePracticeStyle(style: PracticeStyle) {
@@ -66,8 +64,8 @@ function savePracticeStyle(style: PracticeStyle) {
 type View = 'practice' | 'learn' | 'exam' | 'analysis' | 'guide'
 
 const VIEW_PATH: Record<View, string> = {
-  practice: '/',
-  learn: '/learn',
+  learn: '/',
+  practice: '/practice',
   exam: '/exam',
   analysis: '/analysis',
   guide: '/guide',
@@ -76,9 +74,10 @@ const VIEW_PATH: Record<View, string> = {
 function viewFromPath(pathname: string | null): View {
   if (pathname === '/analysis') return 'analysis'
   if (pathname === '/guide') return 'guide'
-  if (pathname === '/learn') return 'learn'
+  if (pathname === '/practice') return 'practice'
   if (pathname === '/exam') return 'exam'
-  return 'practice'
+  // `/` and legacy `/learn` open Learn (adaptive unlock).
+  return 'learn'
 }
 
 function formatClock(total: number) {
@@ -102,7 +101,7 @@ export default function TypingDeskApp(props: Props) {
 }
 
 function TypingDeskAppInner({
-  initialView = 'practice',
+  initialView = 'learn',
   initialLessonId,
 }: Props) {
   const pathname = usePathname()
@@ -135,7 +134,7 @@ function TypingDeskAppInner({
   const [practiceMinutesInput, setPracticeMinutesInput] = useState(() =>
     String(suggestedPracticeMinutes(1)),
   )
-  const [practiceStyle, setPracticeStyle] = useState<PracticeStyle>('adaptive')
+  const [practiceStyle, setPracticeStyle] = useState<PracticeStyle>('lessons')
   const [keyProgress, setKeyProgress] = useState(() => ({
     unlockedCount: 8,
     totalLetters: 26,
@@ -144,7 +143,6 @@ function TypingDeskAppInner({
   }))
   const [history, setHistory] = useState<TestResult[]>([])
   const [forceText, setForceText] = useState<string | null>(null)
-  const [showFingerIntro, setShowFingerIntro] = useState(false)
   const view = pathname ? viewFromPath(pathname) : initialView
   const [focusMode, setFocusMode] = useState(false)
   const [boxWidth, setBoxWidth] = useState(0)
@@ -162,13 +160,6 @@ function TypingDeskAppInner({
     setHindiLayout(loadHindiLayout())
     setPracticeStyle(loadPracticeStyle())
     setKeyProgress(getKeyProgress())
-    try {
-      if (typeof window !== 'undefined' && !localStorage.getItem(FINGER_INTRO_KEY)) {
-        setShowFingerIntro(true)
-      }
-    } catch {
-      /* ignore */
-    }
   }, [])
 
   const goView = (id: View) => {
@@ -178,17 +169,14 @@ function TypingDeskAppInner({
 
   const config = useMemo(
     () => ({
-      textMode:
-        view === 'learn'
-          ? ('learn' as const)
-          : view === 'exam'
-            ? ('exam' as const)
-            : ('practice' as const),
+      // Learn = adaptive unlock path; Practice = mixed lessons / chapters.
+      // Both use practice scoring (advance on miss) so Learn is not strict-key.
+      textMode: view === 'exam' ? ('exam' as const) : ('practice' as const),
       duration: forceText
         ? 30
         : view === 'exam'
           ? examMinutes * 60
-          : view === 'practice'
+          : view === 'learn' || view === 'practice'
             ? practiceMinutes * 60
             : 0,
       lessonId,
@@ -201,7 +189,12 @@ function TypingDeskAppInner({
       captureKeys: view === 'practice' || view === 'learn' || view === 'exam',
       uiLang,
       forceText,
-      practiceStyle: view === 'practice' ? practiceStyle : undefined,
+      practiceStyle:
+        view === 'learn'
+          ? ('adaptive' as const)
+          : view === 'practice'
+            ? practiceStyle
+            : undefined,
     }),
     [
       view,
@@ -228,10 +221,6 @@ function TypingDeskAppInner({
     }
   }, [test.status, test.unlockNotice])
   const copy = t(uiLang)
-  const remLive = useMemo(
-    () => remingtonSequenceForRemaining(remainingAfterTyped(test.text, test.typed)),
-    [test.text, test.typed],
-  )
 
   const clearForceText = () => setForceText(null)
   const replayMistakes = (words: string[]) => {
@@ -239,14 +228,6 @@ function TypingDeskAppInner({
     if (!unique.length) return
     const drill = Array.from({ length: 4 }, () => unique.join(' ')).join(' ')
     setForceText(drill)
-  }
-  const finishFingerIntro = () => {
-    try {
-      localStorage.setItem(FINGER_INTRO_KEY, '1')
-    } catch {
-      /* ignore */
-    }
-    setShowFingerIntro(false)
   }
   const controlsLocked = test.status === 'running' || test.status === 'paused'
   const refreshHistory = () => setHistory(loadHistory())
@@ -360,7 +341,7 @@ function TypingDeskAppInner({
     setPracticeMinutesInput(String(mins))
   }
 
-  const timedView = view === 'exam' || view === 'practice'
+  const timedView = view === 'exam' || view === 'practice' || view === 'learn'
   const timerMinutes = view === 'exam' ? examMinutes : practiceMinutes
 
   const liveStatus =
@@ -492,30 +473,10 @@ function TypingDeskAppInner({
             onBoxWidth={setBoxWidth}
             scrollable={view === 'exam'}
             dense={view === 'exam'}
-            emphasize={view === 'practice'}
+            emphasize={view === 'learn' || view === 'practice'}
             inputRef={test.inputRef}
             imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
             composingText={test.composingText}
-          />
-          <FingerMap
-            targetKey={test.targetKey}
-            pressedKey={test.pressedKey}
-            layout={
-              view === 'learn'
-                ? 'english'
-                : view === 'exam' && examLang !== 'english'
-                  ? hindiLayout === 'remington'
-                    ? 'remington'
-                    : 'hindi'
-                  : 'english'
-            }
-            remingtonHint={
-              view !== 'learn' && hindiLayout === 'remington' ? remLive.strokes : []
-            }
-            remingtonSpoken={
-              view !== 'learn' && hindiLayout === 'remington' ? remLive.spoken : ''
-            }
-            uiLang={uiLang}
           />
         </>
       ) : (
@@ -525,11 +486,7 @@ function TypingDeskAppInner({
             personalBest={priorBest}
             averageNet={avgNet}
             uiLang={uiLang}
-            againLabel={
-              view === 'practice' && practiceStyle === 'adaptive'
-                ? copy.nextAdaptive
-                : undefined
-            }
+            againLabel={view === 'learn' ? copy.nextAdaptive : undefined}
             unlockedKeys={test.unlockNotice?.unlocked ?? null}
             onAgain={() => {
               clearForceText()
@@ -594,15 +551,12 @@ function TypingDeskAppInner({
   return (
     <UiLangProvider lang={uiLang}>
     <div className="mx-auto flex min-h-dvh w-full min-w-0 max-w-5xl flex-col overflow-x-clip px-4 pb-16 pt-6 sm:px-6 sm:pt-10">
-      {showFingerIntro && (view === 'practice' || view === 'learn') && (
-        <FingerIntro uiLang={uiLang} onDone={finishFingerIntro} />
-      )}
       <header className="rise-in flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <p className="font-display text-4xl font-bold tracking-tight text-ink whitespace-nowrap sm:text-5xl">
             {copy.brand}
           </p>
-          {view === 'practice' && practiceStyle === 'adaptive' && !forceText && (
+          {view === 'learn' && !forceText && (
             <p className="mt-2 flex max-w-xl flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-ink-soft">
               <span>
                 {copy.keysUnlocked}{' '}
@@ -705,7 +659,7 @@ function TypingDeskAppInner({
       ) : (
         <>
           <div className="rise-in-delay-1 mt-8 flex flex-wrap items-center gap-2">
-            {view === 'practice' && (
+            {(view === 'practice' || view === 'learn') && (
               <>
                 <label className="desk-panel flex items-center gap-2 px-3 py-1.5 text-sm text-ink-soft">
                   <span>{copy.minutes}</span>
@@ -719,7 +673,7 @@ function TypingDeskAppInner({
                     disabled={
                       test.status === 'running' || test.status === 'paused'
                     }
-                    aria-label="Practice length in minutes — type a number from 1 to 30"
+                    aria-label="Session length in minutes — type a number from 1 to 30"
                     onChange={(e) => setPracticeMinutesInput(e.target.value)}
                     onBlur={(e) => commitPracticeMinutes(e.target.value)}
                     onKeyDown={(e) => {
@@ -864,30 +818,40 @@ function TypingDeskAppInner({
                 />
               </>
             )}
-            {view === 'learn' &&
-              LEARN_LESSONS.map((lesson) => (
-                <ModeChip
-                  key={lesson.id}
-                  active={lessonId === lesson.id}
-                  disabled={controlsLocked}
-                  onClick={() => setLessonId(lesson.id)}
-                  label={lesson.title}
-                />
-              ))}
           </div>
+
+          {view === 'learn' && (
+            <div className="rise-in mt-4 space-y-3">
+              <p className="text-sm text-ink-soft">
+                {forceText ? (
+                  <>
+                    <span className="font-semibold text-ink">{copy.replayMistakes}</span>
+                    {' — '}
+                    {copy.mistypedThisRun}
+                  </>
+                ) : (
+                  <>
+                    <span className="font-semibold text-ink">{copy.nav.learn}</span>
+                    {' — '}
+                    {copy.adaptiveHint} Idle {test.idleLimitSec}s {copy.idlePause}
+                  </>
+                )}
+              </p>
+            </div>
+          )}
 
           {view === 'practice' && (
             <div className="rise-in mt-4 space-y-3">
               <div className="flex flex-wrap gap-2">
                 <ModeChip
-                  active={!forceText && practiceStyle === 'adaptive'}
+                  active={!forceText && practiceStyle === 'lessons'}
                   disabled={controlsLocked}
                   onClick={() => {
                     clearForceText()
-                    setPracticeStyle('adaptive')
-                    savePracticeStyle('adaptive')
+                    setPracticeStyle('lessons')
+                    savePracticeStyle('lessons')
                   }}
-                  label={copy.adaptiveMode}
+                  label={copy.mixedWords}
                 />
                 <ModeChip
                   active={!forceText && practiceStyle === 'chapters'}
@@ -900,6 +864,19 @@ function TypingDeskAppInner({
                   label={copy.chaptersMode}
                 />
               </div>
+              {practiceStyle === 'lessons' && !forceText && (
+                <div className="flex flex-wrap gap-2">
+                  {LEARN_LESSONS.map((lesson) => (
+                    <ModeChip
+                      key={lesson.id}
+                      active={lessonId === lesson.id}
+                      disabled={controlsLocked}
+                      onClick={() => setLessonId(lesson.id)}
+                      label={lesson.title}
+                    />
+                  ))}
+                </div>
+              )}
               {practiceStyle === 'chapters' && !forceText && (
                 <>
                   <div className="flex flex-wrap gap-2">
@@ -933,29 +910,25 @@ function TypingDeskAppInner({
                     {' — '}
                     {copy.mistypedThisRun}
                   </>
-                ) : practiceStyle === 'adaptive' ? (
+                ) : practiceStyle === 'lessons' ? (
                   <>
-                    <span className="font-semibold text-ink">{copy.adaptiveMode}</span>
+                    <span className="font-semibold text-ink">
+                      {LEARN_LESSONS.find((l) => l.id === lessonId)?.title}
+                    </span>
                     {' — '}
-                    {copy.adaptiveHint} Idle {test.idleLimitSec}s {copy.idlePause}
+                    {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} Idle{' '}
+                    {test.idleLimitSec}s {copy.idlePause}
                   </>
                 ) : (
                   <>
                     <span className="font-semibold text-ink">{chapter.title}</span>
                     {' — '}
-                    {chapter.blurb} {copy.levelTip}: {level.tip} {copy.practiceHint} Idle{' '}
+                    {chapter.blurb} {copy.levelTip}: {level.tip} Idle{' '}
                     {test.idleLimitSec}s {copy.idlePause}
                   </>
                 )}
               </p>
             </div>
-          )}
-
-          {view === 'learn' && (
-            <p className="mt-3 text-sm text-ink-soft rise-in">
-              {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip} {copy.learnHint} Idle{' '}
-              {test.idleLimitSec}s {copy.idlePause}
-            </p>
           )}
 
           {view === 'exam' && (

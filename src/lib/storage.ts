@@ -67,6 +67,8 @@ export function averageAccuracy(history: TestResult[], n = 10): number {
 }
 
 export function modeBucket(mode: string): ModeBucket {
+  if (mode.startsWith('learn:adaptive') || mode.startsWith('practice:adaptive'))
+    return 'learn'
   if (mode.startsWith('practice') || mode.startsWith('ch')) return 'practice'
   if (mode.startsWith('learn')) return 'learn'
   if (mode.startsWith('exam')) return 'exam'
@@ -87,22 +89,37 @@ export type ModeStats = {
 }
 
 const LABELS: Record<ModeBucket, string> = {
-  practice: 'Practice',
+  practice: 'Practice · mixed',
   real: 'Real English',
   common: 'Common words',
-  learn: 'Learn',
+  learn: 'Learn · adaptive',
   exam: 'Exam',
   other: 'Other',
 }
 
 export function formatModeLabel(mode: string, uiLang: 'en' | 'hi' = 'en'): string {
   const hi = uiLang === 'hi'
-  if (mode.startsWith('practice:')) {
-    const adaptive = mode.match(/practice:adaptive:(\d+)m/)
+  if (mode.startsWith('learn:adaptive:')) {
+    const adaptive = mode.match(/learn:adaptive:(\d+)m/)
     if (adaptive) {
       return hi
-        ? `अभ्यास · अनुकूल · ${adaptive[1]} मिनट`
-        : `Practice · Adaptive · ${adaptive[1]} min`
+        ? `सीखें · अनुकूल · ${adaptive[1]} मिनट`
+        : `Learn · Adaptive · ${adaptive[1]} min`
+    }
+  }
+  if (mode.startsWith('practice:')) {
+    const legacyAdaptive = mode.match(/practice:adaptive:(\d+)m/)
+    if (legacyAdaptive) {
+      return hi
+        ? `सीखें · अनुकूल · ${legacyAdaptive[1]} मिनट`
+        : `Learn · Adaptive · ${legacyAdaptive[1]} min`
+    }
+    const mix = mode.match(/practice:mix:([^:]+):(\d+)m/)
+    if (mix) {
+      const lesson = mix[1].replace(/-/g, ' ')
+      return hi
+        ? `अभ्यास · ${lesson} · ${mix[2]} मिनट`
+        : `Practice · ${lesson} · ${mix[2]} min`
     }
     const match = mode.match(/practice:ch(\d+):L(\d+):(\d+)m/)
     if (match) {

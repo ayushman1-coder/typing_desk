@@ -22,9 +22,8 @@ No account required. Progress stays in the browser (Export / Import to move devi
 
 | Area | What you get |
 | --- | --- |
-| **Practice · Adaptive** | lessons from your weak keys, with a letter unlock path (home row → full alphabet) |
-| **Practice · Chapters** | 10 chapters × 3 levels, and mistake replay |
-| **Learn** | English finger-map drills (correct key only advances) |
+| **Learn** | Adaptive unlock path — real words from unlocked keys (home row → full alphabet at ~95% accuracy) |
+| **Practice** | Mixed words (both upper / lower / mix) and chapter drills for speed after keys unlock |
 | **Exam** | Real-exam mocks — passage above, empty box, no backspace, SSC/CPCT-style scoring |
 | **Hindi** | Remington Gail + InScript layouts, Hindi UI |
 | **Analysis** | Heatmaps, improved-this-week / still-weak keys, streaks |
