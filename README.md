@@ -45,16 +45,28 @@ Create a Web client in [Google Cloud Console](https://console.cloud.google.com/)
 
 ### Cloudflare Workers (OpenNext)
 
-Worker name in `wrangler.jsonc` is `typing-website` (must match the Cloudflare project and `WORKER_SELF_REFERENCE`).
+Live Worker: **`typing-desk`** → https://typing-desk.ayushmany845.workers.dev  
+(`wrangler.jsonc` `name` and `WORKER_SELF_REFERENCE` must stay `typing-desk`.)
 
-Dashboard → Workers → Settings → Build → **Deploy command:** `npm run deploy`
-
-Set `GOOGLE_CLIENT_ID`, `AUTH_SECRET`, and `DATABASE_URL` in Worker secrets.
+From your machine (with Cloudflare login):
 
 ```bash
-npm run preview   # local Workers runtime
-npm run deploy
+git pull
+npm install
+npx wrangler login          # once
+npm run deploy              # OpenNext build + wrangler deploy
 ```
+
+Or in Cloudflare dashboard → Workers → **typing-desk** → Settings → Builds, set deploy command to `npm run deploy` and trigger a new build from `main`.
+
+Set secrets in the Worker (Settings → Variables / Secrets), not in git:
+
+- `GOOGLE_CLIENT_ID`
+- `AUTH_SECRET`
+- `DATABASE_URL` (if you use Postgres)
+
+In Google Cloud OAuth, add Authorized JavaScript origin:  
+`https://typing-desk.ayushmany845.workers.dev`
 
 ## Data & privacy
 
