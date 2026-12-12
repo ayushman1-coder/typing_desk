@@ -606,29 +606,31 @@ function TypingDeskAppInner({
       )}
       <header className="rise-in flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="font-display text-4xl font-bold tracking-tight text-ink sm:text-5xl">
+          <p className="font-display text-4xl font-bold tracking-tight text-ink whitespace-nowrap sm:text-5xl">
             {copy.brand}
           </p>
           {view === 'practice' && practiceStyle === 'adaptive' && !forceText && (
-            <p className="mt-2 text-sm text-ink-soft">
-              {copy.keysUnlocked}{' '}
-              <span className="font-semibold tabular-nums text-ink">
-                {keyProgress.unlockedCount}/{keyProgress.totalLetters}
+            <p className="mt-2 flex max-w-xl flex-wrap items-baseline gap-x-2 gap-y-1 text-sm text-ink-soft">
+              <span>
+                {copy.keysUnlocked}{' '}
+                <span className="font-semibold tabular-nums text-ink">
+                  {keyProgress.unlockedCount}/{keyProgress.totalLetters}
+                </span>
               </span>
               {test.focusKeys.length > 0 && (
-                <>
-                  <span className="mx-2 text-pending">·</span>
+                <span>
+                  <span className="text-pending">·</span>{' '}
                   {copy.focusingOn}{' '}
                   <span className="font-mono font-semibold uppercase tracking-wide text-teal">
                     {test.focusKeys.join(' ')}
                   </span>
-                </>
+                </span>
               )}
               {keyProgress.nextLabel && (
-                <>
-                  <span className="mx-2 text-pending">·</span>
+                <span className="whitespace-nowrap">
+                  <span className="text-pending">·</span>{' '}
                   {copy.nextKeys}: {keyProgress.nextLabel}
-                </>
+                </span>
               )}
             </p>
           )}
