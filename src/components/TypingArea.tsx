@@ -128,7 +128,7 @@ export function TypingArea({
   const heightClass = scrollable
     ? 'max-h-[18rem] overflow-y-auto pr-1 sm:max-h-[22rem] md:max-h-[26rem]'
     : emphasize
-      ? 'min-h-[10rem] sm:min-h-[12rem] md:min-h-[13.5rem]'
+      ? 'min-h-[11rem] sm:min-h-[13rem] md:min-h-[14.5rem]'
       : 'min-h-[7.5rem] sm:min-h-[8.5rem] md:min-h-[9.5rem]'
 
   return (

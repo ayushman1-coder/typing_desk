@@ -105,10 +105,10 @@
 
 @keyframes caret-blink {
   0%,
-  45% {
+  48% {
     opacity: 1;
   }
-  50%,
+  52%,
   100% {
     opacity: 0;
   }
@@ -153,7 +153,8 @@
 }
 
 .caret-blink {
-  animation: caret-blink 1.05s step-end infinite;
+  animation: caret-blink 1s ease-in-out infinite;
+  will-change: opacity;
 }
 
 .rise-in {

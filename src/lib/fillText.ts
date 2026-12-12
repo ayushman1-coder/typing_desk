@@ -6,6 +6,7 @@ import {
   REAL_WORDS,
   type TextMode,
 } from '../data/texts'
+import { buildAdaptiveText } from './adaptiveLesson'
 
 const PRACTICE_MARKS = ['.', ',', '!', '?', ';', ':'] as const
 
@@ -67,6 +68,8 @@ export type FillConfig = {
   examWords?: number
   chapterId?: number
   levelId?: number
+  /** Practice: fixed chapters or Keybr-style adaptive text. */
+  practiceStyle?: 'chapters' | 'adaptive'
 }
 
 function maybePunctuate(text: string, on: boolean): string {
@@ -174,6 +177,7 @@ export function buildFillText(config: FillConfig): {
   text: string
   source?: string
   wordCount: number
+  focusKeys?: string[]
 } {
   if (config.textMode === 'exam') {
     const lang = config.examLang ?? 'english'
@@ -201,6 +205,15 @@ export function buildFillText(config: FillConfig): {
   const count = estimateWordCountForBox(width, targetLines, fontSize)
 
   if (config.textMode === 'practice') {
+    if (config.practiceStyle === 'adaptive') {
+      const adaptive = buildAdaptiveText(count, undefined, true)
+      return {
+        text: adaptive.text,
+        source: adaptive.source,
+        wordCount: adaptive.wordCount,
+        focusKeys: adaptive.focusKeys,
+      }
+    }
     return practiceFill(config.chapterId ?? 1, config.levelId ?? 1, count, true)
   }
 
@@ -233,7 +246,8 @@ export function buildStarterFill(config: {
   examWords?: number
   chapterId?: number
   levelId?: number
-}): { text: string; source?: string; wordCount: number } {
+  practiceStyle?: 'chapters' | 'adaptive'
+}): { text: string; source?: string; wordCount: number; focusKeys?: string[] } {
   if (config.textMode === 'exam') {
     return examFill(
       config.examLang ?? 'english',
@@ -252,6 +266,16 @@ export function buildStarterFill(config: {
   )
 
   if (config.textMode === 'practice') {
+    if (config.practiceStyle === 'adaptive') {
+      // Deterministic first paint for hydration; live runs randomize after mount.
+      const adaptive = buildAdaptiveText(Math.min(count, 24), undefined, false)
+      return {
+        text: adaptive.text,
+        source: adaptive.source,
+        wordCount: adaptive.wordCount,
+        focusKeys: adaptive.focusKeys,
+      }
+    }
     return practiceFill(config.chapterId ?? 1, config.levelId ?? 1, count, false)
   }
 

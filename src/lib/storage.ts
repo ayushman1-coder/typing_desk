@@ -82,7 +82,7 @@ export type ModeStats = {
 }
 
 const LABELS: Record<ModeBucket, string> = {
-  practice: 'Practice chapters',
+  practice: 'Practice',
   real: 'Real English',
   common: 'Common words',
   learn: 'Learn',
@@ -93,6 +93,12 @@ const LABELS: Record<ModeBucket, string> = {
 export function formatModeLabel(mode: string, uiLang: 'en' | 'hi' = 'en'): string {
   const hi = uiLang === 'hi'
   if (mode.startsWith('practice:')) {
+    const adaptive = mode.match(/practice:adaptive:(\d+)m/)
+    if (adaptive) {
+      return hi
+        ? `अभ्यास · अनुकूल · ${adaptive[1]} मिनट`
+        : `Practice · Adaptive · ${adaptive[1]} min`
+    }
     const match = mode.match(/practice:ch(\d+):L(\d+):(\d+)m/)
     if (match) {
       return hi
@@ -216,4 +222,10 @@ export function importProgress(data: {
 export function clearAllProgress(): void {
   clearHistory()
   clearKeyStats()
+  try {
+    localStorage.removeItem('typing-desk-key-stage-v1')
+    localStorage.removeItem('typing-desk-key-snaps-v1')
+  } catch {
+    /* ignore */
+  }
 }

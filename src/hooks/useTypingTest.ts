@@ -26,6 +26,8 @@ import {
   type KeyErrorMap,
   type TestResult,
 } from '../lib/stats'
+import { maybeUnlockNextStage } from '../lib/keyProgress'
+import { recordKeySnapshot } from '../lib/keySnapshots'
 import { discardResult, loadHistory, personalBest, saveResult } from '../lib/storage'
 
 export type Status = 'idle' | 'running' | 'paused' | 'finished'
@@ -47,6 +49,13 @@ export type Config = {
   uiLang?: 'en' | 'hi'
   /** Override passage (warm-up / mistake replay). */
   forceText?: string | null
+  /** Practice chapters vs adaptive (weak-key) lessons. */
+  practiceStyle?: 'chapters' | 'adaptive'
+}
+
+export type UnlockNotice = {
+  stageId: number
+  unlocked: string | null
 }
 
 /** After this idle gap, pause and ask for Enter to continue. */
@@ -81,6 +90,7 @@ function fillFrom(config: Config, random: boolean, passageIndex?: number) {
     examWords: config.examWords,
     chapterId: config.chapterId,
     levelId: config.levelId,
+    practiceStyle: config.practiceStyle ?? 'adaptive',
   }
   if (!random && passageIndex == null) return buildStarterFill(shared)
   return buildFillText(shared)
@@ -91,6 +101,9 @@ export function useTypingTest(config: Config) {
   const [text, setText] = useState(() => fillFrom(config, false).text)
   const [source, setSource] = useState<string | undefined>(
     () => fillFrom(config, false).source,
+  )
+  const [focusKeys, setFocusKeys] = useState<string[]>(
+    () => fillFrom(config, false).focusKeys ?? [],
   )
   const [wordCount, setWordCount] = useState(
     () => fillFrom(config, false).wordCount,
@@ -115,6 +128,7 @@ export function useTypingTest(config: Config) {
   const [idleSecLeft, setIdleSecLeft] = useState<number | null>(null)
   const [remainingSec, setRemainingSec] = useState<number | null>(null)
   const [composingText, setComposingText] = useState('')
+  const [unlockNotice, setUnlockNotice] = useState<UnlockNotice | null>(null)
 
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const startRef = useRef<number | null>(null)
@@ -309,13 +323,16 @@ export function useTypingTest(config: Config) {
     setIncorrectWords(totalIncorrectWords)
     const mistypedWords = liveWords.mistypedWords.slice(0, 40)
 
+    const practiceStyle = cfg.practiceStyle ?? 'adaptive'
     const modeLabel =
       cfg.textMode === 'learn'
         ? `learn:${cfg.lessonId}`
         : cfg.textMode === 'exam'
           ? `exam:${cfg.examLang}:${Math.max(1, Math.round(cfg.duration / 60))}m:${cfg.examWords}w`
           : cfg.textMode === 'practice'
-            ? `practice:ch${cfg.chapterId}:L${cfg.levelId}:${Math.max(1, Math.round(cfg.duration / 60))}m`
+            ? practiceStyle === 'adaptive'
+              ? `practice:adaptive:${Math.max(1, Math.round(cfg.duration / 60))}m`
+              : `practice:ch${cfg.chapterId}:L${cfg.levelId}:${Math.max(1, Math.round(cfg.duration / 60))}m`
             : `${cfg.textMode}${cfg.punctuation ? '+punct' : ''}`
 
     const next: TestResult = {
@@ -370,6 +387,14 @@ export function useTypingTest(config: Config) {
 
     persistSessionStats()
     statsSavedRef.current = true
+    const merged = loadKeyStats()
+    recordKeySnapshot(merged)
+    if (cfg.textMode === 'practice' && (cfg.practiceStyle ?? 'adaptive') === 'adaptive') {
+      const unlock = maybeUnlockNextStage(merged)
+      setUnlockNotice(unlock.unlocked ? unlock : { stageId: unlock.stageId, unlocked: null })
+    } else {
+      setUnlockNotice(null)
+    }
     setResult(next)
     setStatus('finished')
     statusRef.current = 'finished'
@@ -388,10 +413,16 @@ export function useTypingTest(config: Config) {
 
   finishRef.current = finish
 
-  const applyBuilt = (built: { text: string; source?: string; wordCount: number }) => {
+  const applyBuilt = (built: {
+    text: string
+    source?: string
+    wordCount: number
+    focusKeys?: string[]
+  }) => {
     setText(built.text)
     textRef.current = built.text
     setSource(built.source)
+    setFocusKeys(built.focusKeys ?? [])
     setWordCount(built.wordCount)
     setCaret(0)
     caretRef.current = 0
@@ -533,6 +564,7 @@ export function useTypingTest(config: Config) {
     statsSavedRef.current = false
     insertedRef.current = ''
     heldKeysRef.current.clear()
+    setUnlockNotice(null)
     if (inputRef.current) inputRef.current.value = ''
   }, [])
 
@@ -559,6 +591,7 @@ export function useTypingTest(config: Config) {
     config.chapterId,
     config.levelId,
     config.forceText,
+    config.practiceStyle,
     reset,
   ])
 
@@ -850,6 +883,7 @@ export function useTypingTest(config: Config) {
     status,
     text,
     source,
+    focusKeys,
     wordCount,
     caret,
     typed,
@@ -872,6 +906,7 @@ export function useTypingTest(config: Config) {
     idleSecLeft,
     idleLimitSec: IDLE_PAUSE_MS / 1000,
     composingText,
+    unlockNotice,
     inputRef,
     reset,
     finish: () => finish('manual'),
