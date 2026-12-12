@@ -21,10 +21,6 @@ import { Results } from './Results'
 import { TypingArea } from './TypingArea'
 
 const FINGER_INTRO_KEY = 'typing-desk-finger-intro-v1'
-/** Home-row warm-up — short words using asdf/jkl keys. */
-const WARMUP_TEXT = Array.from({ length: 8 }, () =>
-  'ask dad fall jak salad flask hall jade lass had',
-).join(' ')
 import { useTheme } from '../hooks/useTheme'
 import { useTypingTest } from '../hooks/useTypingTest'
 import {
@@ -238,9 +234,6 @@ function TypingDeskAppInner({
   )
 
   const clearForceText = () => setForceText(null)
-  const startWarmUp = () => {
-    setForceText(WARMUP_TEXT)
-  }
   const replayMistakes = (words: string[]) => {
     const unique = [...new Set(words.map((w) => w.replace(/[^a-zA-Z']/g, '')).filter(Boolean))]
     if (!unique.length) return
@@ -906,12 +899,6 @@ function TypingDeskAppInner({
                   }}
                   label={copy.chaptersMode}
                 />
-                <ModeChip
-                  active={Boolean(forceText && forceText === WARMUP_TEXT)}
-                  disabled={controlsLocked}
-                  onClick={() => startWarmUp()}
-                  label={copy.warmUp}
-                />
               </div>
               {practiceStyle === 'chapters' && !forceText && (
                 <>
@@ -940,13 +927,7 @@ function TypingDeskAppInner({
                 </>
               )}
               <p className="text-sm text-ink-soft">
-                {forceText === WARMUP_TEXT ? (
-                  <>
-                    <span className="font-semibold text-ink">{copy.warmUp}</span>
-                    {' — '}
-                    {copy.warmUpHint}
-                  </>
-                ) : forceText ? (
+                {forceText ? (
                   <>
                     <span className="font-semibold text-ink">{copy.replayMistakes}</span>
                     {' — '}

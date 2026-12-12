@@ -23,7 +23,7 @@ No account required. Progress stays in the browser (Export / Import to move devi
 | Area | What you get |
 | --- | --- |
 | **Practice · Adaptive** | lessons from your weak keys, with a letter unlock path (home row → full alphabet) |
-| **Practice · Chapters** | 10 chapters × 3 levels, warm-up, and mistake replay |
+| **Practice · Chapters** | 10 chapters × 3 levels, and mistake replay |
 | **Learn** | English finger-map drills (correct key only advances) |
 | **Exam** | Real-exam mocks — passage above, empty box, no backspace, SSC/CPCT-style scoring |
 | **Hindi** | Remington Gail + InScript layouts, Hindi UI |
