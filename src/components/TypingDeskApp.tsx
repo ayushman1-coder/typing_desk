@@ -208,6 +208,7 @@ function TypingDeskAppInner({
       uiLang,
       forceText,
       practiceStyle,
+      selectedLearnKey,
     ],
   )
 
