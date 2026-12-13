@@ -873,7 +873,24 @@ function TypingDeskAppInner({
                   {copy.unlockNeed
                     .replace('{acc}', String(MIN_ACC_TO_UNLOCK))
                     .replace('{wpm}', String(MIN_WPM_TO_UNLOCK))
-                    .replace('{hits}', String(MIN_HITS_PER_NEW))}
+                    .replace('{hits}', String(MIN_HITS_PER_NEW))
+                    .replace(
+                      '{needOne}',
+                      String(keyProgress.needReadyForOne),
+                    )}
+                  {keyProgress.unlockedCount > 0 && (
+                    <>
+                      {' '}
+                      ({keyProgress.readyCount}/{keyProgress.unlockedCount}{' '}
+                      ready
+                      {keyProgress.readyCount >= keyProgress.needReadyForTwo
+                        ? ' · +2 next'
+                        : keyProgress.readyCount >= keyProgress.needReadyForOne
+                          ? ' · +1 next'
+                          : ''}
+                      )
+                    </>
+                  )}
                 </p>
               </section>
               {selectedLearnKey && (

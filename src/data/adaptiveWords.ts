@@ -3,8 +3,21 @@
  * how few letters they need. Generator filters by the unlocked letter set.
  */
 
+/**
+ * Starter mix (f j d k e n) — home anchors + E up + N down.
+ * Kept short so early Learn boxes feel like real words, not home-row spam.
+ */
+export const STARTER_MIX_WORDS = [
+  'feed', 'feeds', 'need', 'needs', 'needed', 'knee', 'knees', 'fend', 'fends',
+  'end', 'ends', 'ended', 'den', 'dens', 'deed', 'deeds', 'fed', 'fee', 'fees',
+  'keen', 'keener', 'jek', 'jen', 'ned', 'ken', 'dene', 'fenn', 'jeff', 'jeffs',
+  'eden', 'eke', 'eked', 'eek', 'jee', 'jeed', 'dek', 'def', 'defs',
+  'fen', 'fens', 'nene',
+]
+
 /** Home-row friendly (a s d f j k l) — meaningful stems only. */
 export const HOME_ROW_WORDS = [
+  ...STARTER_MIX_WORDS,
   'a', 'as', 'ask', 'asks', 'all', 'add', 'adds', 'dad', 'dads', 'sad', 'salad',
   'fall', 'falls', 'flask', 'flasks', 'lad', 'lads', 'lass', 'lassa', 'salsa',
   'alfa', 'alas', 'jade', 'jades', 'jak', 'jaks', 'kaka', 'kale', 'kales',

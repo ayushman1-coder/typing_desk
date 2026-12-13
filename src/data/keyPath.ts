@@ -1,6 +1,10 @@
 /**
- * Progressive key unlock path (Keybr-style curriculum).
- * Each stage adds letters; practice text may only use letters unlocked so far.
+ * Progressive Learn unlock path (touch-typing curriculum).
+ *
+ * Starter mixes home anchors (F J D K) with one upper reach (E) and one
+ * lower reach (N) so early drills are not stuck on a single home-row grind.
+ * Further letters follow a finger-pair order (middle → ring → index → pinky,
+ * upper then lower), matching common courses (TypingCoach / Learnford).
  */
 
 export type KeyStage = {
@@ -10,19 +14,55 @@ export type KeyStage = {
   label: string
 }
 
+/** First open set — 6 keys, both hands, home + upper + lower. */
+export const STARTER_KEYS = ['f', 'j', 'd', 'k', 'e', 'n'] as const
+
+/**
+ * Remaining letters in pedagogical unlock order.
+ * Light randomization (in keyProgress) only picks among the next few of these.
+ */
+export const UNLOCK_ORDER = [
+  'i', // pair with E — middle finger up
+  's', // home ring left
+  'l', // home ring right
+  'r', // index up
+  'u', // index up
+  't', // index center (builds “the” with later h)
+  'h', // home bridge / “the”
+  'o', // ring up
+  'w', // ring up
+  'a', // pinky home
+  'c', // middle down
+  'm', // index down
+  'g', // home bridge
+  'y', // index up
+  'p', // pinky up
+  'b', // index down
+  'v', // index down
+  'q', // pinky up
+  'x', // ring down
+  'z', // pinky down
+] as const
+
+/** Stages for UI labels: 0 = starter, then one letter each. */
 export const KEY_STAGES: KeyStage[] = [
-  { id: 0, add: 'asdfjkl;', label: 'Home row' },
-  { id: 1, add: 'gh', label: 'Home bridge' },
-  { id: 2, add: 'ei', label: 'First vowels' },
-  { id: 3, add: 'ru', label: 'Upper mid' },
-  { id: 4, add: 'wo', label: 'W / O' },
-  { id: 5, add: 'qp', label: 'Q / P' },
-  { id: 6, add: 'ty', label: 'T / Y' },
-  { id: 7, add: 'vn', label: 'Lower mid' },
-  { id: 8, add: 'cm', label: 'C / M' },
-  { id: 9, add: 'xb', label: 'X / B' },
-  { id: 10, add: 'z', label: 'Z' },
+  { id: 0, add: STARTER_KEYS.join(''), label: 'Starter mix' },
+  ...UNLOCK_ORDER.map((ch, i) => ({
+    id: i + 1,
+    add: ch,
+    label: labelFor(ch),
+  })),
 ]
+
+function labelFor(ch: string): string {
+  const upper = 'eiortuywqp'
+  const lower = 'ncmbvxz'
+  const home = 'asdfghjkl'
+  if (upper.includes(ch)) return `Upper · ${ch.toUpperCase()}`
+  if (lower.includes(ch)) return `Lower · ${ch.toUpperCase()}`
+  if (home.includes(ch)) return `Home · ${ch.toUpperCase()}`
+  return ch.toUpperCase()
+}
 
 /** All letters unlocked through `stageId` (inclusive), plus space. */
 export function lettersThroughStage(stageId: number): Set<string> {
@@ -35,7 +75,7 @@ export function lettersThroughStage(stageId: number): Set<string> {
 }
 
 export function totalLetterCount(): number {
-  return KEY_STAGES.reduce((n, s) => n + s.add.replace(/[^a-z]/g, '').length, 0)
+  return STARTER_KEYS.length + UNLOCK_ORDER.length
 }
 
 export function unlockedLetterCount(stageId: number): number {
@@ -45,4 +85,21 @@ export function unlockedLetterCount(stageId: number): number {
     n += KEY_STAGES[i].add.replace(/[^a-z]/g, '').length
   }
   return n
+}
+
+/** Next letters still locked, in curriculum order (up to `limit`). */
+export function peekUnlockQueue(
+  unlocked: Iterable<string>,
+  limit = 3,
+): string[] {
+  const have = new Set(
+    [...unlocked].map((c) => c.toLowerCase()).filter((c) => /[a-z]/.test(c)),
+  )
+  const out: string[] = []
+  for (const ch of UNLOCK_ORDER) {
+    if (have.has(ch)) continue
+    out.push(ch)
+    if (out.length >= limit) break
+  }
+  return out
 }
