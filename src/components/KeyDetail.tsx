@@ -1,6 +1,7 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
+import { createPortal } from 'react-dom'
 import { displayKey } from '../lib/keyLayout'
 import {
   fluctuationPct,
@@ -46,13 +47,26 @@ export function KeyDetail({ keyId, perf, tier = 'insufficient', onClose }: Props
     return points
   }, [perf.outcomes])
 
-  return (
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [onClose])
+
+  const dialog = (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/40 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 p-4 backdrop-blur-sm sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label={`Analysis for ${displayKey(keyId)}`}
       onClick={onClose}
+      onKeyDown={(e) => e.stopPropagation()}
     >
       <div
         className="max-h-[90dvh] w-full max-w-lg overflow-auto desk-panel p-5 shadow-2xl sm:p-6"
@@ -88,7 +102,7 @@ export function KeyDetail({ keyId, perf, tier = 'insufficient', onClose }: Props
         </div>
 
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label="Accuracy" value={`${accuracy.toFixed(0)}%`} />
+          <Stat label="Accuracy" value={total === 0 ? '—' : `${accuracy.toFixed(0)}%`} />
           <Stat label="Avg WPM" value={avgWpm ? avgWpm.toFixed(1) : '—'} />
           <Stat label="Fluctuation" value={wpms.length > 1 ? `${fluct}%` : '—'} />
           <Stat
@@ -149,6 +163,9 @@ export function KeyDetail({ keyId, perf, tier = 'insufficient', onClose }: Props
       </div>
     </div>
   )
+
+  if (typeof document === 'undefined') return null
+  return createPortal(dialog, document.body)
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
