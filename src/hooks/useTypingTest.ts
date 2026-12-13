@@ -156,6 +156,8 @@ export function useTypingTest(config: Config) {
   const statusRef = useRef<Status>('idle')
   const textRef = useRef(text)
   const statsSavedRef = useRef(false)
+  /** All key stats persisted this run (across completed boxes) — used to undo on discard. */
+  const savedDeltaRef = useRef<KeyPerfMap>({})
   const backspaceAtRef = useRef(0)
   const insertedRef = useRef('')
   const configRef = useRef(config)
@@ -374,7 +376,11 @@ export function useTypingTest(config: Config) {
         cfg.uiLang === 'hi'
           ? 'यह रन गिनने के लिए बहुत छोटा है। कम से कम 15 सेकंड या 50 अक्षर टाइप करें।'
           : 'This run is too short to count. Type for at least 15 seconds or 50 characters.'
+      if (statsSavedRef.current) {
+        saveKeyStats(subtractKeyStats(loadKeyStats(), savedDeltaRef.current))
+      }
       statsSavedRef.current = false
+      savedDeltaRef.current = {}
       sessionStatsRef.current = {}
       setSessionKeyStats({})
       setResult(next)
@@ -393,6 +399,10 @@ export function useTypingTest(config: Config) {
     }
 
     persistSessionStats()
+    savedDeltaRef.current = mergeKeyStats(
+      savedDeltaRef.current,
+      sessionStatsRef.current,
+    )
     statsSavedRef.current = true
     const merged = loadKeyStats()
     recordKeySnapshot(merged)
@@ -454,10 +464,20 @@ export function useTypingTest(config: Config) {
       cfg.textMode === 'practice' &&
       (cfg.practiceStyle ?? '') === 'adaptive'
     ) {
-      const unlock = maybeUnlockNextStage(loadKeyStats())
+      // Persist this completed box so unlock progress updates after each fill.
+      persistSessionStats()
+      savedDeltaRef.current = mergeKeyStats(
+        savedDeltaRef.current,
+        sessionStatsRef.current,
+      )
+      statsSavedRef.current = true
+      sessionStatsRef.current = {}
+      setSessionKeyStats({})
+      const unlockedStats = loadKeyStats()
+      const unlock = maybeUnlockNextStage(unlockedStats)
       if (unlock.unlocked) {
         setUnlockNotice(unlock)
-        recordKeySnapshot(loadKeyStats())
+        recordKeySnapshot(unlockedStats)
       }
     }
     if (cfg.textMode === 'exam') {
@@ -579,6 +599,7 @@ export function useTypingTest(config: Config) {
     showRemaining(null)
     setComposingText('')
     statsSavedRef.current = false
+    savedDeltaRef.current = {}
     insertedRef.current = ''
     heldKeysRef.current.clear()
     setUnlockNotice(null)
@@ -590,8 +611,9 @@ export function useTypingTest(config: Config) {
   const discardRun = useCallback(() => {
     if (result) discardResult(result.id)
     if (statsSavedRef.current) {
-      saveKeyStats(subtractKeyStats(loadKeyStats(), sessionStatsRef.current))
+      saveKeyStats(subtractKeyStats(loadKeyStats(), savedDeltaRef.current))
       statsSavedRef.current = false
+      savedDeltaRef.current = {}
     }
     setResult(null)
     reset()
