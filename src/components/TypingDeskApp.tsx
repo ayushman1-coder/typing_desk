@@ -182,7 +182,9 @@ function TypingDeskAppInner({
       examWords: view === 'exam' ? examWords : 0,
       chapterId,
       levelId: safeLevelId,
-      captureKeys: view === 'practice' || view === 'learn' || view === 'exam',
+      captureKeys:
+        (view === 'practice' || view === 'learn' || view === 'exam') &&
+        !selectedLearnKey,
       uiLang,
       forceText,
       practiceStyle:
