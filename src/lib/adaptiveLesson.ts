@@ -1,4 +1,9 @@
-import { ADAPTIVE_REAL_WORDS, HOME_ROW_WORDS, uniqueWords } from '../data/adaptiveWords'
+import {
+  ADAPTIVE_REAL_WORDS,
+  HOME_ROW_WORDS,
+  STARTER_MIX_WORDS,
+  uniqueWords,
+} from '../data/adaptiveWords'
 import { COMMON_WORDS, REAL_WORDS } from '../data/texts'
 import {
   keyAccuracy,
@@ -57,7 +62,7 @@ export function rankFocusKeys(
   const focus = rows.slice(0, limit).map((r) => r.key)
   if (focus.length >= 2) return focus
 
-  const seed = [...allowed].filter((c) => /[asdfjklgh]/.test(c)).slice(0, 4)
+  const seed = [...allowed].filter((c) => /[a-z]/.test(c)).slice(0, 4)
   return focus.length ? [...new Set([...focus, ...seed])].slice(0, 4) : seed
 }
 
@@ -130,6 +135,7 @@ export function buildAdaptivePlan(
 
 function realWordPool(allowed: Set<string>): string[] {
   const pools = [
+    ...STARTER_MIX_WORDS,
     ...HOME_ROW_WORDS,
     ...ADAPTIVE_REAL_WORDS,
     ...COMMON_WORDS,

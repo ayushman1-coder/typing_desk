@@ -187,7 +187,7 @@ const EN = {
   chaptersMode: 'Chapters',
   mixedWords: 'Mixed words',
   adaptiveHint:
-    'Start on the home row. Real words use only unlocked letters. Next keys open when each letter in this stage hits the accuracy, speed, and hit targets below.',
+    'Start with six keys — home anchors F J D K, upper E, and lower N — so early practice mixes rows. Real words use only unlocked letters. Next keys follow a finger-pair path (not a random scramble).',
   focusingOn: 'Focusing on',
   keysUnlocked: 'Keys unlocked',
   openNow: 'Open now',
@@ -196,7 +196,7 @@ const EN = {
   newKeyUnlocked: 'New keys unlocked',
   nextAdaptive: 'Next lesson',
   unlockNeed:
-    'Finish a full text box to update progress. Unlock the next row at {acc}% accuracy, {wpm} WPM, and {hits} hits on each open letter.',
+    'Finish a full text box to update. A letter is ready at {acc}% accuracy, {wpm} WPM, and {hits} hits. Ready on {needOne}+ open keys unlocks 1 new key; ready on all open keys unlocks 2.',
   readyKey: 'ready',
   keepGoing: 'keep going',
   noBackspaceLearn: 'No backspace — every keystroke stays',
@@ -441,7 +441,7 @@ const HI: typeof EN = {
   chaptersMode: 'अध्याय',
   mixedWords: 'मिश्रित शब्द',
   adaptiveHint:
-    'होम-रो से शुरू करें। केवल खुली कुंजियों से असली शब्द। शुद्धता, गति और पर्याप्त अभ्यास पर अगली कुंजियाँ खुलती हैं।',
+    'शुरुआत छह कुंजियों से — होम F J D K, ऊपर E, नीचे N — ताकि अभ्यास एक ही पंक्ति पर न अटके। असली शब्द केवल खुली कुंजियों से। अगली कुंजियाँ उँगली-जोड़ी क्रम में खुलती हैं।',
   focusingOn: 'फ़ोकस',
   keysUnlocked: 'खुली कुंजियाँ',
   openNow: 'अभी खुली',
@@ -450,7 +450,7 @@ const HI: typeof EN = {
   newKeyUnlocked: 'नई कुंजियाँ खुलीं',
   nextAdaptive: 'अगला पाठ',
   unlockNeed:
-    'प्रगति अपडेट के लिए पूरा पाठ बॉक्स पूरा करें। अगली पंक्ति {acc}% शुद्धता, {wpm} शब्द/मिनट और प्रत्येक खुले अक्षर पर {hits} दबान पर खुलती है।',
+    'अपडेट के लिए पूरा बॉक्स पूरा करें। अक्षर {acc}% शुद्धता, {wpm} शब्द/मिनट और {hits} दबान पर तैयार। {needOne}+ तैयार → 1 नई कुंजी; सभी तैयार → 2 नई।',
   readyKey: 'तैयार',
   keepGoing: 'जारी रखें',
   noBackspaceLearn: 'बैकस्पेस नहीं — हर कीस्ट्रोक रहता है',
