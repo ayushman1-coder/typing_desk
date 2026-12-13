@@ -9,6 +9,7 @@ import { AccountBar } from './AccountBar'
 import { AnalysisPanel } from './AnalysisPanel'
 import { GuidePanel } from './GuidePanel'
 import { HistoryPanel } from './HistoryPanel'
+import { KeyDetail } from './KeyDetail'
 import { PhoneNotice } from './PhoneNotice'
 import { RealExam } from './RealExam'
 import { Results } from './Results'
@@ -27,12 +28,17 @@ import { AccountProvider, useAccountContext } from '../lib/accountContext'
 import { t, type UiLang } from '../lib/i18n'
 import {
   getKeyProgress,
-  unlockReadiness,
   MIN_ACC_TO_UNLOCK,
   MIN_WPM_TO_UNLOCK,
   MIN_HITS_PER_NEW,
 } from '../lib/keyProgress'
-import { loadKeyStats } from '../lib/keyStats'
+import {
+  emptyPerf,
+  keyAccuracy,
+  keySpeedWpm,
+  loadKeyStats,
+  type KeyPerfMap,
+} from '../lib/keyStats'
 import { UiLangProvider } from '../lib/uiLang'
 import {
   averageWpm,
@@ -133,7 +139,8 @@ function TypingDeskAppInner({
   const [wordsFollowMinutes, setWordsFollowMinutes] = useState(true)
   const [practiceStyle, setPracticeStyle] = useState<PracticeStyle>('lessons')
   const [keyProgress, setKeyProgress] = useState(() => getKeyProgress())
-  const [unlockReady, setUnlockReady] = useState(() => unlockReadiness())
+  const [keySnap, setKeySnap] = useState<KeyPerfMap>({})
+  const [selectedLearnKey, setSelectedLearnKey] = useState<string | null>(null)
   const [history, setHistory] = useState<TestResult[]>([])
   const [forceText, setForceText] = useState<string | null>(null)
   const view = pathname ? viewFromPath(pathname) : initialView
@@ -153,7 +160,7 @@ function TypingDeskAppInner({
     setHindiLayout(loadHindiLayout())
     setPracticeStyle(loadPracticeStyle())
     setKeyProgress(getKeyProgress())
-    setUnlockReady(unlockReadiness())
+    setKeySnap(loadKeyStats())
   }, [])
 
   const goView = (id: View) => {
@@ -204,11 +211,10 @@ function TypingDeskAppInner({
 
   const test = useTypingTest(config)
 
+  // Refresh unlock map only after a completed text box (or session end) — not mid-typing.
   useEffect(() => {
-    if (test.status === 'finished' || test.unlockNotice?.unlocked) {
-      setKeyProgress(getKeyProgress())
-      setUnlockReady(unlockReadiness(loadKeyStats()))
-    }
+    setKeyProgress(getKeyProgress())
+    setKeySnap(loadKeyStats())
   }, [test.status, test.unlockNotice, test.burstCount])
 
   // Practice chapters: strong finish → bump level (then chapter).
@@ -788,6 +794,7 @@ function TypingDeskAppInner({
                       {keyProgress.totalLetters}
                     </h2>
                     <p className="mt-1 text-sm text-ink-soft">{copy.adaptiveHint}</p>
+                    <p className="mt-1 text-xs text-pending">{copy.tapKeyHint}</p>
                   </div>
                   {test.focusKeys.length > 0 && (
                     <p className="text-sm text-ink-soft">
@@ -798,68 +805,81 @@ function TypingDeskAppInner({
                     </p>
                   )}
                 </div>
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-pending">
-                    {copy.openNow}
-                  </p>
-                  <ul className="mt-2 flex flex-wrap gap-1.5">
-                    {keyProgress.unlockedLetters.map((ch) => (
-                      <li
-                        key={ch}
-                        className="flex h-8 min-w-8 items-center justify-center rounded-md border border-teal/30 bg-teal/10 px-2 font-mono text-sm font-semibold uppercase text-ink"
-                      >
-                        {ch === ';' ? ';' : ch}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                {keyProgress.nextLetters.length > 0 && (
-                  <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-pending">
-                      {copy.nextKeys}: {keyProgress.nextLabel}
-                    </p>
-                    <ul className="mt-2 flex flex-wrap gap-1.5">
-                      {keyProgress.nextLetters.map((ch) => (
-                        <li
-                          key={ch}
-                          className="flex h-8 min-w-8 items-center justify-center rounded-md border border-dashed border-edge bg-panel-muted px-2 font-mono text-sm font-semibold uppercase text-ink-soft"
-                        >
-                          {ch}
-                        </li>
-                      ))}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-teal">
+                      {copy.openNow}
+                    </span>
+                    <ul className="flex flex-wrap gap-1.5">
+                      {keyProgress.unlockedLetters.map((ch) => {
+                        const perf = keySnap[ch]
+                        const hits = perf ? perf.correct + perf.incorrect : 0
+                        const ready =
+                          hits >= MIN_HITS_PER_NEW &&
+                          !!perf &&
+                          keyAccuracy(perf) >= MIN_ACC_TO_UNLOCK &&
+                          keySpeedWpm(perf) >= MIN_WPM_TO_UNLOCK
+                        return (
+                          <li key={ch}>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedLearnKey(ch)}
+                              title={copy.tapKeyHint}
+                              className={`flex h-9 min-w-9 items-center justify-center rounded-md border px-2 font-mono text-sm font-semibold uppercase transition hover:scale-[1.04] ${
+                                ready
+                                  ? 'border-teal bg-teal/25 text-ink ring-1 ring-teal/40'
+                                  : 'border-teal/35 bg-teal/10 text-ink'
+                              }`}
+                            >
+                              {ch === ';' ? ';' : ch}
+                            </button>
+                          </li>
+                        )
+                      })}
                     </ul>
-                    <p className="mt-2 text-xs text-pending">
-                      {copy.unlockNeed
-                        .replace('{acc}', String(MIN_ACC_TO_UNLOCK))
-                        .replace('{wpm}', String(MIN_WPM_TO_UNLOCK))
-                        .replace('{hits}', String(MIN_HITS_PER_NEW))}
-                    </p>
-                    {unlockReady.letters.length > 0 && (
-                      <ul className="mt-2 space-y-1 text-xs text-ink-soft">
-                        {unlockReady.letters.map((row) => (
-                          <li key={row.key} className="flex flex-wrap gap-x-3 gap-y-0.5">
-                            <span className="font-mono font-semibold uppercase text-ink">
-                              {row.key}
-                            </span>
-                            <span>
-                              {row.accuracy.toFixed(0)}% / {MIN_ACC_TO_UNLOCK}%
-                            </span>
-                            <span>
-                              {row.wpm.toFixed(0)} / {MIN_WPM_TO_UNLOCK} WPM
-                            </span>
-                            <span>
-                              {row.hits}/{MIN_HITS_PER_NEW}
-                            </span>
-                            <span className={row.ready ? 'text-teal' : 'text-pending'}>
-                              {row.ready ? copy.readyKey : copy.keepGoing}
-                            </span>
+                  </div>
+                  {keyProgress.nextLetters.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="w-16 shrink-0 text-[11px] font-semibold uppercase tracking-wider text-amber">
+                        {copy.nextKeys}
+                      </span>
+                      <ul className="flex flex-wrap gap-1.5">
+                        {keyProgress.nextLetters.map((ch) => (
+                          <li
+                            key={ch}
+                            className="flex h-9 min-w-9 items-center justify-center rounded-md border border-amber/45 bg-amber/15 px-2 font-mono text-sm font-semibold uppercase text-ink"
+                            title={
+                              keyProgress.nextLabel
+                                ? `${keyProgress.nextLabel}`
+                                : copy.nextKeys
+                            }
+                          >
+                            {ch}
                           </li>
                         ))}
                       </ul>
-                    )}
-                  </div>
-                )}
+                      {keyProgress.nextLabel && (
+                        <span className="text-xs text-pending">
+                          ({keyProgress.nextLabel})
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-pending">
+                  {copy.unlockNeed
+                    .replace('{acc}', String(MIN_ACC_TO_UNLOCK))
+                    .replace('{wpm}', String(MIN_WPM_TO_UNLOCK))
+                    .replace('{hits}', String(MIN_HITS_PER_NEW))}
+                </p>
               </section>
+              {selectedLearnKey && (
+                <KeyDetail
+                  keyId={selectedLearnKey}
+                  perf={keySnap[selectedLearnKey] ?? emptyPerf()}
+                  onClose={() => setSelectedLearnKey(null)}
+                />
+              )}
               <p className="text-sm text-ink-soft">
                 {forceText ? (
                   <>
