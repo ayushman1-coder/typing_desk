@@ -3,9 +3,10 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Fraunces", "Georgia", serif;
-  --font-sans: "Source Sans 3", "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  --font-display: var(--font-ibm-sans), var(--font-ibm-deva), sans-serif;
+  --font-sans: var(--font-ibm-sans), var(--font-ibm-deva), sans-serif;
+  --font-mono: var(--font-ibm-mono), ui-monospace, monospace;
+  --font-deva: var(--font-ibm-deva), var(--font-ibm-sans), sans-serif;
 
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
@@ -24,47 +25,55 @@
   --color-on-strong: var(--on-strong);
 }
 
-/* Cool exam-paper desk — not SaaS teal glow, not cream+terracotta. */
 :root {
-  --ink: #1a2420;
-  --ink-soft: #3a4a43;
-  --mist: #f3f1ea;
-  --fog: #c8cfc8;
-  --teal: #1f5c4a;
-  --teal-bright: #2f7a62;
-  --amber: #b45309;
-  --coral: #b91c1c;
-  --correct: #166534;
-  --wrong: #b91c1c;
-  --pending: #5c6b63;
-  --edge: rgba(26, 36, 32, 0.16);
-  --panel: #f7f5ef;
-  --panel-muted: #eceae2;
-  --on-strong: #f7f5ef;
-  --desk: #dfe4dc;
-  --rule: rgba(26, 36, 32, 0.07);
+  --ink: #222a25;
+  --ink-soft: #5f6760;
+  --mist: #f5f5f0;
+  --fog: #e1e5df;
+  --teal: #39795c;
+  --teal-bright: #2f684e;
+  --amber: #9a5b12;
+  --coral: #b42318;
+  --correct: #2f6b45;
+  --wrong: #b42318;
+  --pending: #5f6760;
+  --edge: #e1e5df;
+  --panel: #ffffff;
+  --panel-muted: #f3f4ef;
+  --on-strong: #ffffff;
+  --desk: #f5f5f0;
+  --rule: rgba(34, 42, 37, 0.06);
   --stamp: #9f1239;
+  --key-face: #ffffff;
+  --key-edge: #d5dbd4;
+  --key-shadow: rgba(34, 42, 37, 0.16);
+  --space-page: 1.25rem;
+  --radius-panel: 0.75rem;
+  --radius-control: 0.5rem;
 }
 
 .dark {
-  --ink: #e8ebe4;
-  --ink-soft: #b7c0b6;
-  --mist: #121816;
-  --fog: #3d4a43;
-  --teal: #4ade80;
-  --teal-bright: #86efac;
-  --amber: #fbbf24;
-  --coral: #fb7185;
-  --correct: #4ade80;
-  --wrong: #fb7185;
-  --pending: #8a9a90;
-  --edge: rgba(232, 235, 228, 0.14);
-  --panel: #18201c;
+  --ink: #e7ece8;
+  --ink-soft: #b7c0b8;
+  --mist: #121614;
+  --fog: #2a332e;
+  --teal: #6fbf96;
+  --teal-bright: #8fd4ae;
+  --amber: #e0b15a;
+  --coral: #f0a39a;
+  --correct: #7dcea0;
+  --wrong: #f0a39a;
+  --pending: #b7c0b8;
+  --edge: #2c3631;
+  --panel: #1a211d;
   --panel-muted: #222b26;
-  --on-strong: #0c1210;
-  --desk: #0f1512;
-  --rule: rgba(232, 235, 228, 0.06);
+  --on-strong: #102018;
+  --desk: #101412;
+  --rule: rgba(231, 236, 232, 0.06);
   --stamp: #fda4af;
+  --key-face: #24302a;
+  --key-edge: #3a4740;
+  --key-shadow: rgba(0, 0, 0, 0.35);
 }
 
 @layer base {
@@ -82,24 +91,26 @@
     font-family: var(--font-sans);
     color: var(--ink);
     background-color: var(--desk);
-    background-image:
-      linear-gradient(var(--rule) 1px, transparent 1px),
-      radial-gradient(ellipse 120% 80% at 50% -20%, rgba(31, 92, 74, 0.08), transparent 55%),
-      url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.045'/%3E%3C/svg%3E");
-    background-size:
-      100% 1.75rem,
-      auto,
-      180px 180px;
-    background-attachment: fixed;
-    transition: background-color 0.35s ease, color 0.25s ease;
+    line-height: 1.5;
+  }
+
+  html[lang='hi'] body {
+    font-family: var(--font-deva);
   }
 
   #root {
     min-height: 100dvh;
   }
 
-  button {
+  button,
+  input,
+  textarea {
     font-family: inherit;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
   }
 }
 
@@ -117,7 +128,7 @@
 @keyframes rise-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -140,37 +151,21 @@
   }
 }
 
-@keyframes pulse-ring {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--teal) 35%, transparent);
-  }
-  70% {
-    box-shadow: 0 0 0 10px transparent;
-  }
-  100% {
-    box-shadow: 0 0 0 0 transparent;
-  }
-}
-
 .caret-blink {
   animation: caret-blink 1s ease-in-out infinite;
   will-change: opacity;
 }
 
 .rise-in {
-  animation: rise-in 0.35s ease-out both;
+  animation: rise-in 0.28s ease-out both;
 }
 
 .rise-in-delay-1 {
-  animation: rise-in 0.4s ease-out 0.05s both;
+  animation: rise-in 0.32s ease-out 0.04s both;
 }
 
 .rise-in-delay-2 {
-  animation: rise-in 0.4s ease-out 0.1s both;
-}
-
-.pulse-cta {
-  animation: pulse-ring 2.4s ease-out infinite;
+  animation: rise-in 0.32s ease-out 0.08s both;
 }
 
 .exam-stamp {
@@ -184,12 +179,85 @@
   text-transform: uppercase;
   transform: rotate(-8deg);
   animation: stamp-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-  box-shadow: 2px 2px 0 color-mix(in srgb, currentColor 18%, transparent);
 }
 
 .desk-panel {
   background: var(--panel);
   border: 1px solid var(--edge);
-  border-radius: 0.5rem;
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 6%, transparent);
+  border-radius: var(--radius-panel);
+}
+
+.keycap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 2.15rem;
+  border: 1px solid var(--key-edge);
+  border-radius: 0.4rem;
+  background: var(--key-face);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  box-shadow:
+    0 2px 0 var(--key-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease,
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+
+.keycap-locked {
+  opacity: 0.42;
+  box-shadow: none;
+  background: var(--panel-muted);
+  color: var(--ink-soft);
+}
+
+.keycap-next {
+  border-color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 16%, var(--key-face));
+  box-shadow:
+    0 3px 0 color-mix(in srgb, var(--teal) 45%, var(--key-shadow)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transform: translateY(-1px);
+}
+
+.keycap-pressed {
+  transform: translateY(1px);
+  box-shadow: none;
+}
+
+.font-typing {
+  font-family: var(--font-mono);
+}
+
+.font-typing-hi {
+  font-family: var(--font-deva);
+  line-height: 1.85;
+}
+
+@media (max-width: 640px) {
+  .keycap {
+    height: 1.85rem;
+    font-size: 0.62rem;
+    border-radius: 0.32rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

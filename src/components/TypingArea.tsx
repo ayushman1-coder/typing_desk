@@ -131,7 +131,7 @@ export function TypingArea({
   const heightClass = scrollable
     ? 'max-h-[18rem] overflow-y-auto pr-1 sm:max-h-[22rem] md:max-h-[26rem]'
     : emphasize
-      ? 'min-h-[11rem] sm:min-h-[13rem] md:min-h-[14.5rem]'
+      ? 'min-h-[8.5rem] sm:min-h-[12rem] md:min-h-[13.5rem]'
       : 'min-h-[7.5rem] sm:min-h-[8.5rem] md:min-h-[9.5rem]'
 
   return (
@@ -143,21 +143,23 @@ export function TypingArea({
       }}
       className="relative w-full min-w-0 outline-none"
     >
-      {!armed && (
-        <p className="mb-4 text-center text-sm font-medium text-amber rise-in">
-          Box inactive — click here to type again. Esc leaves the box.
-        </p>
-      )}
-      {armed && status === 'idle' && (
-        <p className="mb-4 text-center text-sm text-ink-soft/70 rise-in">
-          Start typing — no click needed. Esc leaves this box (stops typing).
-        </p>
-      )}
-      {armed && status === 'paused' && (
-        <p className="mb-4 text-center text-sm font-medium text-teal rise-in">
-          Press Enter to continue typing.
-        </p>
-      )}
+      <p
+        className={`mb-3 min-h-5 text-center text-sm ${
+          !armed
+            ? 'font-medium text-amber'
+            : status === 'paused'
+              ? 'font-medium text-teal'
+              : 'text-ink-soft/70'
+        }`}
+      >
+        {!armed
+          ? 'Box inactive — click here to type again. Esc leaves the box.'
+          : status === 'paused'
+            ? 'Press Enter to continue typing.'
+            : status === 'idle'
+              ? 'Start typing — no click needed. Esc leaves this box (stops typing).'
+              : '\u00a0'}
+      </p>
       {composingText && (
         <p className="mb-2 text-sm text-ink-soft">
           Composing: <span className="font-semibold text-ink">{composingText}</span>
@@ -174,10 +176,10 @@ export function TypingArea({
               : ''
           } ${
             devanagari
-              ? "font-['Noto_Sans_Devanagari',var(--font-sans),sans-serif]"
+              ? 'font-typing-hi'
               : dense
                 ? 'font-sans'
-                : 'font-mono'
+                : 'font-typing'
           }`}
           aria-hidden="true"
         >
