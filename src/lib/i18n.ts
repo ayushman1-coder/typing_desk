@@ -2,6 +2,14 @@ export type UiLang = 'en' | 'hi'
 
 const EN = {
   brand: 'Typing Desk',
+  headline: 'Typing practice for SSC CGL,\nCHSL and CPCT',
+  howItWorks: 'How it works',
+  howItWorksTitle: 'How Learn unlocks keys',
+  close: 'Close',
+  previousSession: 'Previous comparable session',
+  baselineSession: 'This is a baseline — no earlier comparable session yet.',
+  nextUnlock: 'Next unlock',
+  unlockBaseline: 'Keep typing. Progress toward the next key appears after saved practice.',
   tagline: '',
   hallTip: '',
   hallTips: [] as string[],
@@ -257,6 +265,14 @@ const EN = {
 
 const HI: typeof EN = {
   brand: 'टाइपिंग डेस्क',
+  headline: 'Typing practice for SSC CGL,\nCHSL and CPCT',
+  howItWorks: 'यह कैसे काम करता है',
+  howItWorksTitle: 'Learn कुंजियाँ कैसे खोलता है',
+  close: 'बंद करें',
+  previousSession: 'पिछला समान सत्र',
+  baselineSession: 'यह आधार है — अभी कोई पुराना समान सत्र नहीं।',
+  nextUnlock: 'अगली अनलॉक',
+  unlockBaseline: 'टाइप करते रहें। अगली कुंजी की प्रगति सहेजे अभ्यास के बाद दिखेगी।',
   tagline: '',
   hallTip: '',
   hallTips: [],

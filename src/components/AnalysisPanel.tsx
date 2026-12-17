@@ -202,9 +202,12 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         />
       </div>
 
-      <p className="text-[11px] text-pending">
+      <p className="text-sm text-ink-soft">
         {copy.formulaPractice} {copy.formulaExam}
       </p>
+      {history.filter((h) => h.counted !== false).length === 0 && (
+        <p className="desk-panel mt-4 p-4 text-sm text-ink-soft">{copy.finishAnalysis}</p>
+      )}
 
       <MockAnalysis uiLang={uiLang} />
 

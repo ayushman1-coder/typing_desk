@@ -2,8 +2,34 @@ import type { Metadata } from 'next'
 import { connection } from 'next/server'
 import Script from 'next/script'
 import { headers } from 'next/headers'
+import {
+  IBM_Plex_Mono,
+  IBM_Plex_Sans,
+  IBM_Plex_Sans_Devanagari,
+} from 'next/font/google'
 import { PwaRegister } from '../components/PwaRegister'
 import './globals.css'
+
+const plexSans = IBM_Plex_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-ibm-sans',
+  display: 'swap',
+})
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-ibm-mono',
+  display: 'swap',
+})
+
+const plexDeva = IBM_Plex_Sans_Devanagari({
+  subsets: ['devanagari', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-ibm-deva',
+  display: 'swap',
+})
 
 const siteUrl = 'https://typing-desk.ayushmany845.workers.dev'
 
@@ -65,14 +91,13 @@ export default async function RootLayout({
   const nonce = headerList.get('x-nonce') ?? undefined
 
   return (
-    <html lang="en" suppressHydrationWarning data-scroll-behavior="smooth">
+    <html
+      lang="en"
+      suppressHydrationWarning
+      data-scroll-behavior="smooth"
+      className={`${plexSans.variable} ${plexMono.variable} ${plexDeva.variable}`}
+    >
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@500;700&family=Source+Sans+3:wght@400;500;600;700&display=swap"
-          rel="stylesheet"
-        />
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
         <Script src="/theme-boot.js" strategy="beforeInteractive" nonce={nonce} />

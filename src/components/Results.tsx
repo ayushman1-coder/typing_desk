@@ -15,6 +15,12 @@ type Props = {
   /** Primary CTA label (e.g. next adaptive lesson). */
   againLabel?: string
   unlockedKeys?: string | null
+  previous?: TestResult | null
+  unlock?: {
+    readyCount: number
+    letters: { key: string; ready: boolean }[]
+  } | null
+  nextLetters?: string[]
 }
 
 export function Results({
@@ -27,6 +33,9 @@ export function Results({
   uiLang = 'en',
   againLabel,
   unlockedKeys = null,
+  previous = null,
+  unlock = null,
+  nextLetters = [],
 }: Props) {
   const copy = t(uiLang)
   const vsBest =
@@ -90,6 +99,56 @@ export function Results({
               : `${result.durationSec}s`
           }
         />
+      </div>
+
+      <div className="grid gap-3 px-5 pb-2 sm:grid-cols-2 sm:px-8">
+        <div className="rounded-xl bg-panel-muted px-4 py-3 text-sm">
+          <p className="text-xs uppercase tracking-wider text-pending">{copy.previousSession}</p>
+          {previous ? (
+            <p className="mt-1 text-ink">
+              {previous.netWpm} net · {previous.accuracy}%
+              <span
+                className={`ml-2 font-semibold ${
+                  result.netWpm - previous.netWpm >= 0 ? 'text-teal' : 'text-coral'
+                }`}
+              >
+                {result.netWpm - previous.netWpm >= 0 ? '+' : ''}
+                {result.netWpm - previous.netWpm} WPM
+              </span>
+            </p>
+          ) : (
+            <p className="mt-1 text-ink-soft">{copy.baselineSession}</p>
+          )}
+        </div>
+        {unlock && (
+          <div className="rounded-xl bg-panel-muted px-4 py-3 text-sm">
+            <p className="text-xs uppercase tracking-wider text-pending">{copy.nextUnlock}</p>
+            {nextLetters.length === 0 ? (
+              <p className="mt-1 text-ink-soft">{copy.unlockBaseline}</p>
+            ) : (
+              <>
+                <p className="mt-1 font-mono text-base font-semibold uppercase text-ink">
+                  {nextLetters.join(' ')}
+                </p>
+                <p className="mt-1 text-ink-soft">
+                  {unlock.readyCount}/{unlock.letters.length} keys ready
+                </p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-edge">
+                  <div
+                    className="h-full bg-teal"
+                    style={{
+                      width: `${
+                        unlock.letters.length
+                          ? Math.round((unlock.readyCount / unlock.letters.length) * 100)
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {(personalBest > 0 || averageNet > 0) && (

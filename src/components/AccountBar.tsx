@@ -150,9 +150,9 @@ export function AccountBar({ uiLang = 'en' }: Props) {
       {account.configured ? (
         <div ref={buttonHost} className="min-h-10 min-w-[220px]" />
       ) : (
-        <div className="desk-panel max-w-xs px-3.5 py-2 text-xs leading-snug text-pending">
+        <p className="hidden max-w-[14rem] text-[11px] leading-snug text-ink-soft sm:block">
           {copy.accountNotConfigured}
-        </div>
+        </p>
       )}
       {account.error ? (
         <p className="text-xs text-coral" role="status">
