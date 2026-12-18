@@ -940,93 +940,77 @@ function TypingDeskAppInner({
           )}
 
           {view === 'practice' && (
-            <div className="rise-in mt-4 space-y-3">
-              <div className="flex flex-wrap gap-2">
-                <ModeChip
-                  active={!forceText && practiceStyle === 'lessons'}
-                  disabled={controlsLocked}
-                  onClick={() => {
-                    clearForceText()
-                    setPracticeStyle('lessons')
-                    savePracticeStyle('lessons')
-                  }}
-                  label={copy.mixedWords}
-                />
-                <ModeChip
-                  active={!forceText && practiceStyle === 'chapters'}
-                  disabled={controlsLocked}
-                  onClick={() => {
-                    clearForceText()
-                    setPracticeStyle('chapters')
-                    savePracticeStyle('chapters')
-                  }}
-                  label={copy.chaptersMode}
-                />
-              </div>
-              {practiceStyle === 'lessons' && !forceText && (
+            <div className="rise-in mt-4">
+              <div className="desk-panel space-y-2.5 px-3 py-3 sm:px-4">
                 <div className="flex flex-wrap gap-2">
-                  {LEARN_LESSONS.map((lesson) => (
-                    <ModeChip
-                      key={lesson.id}
-                      active={lessonId === lesson.id}
-                      disabled={controlsLocked}
-                      onClick={() => setLessonId(lesson.id)}
-                      label={lesson.title}
-                    />
-                  ))}
+                  <ModeChip
+                    active={!forceText && practiceStyle === 'lessons'}
+                    disabled={controlsLocked}
+                    onClick={() => {
+                      clearForceText()
+                      setPracticeStyle('lessons')
+                      savePracticeStyle('lessons')
+                    }}
+                    label={copy.mixedWords}
+                  />
+                  <ModeChip
+                    active={!forceText && practiceStyle === 'chapters'}
+                    disabled={controlsLocked}
+                    onClick={() => {
+                      clearForceText()
+                      setPracticeStyle('chapters')
+                      savePracticeStyle('chapters')
+                    }}
+                    label={copy.chaptersMode}
+                  />
                 </div>
-              )}
-              {practiceStyle === 'chapters' && !forceText && (
-                <>
-                  <div className="flex flex-wrap gap-2">
-                    {PRACTICE_CHAPTERS.map((ch) => (
+                {practiceStyle === 'lessons' && !forceText && (
+                  <div className="flex flex-wrap gap-2 border-t border-edge/70 pt-2.5">
+                    {LEARN_LESSONS.map((lesson) => (
                       <ModeChip
-                        key={ch.id}
-                        active={chapterId === ch.id}
+                        key={lesson.id}
+                        active={lessonId === lesson.id}
                         disabled={controlsLocked}
-                        onClick={() => selectChapter(ch.id)}
-                        label={`${copy.ch} ${ch.id}`}
+                        onClick={() => setLessonId(lesson.id)}
+                        label={lesson.title}
                       />
                     ))}
                   </div>
-                  <div className="flex flex-wrap gap-2">
-                    {chapter.levels.map((lv) => (
-                      <ModeChip
-                        key={lv.id}
-                        active={safeLevelId === lv.id}
-                        disabled={controlsLocked}
-                        onClick={() => setLevelId(lv.id)}
-                        label={lv.title}
-                      />
-                    ))}
-                  </div>
-                </>
-              )}
-              <p className="text-sm text-ink-soft">
-                {forceText ? (
-                  <>
-                    <span className="font-semibold text-ink">{copy.replayMistakes}</span>
-                    {' — '}
-                    {copy.mistypedThisRun}
-                  </>
-                ) : practiceStyle === 'lessons' ? (
-                  <>
-                    <span className="font-semibold text-ink">
-                      {LEARN_LESSONS.find((l) => l.id === lessonId)?.title}
-                    </span>
-                    {' — '}
-                    {LEARN_LESSONS.find((l) => l.id === lessonId)?.tip}{' '}
-                    {copy.noTimerHint} Idle {test.idleLimitSec}s {copy.idlePause}
-                  </>
-                ) : (
-                  <>
-                    <span className="font-semibold text-ink">{chapter.title}</span>
-                    {' — '}
-                    {chapter.blurb} {copy.levelTip}: {level.tip} {copy.noTimerHint} Idle{' '}
-                    {test.idleLimitSec}s {copy.idlePause}
-                  </>
                 )}
-              </p>
+                {practiceStyle === 'chapters' && !forceText && (
+                  <div className="space-y-2.5 border-t border-edge/70 pt-2.5">
+                    <div className="flex flex-wrap gap-2">
+                      {PRACTICE_CHAPTERS.map((ch) => (
+                        <ModeChip
+                          key={ch.id}
+                          active={chapterId === ch.id}
+                          disabled={controlsLocked}
+                          onClick={() => selectChapter(ch.id)}
+                          label={`${copy.ch} ${ch.id}`}
+                        />
+                      ))}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {chapter.levels.map((lv) => (
+                        <ModeChip
+                          key={lv.id}
+                          active={safeLevelId === lv.id}
+                          disabled={controlsLocked}
+                          onClick={() => setLevelId(lv.id)}
+                          label={lv.title}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+              {forceText && (
+                <p className="mt-3 text-sm text-ink-soft">
+                  <span className="font-semibold text-ink">{copy.replayMistakes}</span>
+                  {' — '}
+                  {copy.mistypedThisRun}
+                </p>
+              )}
             </div>
           )}
 
