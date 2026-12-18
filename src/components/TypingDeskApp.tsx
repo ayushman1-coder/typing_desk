@@ -25,7 +25,7 @@ import {
   saveUiLang,
   type HindiLayout,
 } from '../lib/examStorage'
-import { AccountProvider, useAccountContext } from '../lib/accountContext'
+import { AccountProvider } from '../lib/accountContext'
 import { t, type UiLang } from '../lib/i18n'
 import {
   getKeyProgress,
@@ -111,7 +111,6 @@ function TypingDeskAppInner({
 }: Props) {
   const pathname = usePathname()
   const router = useRouter()
-  const account = useAccountContext()
   const { theme, toggle } = useTheme()
   const [chapterId, setChapterId] = useState(1)
   const [levelId, setLevelId] = useState(1)
