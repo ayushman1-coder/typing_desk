@@ -67,9 +67,9 @@ export default function PrivacyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>
             <span className="font-semibold text-ink">On this device:</span> your
-            practice history and key stats stay in this browser. Export, import,
-            or clear them from Your lane. Practice does not upload runs to the
-            cloud.
+            practice history and key stats stay in this browser. Clear them from
+            Analysis when you want a fresh start. Practice does not upload runs
+            to the cloud.
           </li>
           <li>
             <span className="font-semibold text-ink">Cloud account data:</span>{' '}
@@ -97,7 +97,7 @@ export default function PrivacyPage() {
 
         <h2 className="font-display text-lg font-bold text-ink">Your controls</h2>
         <p>
-          Clear local progress from Desk log (Export first if you want a backup).
+          Clear local progress from Analysis → Clear all data.
           Sign in with Google from the header or{' '}
           <Link href="/account" className="font-semibold text-teal hover:underline">
             Account
