@@ -14,7 +14,7 @@
   <img src="docs/screenshots/practice-adaptive.png" alt="Typing Desk — Adaptive practice" width="900" />
 </p>
 
-No account required. Progress stays in the browser (Export / Import to move devices). Install as a PWA for offline use after the first visit.
+No account required. Progress stays in the browser. Install as a PWA for offline use after the first visit.
 
 ---
 

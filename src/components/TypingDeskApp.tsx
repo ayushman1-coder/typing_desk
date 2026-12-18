@@ -8,7 +8,6 @@ import { LEARN_LESSONS } from '../data/texts'
 import { AccountBar } from './AccountBar'
 import { AnalysisPanel } from './AnalysisPanel'
 import { GuidePanel } from './GuidePanel'
-import { HistoryPanel } from './HistoryPanel'
 import { HowItWorks } from './HowItWorks'
 import { KeyDetail } from './KeyDetail'
 import { LearnKeyboard } from './LearnKeyboard'
@@ -1038,34 +1037,14 @@ function TypingDeskAppInner({
           )}
 
           {view === 'exam' && examKind === 'real' ? (
-            <div className="mt-6 space-y-4">
+            <div className="mt-6">
               <main className="desk-panel rise-in-delay-1 min-w-0 p-5 sm:p-8">
                 <RealExam uiLang={uiLang} />
               </main>
-              <aside className="rise-in-delay-2">
-                <HistoryPanel
-                  layout="horizontal"
-                  history={displayHistory}
-                  onCleared={() => setHistory([])}
-                  onImported={() => setHistory(loadHistory())}
-                  uiLang={uiLang}
-                  signedIn={account.signedIn}
-                />
-              </aside>
             </div>
           ) : (
-            <div className="mt-6 space-y-4">
+            <div className="mt-6">
               <main className="rise-in-delay-1 min-w-0">{typingPanel}</main>
-              <aside className="rise-in-delay-2">
-                <HistoryPanel
-                  layout="horizontal"
-                  history={displayHistory}
-                  onCleared={() => setHistory([])}
-                  onImported={() => setHistory(loadHistory())}
-                  uiLang={uiLang}
-                  signedIn={account.signedIn}
-                />
-              </aside>
             </div>
           )}
         </>
