@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   const deleteCloudData = async () => {
     if (
       !window.confirm(
-        'Delete all Typing Desk cloud data for your signed-in account? This cannot be undone. Local browser progress is separate — clear it from Your lane if you want that gone too.',
+        'Delete all Typing Desk cloud data for your signed-in account? This cannot be undone. Local browser progress is separate — clear it from Analysis if you want that gone too.',
       )
     ) {
       return

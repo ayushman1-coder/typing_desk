@@ -1056,6 +1056,10 @@ function TypingDeskAppInner({
           Account
         </a>
         {' · '}
+        <a href="/contact" className="font-medium text-teal hover:underline">
+          {copy.contact}
+        </a>
+        {' · '}
         <a href="/privacy" className="font-medium text-teal hover:underline">
           {copy.privacy}
         </a>
