@@ -823,7 +823,9 @@ function TypingDeskAppInner({
                 )}
               </>
             )}
-            {view === 'exam' && examKind === 'live' && (
+            {view === 'exam' &&
+              examKind === 'live' &&
+              (examLang === 'hindi' || examLang === 'mixed') && (
               <>
                 <ModeChip
                   active={hindiLayout === 'inscript'}
