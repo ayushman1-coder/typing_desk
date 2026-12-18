@@ -1028,10 +1028,9 @@ function TypingDeskAppInner({
             </div>
           )}
 
-          {view === 'exam' && (
+          {view === 'exam' && examKind === 'real' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
-              {examKind === 'real' ? copy.realExamHint : copy.liveExamHint}{' '}
-              {copy.layoutHint}
+              {copy.realExamHint}
             </p>
           )}
 
