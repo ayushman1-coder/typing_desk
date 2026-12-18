@@ -285,17 +285,14 @@ export function RealExam({ uiLang, onSaved }: Props) {
           />
         </div>
         {hindiExam && (
-          <>
-            <p className="text-xs text-pending">{copy.layoutHint}</p>
-            <FingerMap
-              targetKey={nextHint}
-              pressedKey={null}
-              layout={kbLayout}
-              remingtonHint={layout === 'remington' ? remSeq.strokes : []}
-              remingtonSpoken={layout === 'remington' ? remSeq.spoken : ''}
-              uiLang={uiLang}
-            />
-          </>
+          <FingerMap
+            targetKey={nextHint}
+            pressedKey={null}
+            layout={kbLayout}
+            remingtonHint={layout === 'remington' ? remSeq.strokes : []}
+            remingtonSpoken={layout === 'remington' ? remSeq.spoken : ''}
+            uiLang={uiLang}
+          />
         )}
       </div>
     )
@@ -377,7 +374,6 @@ export function RealExam({ uiLang, onSaved }: Props) {
           >
             {copy.remington}
           </button>
-          <p className="w-full text-xs text-pending">{copy.layoutHint}</p>
         </div>
       )}
 
