@@ -42,6 +42,10 @@ export default function AccountPage() {
           <Link href="/privacy" className="font-semibold text-teal hover:underline">
             Privacy
           </Link>
+          . Contribute or reach the maintainer from{' '}
+          <Link href="/contact" className="font-semibold text-teal hover:underline">
+            Contact
+          </Link>
           .
         </p>
       </section>
