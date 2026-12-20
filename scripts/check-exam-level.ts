@@ -1,5 +1,6 @@
 import { ENGLISH_PASSAGES, HINDI_PASSAGES, buildBankText } from '../src/data/examPassages'
-import { EXAM_PRESETS } from '../src/data/examPresets'
+import { EXAM_SAMPLE_PAPERS } from '../src/data/examSamplePapers'
+import { EXAM_PRESETS, wordsFor } from '../src/data/examPresets'
 
 function stats(rows: { wordCount: number; keyDepressions: number; text: string }[]) {
   const w = rows.map((r) => r.wordCount)
@@ -24,6 +25,18 @@ console.log('HI', stats(HINDI_PASSAGES))
 for (const p of EXAM_PRESETS) {
   if (p.id === 'custom') continue
   const lang = p.language === 'hindi' ? 'hindi' : 'english'
+  const samples = EXAM_SAMPLE_PAPERS[p.id]?.[lang]
+  if (samples?.length) {
+    const words = samples.map((s) => s.wordCount)
+    console.log(
+      p.id,
+      'sample',
+      `words=${Math.min(...words)}-${Math.max(...words)}`,
+      `needWords=${wordsFor(p, lang)}`,
+      `dur=${p.durationMin}m`,
+    )
+    continue
+  }
   const built = buildBankText(lang, 0, {
     targetKeyDepressions: p.targetKeyDepressions,
     targetWords: p.targetWords,

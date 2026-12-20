@@ -47,6 +47,7 @@ const EN = {
   layoutHint:
     'Also switch your system keyboard to the same layout. Typing Desk shows Unicode in a Mangal-style Devanagari font.',
   checkNotice: 'Check the official notification',
+  markingScheme: 'Marking scheme',
   qualified: 'QUALIFIED',
   notQualified: 'NOT QUALIFIED',
   grossWpm: 'Gross WPM',
@@ -315,6 +316,7 @@ const HI: typeof EN = {
   layoutHint:
     'अपना सिस्टम कीबोर्ड भी उसी लेआउट पर बदलें। टाइपिंग डेस्क यूनिकोड को मंगल-शैली देवनागरी में दिखाता है।',
   checkNotice: 'आधिकारिक अधिसूचना देखें',
+  markingScheme: 'अंकन योजना',
   qualified: 'उत्तीर्ण',
   notQualified: 'अनुत्तीर्ण',
   grossWpm: 'सकल शब्द/मिनट',

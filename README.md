@@ -1,6 +1,6 @@
 # Typing Desk
 
-**Adaptive typing practice and real-exam mocks** for SSC, CPCT, High Court, and railway exams — English and Hindi.
+**Adaptive typing practice and real-exam mocks** for SSC, CPCT, High Court, railway, and other clerk and court typing exams — English and Hindi.
 
 [![Live demo](https://img.shields.io/badge/live-typing--desk.workers.dev-1f5c4a?style=flat-square)](https://typing-desk.ayushmany845.workers.dev)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
@@ -24,7 +24,7 @@ No account required. Progress stays in the browser. Install as a PWA for offline
 | --- | --- |
 | **Learn** | Adaptive unlock path — real words from unlocked keys (home row → full alphabet at ~95% accuracy) |
 | **Practice** | Mixed words (both upper / lower / mix) and chapter drills for speed after keys unlock |
-| **Exam** | Real-exam mocks — Start mock opens a full exam screen, passage above the typing box, SSC/CPCT-style scoring |
+| **Exam** | Real-exam mocks — Start mock opens a full exam screen. Each exam shows its own marking scheme and an original sample paper at that exam’s length |
 | **Hindi** | Remington Gail + InScript layouts, Hindi UI |
 | **Analysis** | Heatmaps, improved-this-week / still-weak keys, streaks |
 | **Optional sync** | Google Sign-In + Postgres when configured |

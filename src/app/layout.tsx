@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     template: '%s · Typing Desk',
   },
   description:
-    'Adaptive typing practice and real-exam mocks for SSC CGL DEST, CHSL, CPCT, High Court and railway exams. English and Hindi. Progress stays on this device.',
+    'Adaptive typing practice and real-exam mocks for SSC, CPCT, High Court, railway, DSSSB, EPFO, UPSSSC, RSSB and other typing exams. English and Hindi. Progress stays on this device.',
   applicationName: 'Typing Desk',
   keywords: [
     'typing practice',

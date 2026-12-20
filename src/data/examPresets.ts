@@ -17,7 +17,30 @@ export type ExamPresetId =
   | 'cpct-hi'
   | 'high-court'
   | 'railway'
+  | 'dsssb-ja'
+  | 'dsssb-jja'
+  | 'epfo-ssa'
+  | 'upsssc-ja'
+  | 'rssb-clerk'
+  | 'sci-jca'
+  | 'dhc-jja'
+  | 'patna-hc'
+  | 'allahabad-hc'
+  | 'bssc-ldc'
   | 'custom'
+
+/** How this mock decides pass or fail. Each exam keeps its own published rule. */
+export type MarkingKind =
+  | 'ssc-net'
+  | 'speed-only'
+  | 'court-mistakes'
+  | 'delhi-mistakes'
+  | 'jja-mistakes'
+  | 'epfo-correct'
+  | 'upsssc-free5'
+  | 'rssb-marks'
+  | 'patna-accuracy'
+  | 'allahabad-marks'
 
 export type ExamPreset = {
   id: ExamPresetId
@@ -44,6 +67,14 @@ export type ExamPreset = {
   maxErrorPct: Record<ExamCategory, number>
   errorBase: ErrorBase
   noticeUrl: string
+  /** Marking rule used by this mock. Omitted means the SSC net-speed rule. */
+  marking?: MarkingKind
+  /** Hindi passage length when it differs from the English target. */
+  targetWordsHindi?: number
+  /** RSSB: backspace works only inside the word being typed. */
+  backspaceCurrentWord?: boolean
+  scheme: string
+  schemeHi: string
 }
 
 export const EXAM_PRESETS: ExamPreset[] = [
@@ -67,6 +98,11 @@ export const EXAM_PRESETS: ExamPreset[] = [
     maxErrorPct: { UR: 20, OBC: 25, EWS: 25, SC: 30, ST: 30, PwD: 30 },
     errorBase: 'passage',
     noticeUrl: CGL_NOTICE_URL,
+    marking: 'ssc-net',
+    scheme:
+      'DEST marking used here: about 2,000 key depressions in 15 minutes, counted as 8,000 key depressions an hour. Error is full mistakes plus half mistakes, divided by the passage. This mock uses 20% for the unreserved limit. Confirm the year’s CGL notice.',
+    schemeHi:
+      'यहाँ DEST अंकन: 15 मिनट में लगभग 2,000 की-डिप्रेशन, यानी 8,000 प्रति घंटा। त्रुटि अनारक्षित सीमा 20% है। वर्ष की सीजीएल अधिसूचना देखें।',
   },
   {
     id: 'ssc-chsl-ldc-en',
@@ -87,6 +123,11 @@ export const EXAM_PRESETS: ExamPreset[] = [
     maxErrorPct: { UR: 7, OBC: 10, EWS: 10, SC: 10, ST: 10, PwD: 10 },
     errorBase: 'passage',
     noticeUrl: CHSL_NOTICE_URL,
+    marking: 'ssc-net',
+    scheme:
+      'CHSL LDC/JSA English: 35 words per minute in 10 minutes. Speed is judged on accuracy of the given passage. This mock uses exam net speed, with a full mistake counting 1 and a half mistake counting 0.5, and a 7% practice limit for the unreserved check. The year’s notice decides the final error rule.',
+    schemeHi:
+      'सीएचएसएल अंग्रेज़ी: 10 मिनट में 35 शब्द प्रति मिनट। यह मॉक परीक्षा नेट गति लेता है। पूर्ण गलती 1 और आधी गलती 0.5। अंतिम त्रुटि नियम उस वर्ष की अधिसूचना से देखें।',
   },
   {
     id: 'ssc-chsl-ldc-hi',
@@ -107,6 +148,11 @@ export const EXAM_PRESETS: ExamPreset[] = [
     maxErrorPct: { UR: 7, OBC: 10, EWS: 10, SC: 10, ST: 10, PwD: 10 },
     errorBase: 'passage',
     noticeUrl: CHSL_NOTICE_URL,
+    marking: 'ssc-net',
+    scheme:
+      'CHSL LDC/JSA Hindi: 30 words per minute in 10 minutes, Mangal font. This mock uses exam net speed, full mistake 1 and half mistake 0.5, with a 7% practice limit for the unreserved check. Confirm the year’s notice.',
+    schemeHi:
+      'सीएचएसएल हिंदी: 10 मिनट में 30 शब्द प्रति मिनट, मंगल फॉन्ट। परीक्षा नेट गति। अंतिम नियम अधिसूचना से देखें।',
   },
   {
     id: 'ssc-chsl-deo',
@@ -127,6 +173,11 @@ export const EXAM_PRESETS: ExamPreset[] = [
     maxErrorPct: { UR: 5, OBC: 5, EWS: 5, SC: 5, ST: 5, PwD: 5 },
     errorBase: 'passage',
     noticeUrl: CHSL_NOTICE_URL,
+    marking: 'ssc-net',
+    scheme:
+      'CHSL DEO: data entry measured in key depressions per hour, commonly 8,000 in English, with a 5% error limit on this mock. Confirm the DEO rule in the year’s CHSL notice.',
+    schemeHi:
+      'सीएचएसएल डीईओ: माप की-डिप्रेशन प्रति घंटा, अंग्रेज़ी में सामान्यतः 8,000, और इस मॉक पर 5% त्रुटि सीमा।',
   },
   {
     id: 'cpct-en',
@@ -147,6 +198,11 @@ export const EXAM_PRESETS: ExamPreset[] = [
     maxErrorPct: { UR: 5, OBC: 7, EWS: 7, SC: 8, ST: 8, PwD: 8 },
     errorBase: 'attempted',
     noticeUrl: 'https://cpct.mp.gov.in/',
+    marking: 'ssc-net',
+    scheme:
+      'CPCT English mock: 15 minutes, backspace off, speed target 30 words per minute, error counted on the words typed. The MP notice for that cycle decides the certificate marks.',
+    schemeHi:
+      'सीपीसीटी अंग्रेज़ी मॉक: 15 मिनट, बैकस्पेस बंद, लक्ष्य 30 शब्द प्रति मिनट। प्रमाणपत्र अंक उस चक्र की सूचना से तय होते हैं।',
   },
   {
     id: 'cpct-hi',
@@ -167,6 +223,11 @@ export const EXAM_PRESETS: ExamPreset[] = [
     maxErrorPct: { UR: 5, OBC: 7, EWS: 7, SC: 8, ST: 8, PwD: 8 },
     errorBase: 'attempted',
     noticeUrl: 'https://cpct.mp.gov.in/',
+    marking: 'ssc-net',
+    scheme:
+      'CPCT Hindi mock: 15 minutes, backspace off, speed target 25 words per minute, error counted on the words typed. Remington Gail is the layout named in many MP notices.',
+    schemeHi:
+      'सीपीसीटी हिंदी मॉक: 15 मिनट, बैकस्पेस बंद, लक्ष्य 25 शब्द प्रति मिनट। कई सूचनाओं में रेमिंगटन गेल लेआउट है।',
   },
   {
     id: 'high-court',
@@ -187,6 +248,11 @@ export const EXAM_PRESETS: ExamPreset[] = [
     maxErrorPct: { UR: 8, OBC: 10, EWS: 10, SC: 12, ST: 12, PwD: 12 },
     errorBase: 'passage',
     noticeUrl: 'https://delhihighcourt.nic.in/',
+    marking: 'ssc-net',
+    scheme:
+      'General clerk mock only: 30 words per minute in English or 25 in Hindi, 10 minutes, 8% error on this mock. Named courts on this page have their own marking. Use those when you are preparing for a particular court.',
+    schemeHi:
+      'यह सामान्य लिपिक मॉक है: अंग्रेज़ी 30 या हिंदी 25 शब्द प्रति मिनट, 10 मिनट। नाम वाले न्यायालयों का अंकन अलग है।',
   },
   {
     id: 'railway',
@@ -208,6 +274,268 @@ export const EXAM_PRESETS: ExamPreset[] = [
     maxErrorPct: { UR: 7, OBC: 10, EWS: 10, SC: 10, ST: 10, PwD: 10 },
     errorBase: 'passage',
     noticeUrl: 'https://www.rrbcdg.gov.in/',
+    marking: 'ssc-net',
+    scheme:
+      'Railway typing mock: English 30 words per minute or Hindi 25, 10 minutes. This mock uses exam net speed and a 7% practice error limit. The RRB or RRC notice for that year decides the real rule.',
+    schemeHi:
+      'रेलवे टाइपिंग मॉक: अंग्रेज़ी 30 या हिंदी 25 शब्द प्रति मिनट, 10 मिनट। असली नियम उस वर्ष की आरआरबी या आरआरसी सूचना से देखें।',
+  },
+  {
+    id: 'dsssb-ja',
+    name: 'DSSSB · Junior Assistant / LDC',
+    nameHi: 'डीएसएसएसबी · कनिष्ठ सहायक / एलडीसी',
+    body: 'Delhi Junior Assistant and LDC typing. English 35 or Hindi 30 words per minute. One language, chosen before the test.',
+    bodyHi: 'दिल्ली कनिष्ठ सहायक और एलडीसी टाइपिंग। अंग्रेज़ी 35 या हिंदी 30 शब्द प्रति मिनट। भाषा परीक्षा से पहले चुनी जाती है।',
+    language: 'either',
+    durationMin: 10,
+    pwdExtraMin: 5,
+    backspace: true,
+    scoringUnit: 'wpm',
+    targetKeyDepressions: 0,
+    targetWords: 380,
+    targetWordsHindi: 330,
+    wpmEnglish: 35,
+    wpmHindi: 30,
+    kdPerHour: 0,
+    maxErrorPct: { UR: 100, OBC: 100, EWS: 100, SC: 100, ST: 100, PwD: 100 },
+    errorBase: 'attempted',
+    noticeUrl: 'https://dsssb.delhi.gov.in/',
+    marking: 'speed-only',
+    scheme:
+      'Advertisement 05/2023, post code 802/23: typing speed of 35 words per minute in English or 30 in Hindi on computer. The July 2026 skill-test instructions for that post code use 10 minutes, 15 minutes for eligible PwBD candidates, and screen typing. Hindi may be typed in Kruti Dev or Mangal. Those papers state the speed and the time. They do not publish an error percentage or a marks formula. This mock therefore qualifies on exam net speed at 35 or 30, and it shows the error count without treating an unpublished percentage as a fail rule. The test is qualifying.',
+    schemeHi:
+      'विज्ञापन 05/2023, पद कूट 802/23: कंप्यूटर पर अंग्रेज़ी 35 या हिंदी 30 शब्द प्रति मिनट। जुलाई 2026 के निर्देश 10 मिनट देते हैं, पात्र पीडब्ल्यूबीडी को 15 मिनट। हिंदी कृतिदेव या मंगल में। उन पत्रों में त्रुटि प्रतिशत या अंक सूत्र नहीं छपा है। यह मॉक नेट गति 35 या 30 पर अर्हता देखता है और त्रुटि गिनती दिखाता है। परीक्षा अर्हकारी है।',
+  },
+  {
+    id: 'dsssb-jja',
+    name: 'DSSSB · Junior Judicial Assistant',
+    nameHi: 'डीएसएसएसबी · कनिष्ठ न्यायिक सहायक',
+    body: 'Delhi District Court Junior Judicial Assistant. English typing, not less than 40 words per minute.',
+    bodyHi: 'दिल्ली जिला न्यायालय कनिष्ठ न्यायिक सहायक। अंग्रेज़ी टाइपिंग, 40 शब्द प्रति मिनट से कम नहीं।',
+    language: 'english',
+    durationMin: 10,
+    pwdExtraMin: 5,
+    backspace: true,
+    scoringUnit: 'wpm',
+    targetKeyDepressions: 0,
+    targetWords: 430,
+    wpmEnglish: 40,
+    wpmHindi: 0,
+    kdPerHour: 0,
+    maxErrorPct: { UR: 3, OBC: 3, EWS: 3, SC: 3, ST: 3, PwD: 3 },
+    errorBase: 'attempted',
+    noticeUrl: 'https://dsssb.delhi.gov.in/',
+    marking: 'jja-mistakes',
+    scheme:
+      'Advertisement 04/2026, post code 806/26, requires English typing of not less than 40 words per minute on computer. The advertisement does not print the duration or the mistake limit. The previous cycle, post code 802/24, used 10 minutes, speed by characters with space, and mistakes up to 3% of the words typed, with 15 minutes for eligible PwBD candidates. This mock uses that previous skill-test rule and says so: gross speed at least 40, and mistakes at most 3% of the words typed. A word or figure error counts 1. A capital-letter or punctuation error counts 0.5. Check the skill-test instructions issued for the current post code.',
+    schemeHi:
+      'विज्ञापन 04/2026, पद कूट 806/26: कंप्यूटर पर अंग्रेज़ी टाइपिंग 40 शब्द प्रति मिनट से कम नहीं। अवधि और गलती सीमा विज्ञापन में नहीं है। पिछले चक्र 802/24 में 10 मिनट, स्पेस सहित अक्षरों से गति, और टाइप किए शब्दों का 3% तक गलती थी। यह मॉक वही पिछला नियम लगाता है। शब्द या अंक की गलती 1, बड़े-छोटे अक्षर या विराम की गलती 0.5। वर्तमान पद कूट के निर्देश देखें।',
+  },
+  {
+    id: 'epfo-ssa',
+    name: 'EPFO · Social Security Assistant',
+    nameHi: 'ईपीएफओ · सामाजिक सुरक्षा सहायक',
+    body: 'EPFO Social Security Assistant skill test. English 35 or Hindi 30 words per minute, 10 minutes. Hindi on Mangal with InScript.',
+    bodyHi: 'ईपीएफओ सामाजिक सुरक्षा सहायक कौशल परीक्षा। अंग्रेज़ी 35 या हिंदी 30 शब्द प्रति मिनट, 10 मिनट। हिंदी मंगल और इनस्क्रिप्ट पर।',
+    language: 'either',
+    durationMin: 10,
+    pwdExtraMin: 5,
+    backspace: true,
+    scoringUnit: 'wpm',
+    targetKeyDepressions: 0,
+    targetWords: 380,
+    targetWordsHindi: 330,
+    wpmEnglish: 35,
+    wpmHindi: 30,
+    kdPerHour: 0,
+    maxErrorPct: { UR: 100, OBC: 100, EWS: 100, SC: 100, ST: 100, PwD: 100 },
+    errorBase: 'attempted',
+    noticeUrl: 'https://www.epfindia.gov.in/site_en/Recruitments.php',
+    marking: 'epfo-correct',
+    scheme:
+      'EPFO advertisement A-12024/3/2021-EXAM/188: 35 words per minute in English or 30 in Hindi, 10 minutes, 5 key depressions to a word. The skill test is qualifying and its marks are not added to merit. NTA’s November 2023 instructions allow correction throughout, keep the clock running, and count speed as correct words divided by 10. Left-out words, spelling, paragraph, punctuation, and anything not in the passage are full mistakes. No error percentage is published. This mock counts a word as correct only when it matches the passage, then divides correct words by the minutes used. Pass is 35 in English or 30 in Hindi.',
+    schemeHi:
+      'ईपीएफओ विज्ञापन: अंग्रेज़ी 35 या हिंदी 30 शब्द प्रति मिनट, 10 मिनट। कौशल परीक्षा अर्हकारी है। एनटीए निर्देशों में सुधार की अनुमति है और गति सही शब्द बटा 10 है। छूटा शब्द, वर्तनी, अनुच्छेद, विराम और अनुच्छेद से बाहर की सामग्री पूर्ण गलती है। त्रुटि प्रतिशत नहीं छपा है। यह मॉक केवल मेल खाने वाले शब्द सही गिनता है।',
+  },
+  {
+    id: 'upsssc-ja',
+    name: 'UPSSSC · Junior Assistant',
+    nameHi: 'यूपीएसएसएससी · कनिष्ठ सहायक',
+    body: 'UP Junior Assistant typing. Both languages are required in the real test: Hindi 25 and English 30 words per minute. This mock checks the language you select.',
+    bodyHi: 'उत्तर प्रदेश कनिष्ठ सहायक टाइपिंग। असली परीक्षा में दोनों भाषाएँ चाहिए: हिंदी 25 और अंग्रेज़ी 30। यह मॉक चुनी भाषा जाँचता है।',
+    language: 'either',
+    durationMin: 5,
+    pwdExtraMin: 0,
+    backspace: true,
+    scoringUnit: 'wpm',
+    targetKeyDepressions: 0,
+    targetWords: 180,
+    targetWordsHindi: 160,
+    wpmEnglish: 30,
+    wpmHindi: 25,
+    kdPerHour: 0,
+    maxErrorPct: { UR: 100, OBC: 100, EWS: 100, SC: 100, ST: 100, PwD: 100 },
+    errorBase: 'attempted',
+    noticeUrl: 'https://upsssc.gov.in/',
+    marking: 'upsssc-free5',
+    scheme:
+      'Advertisement 12-Exam/2024 requires Hindi typing at 25 words per minute and English typing at 30 words per minute. Both are compulsory, and the typing test is qualifying. The advertisement does not print the minutes. Copies of the UPSSSC typing instructions use 5 minutes for each language, Hindi in Mangal with InScript or Kruti Dev, and this marking: a full mistake counts 1, a half mistake counts 0.5, the first 5 mistakes are free, and each further mistake removes 5 words. Net speed is words typed, minus 5 times the mistakes charged, divided by 5. Pass is 30 in English or 25 in Hindi on this mock. The real selection needs both.',
+    schemeHi:
+      'विज्ञापन 12-परीक्षा/2024: हिंदी 25 और अंग्रेज़ी 30 शब्द प्रति मिनट, दोनों अनिवार्य, परीक्षा अर्हकारी। मिनट विज्ञापन में नहीं हैं। टाइपिंग निर्देशों की प्रतियाँ प्रत्येक भाषा के लिए 5 मिनट देती हैं। पूर्ण गलती 1, आधी 0.5, पहली 5 गलतियाँ छूट, उसके बाद प्रत्येक गलती पर 5 शब्द कटते हैं। इस मॉक पर अंग्रेज़ी 30 या हिंदी 25 चाहिए। असली चयन में दोनों चाहिए।',
+  },
+  {
+    id: 'rssb-clerk',
+    name: 'RSSB · Clerk / Junior Assistant',
+    nameHi: 'आरएसएसबी · लिपिक / कनिष्ठ सहायक',
+    body: 'Rajasthan clerk speed paper. English 500 words or Hindi 400 words, 10 minutes. Word and Excel efficiency papers are separate and are not in this mock.',
+    bodyHi: 'राजस्थान लिपिक गति पत्र। अंग्रेज़ी 500 शब्द या हिंदी 400 शब्द, 10 मिनट। वर्ड और एक्सेल दक्षता पत्र अलग हैं और इस मॉक में नहीं हैं।',
+    language: 'either',
+    durationMin: 10,
+    pwdExtraMin: 0,
+    backspace: true,
+    backspaceCurrentWord: true,
+    scoringUnit: 'wpm',
+    targetKeyDepressions: 0,
+    targetWords: 500,
+    targetWordsHindi: 400,
+    wpmEnglish: 18,
+    wpmHindi: 15,
+    kdPerHour: 0,
+    maxErrorPct: { UR: 100, OBC: 100, EWS: 100, SC: 100, ST: 100, PwD: 100 },
+    errorBase: 'passage',
+    noticeUrl: 'https://rssb.rajasthan.gov.in/',
+    marking: 'rssb-marks',
+    scheme:
+      'RSSB Phase-II instructions dated 22 October 2026, as reported from the Board paper: four papers of 10 minutes and 25 marks each. This mock is the speed paper only. English passage 500 words, 0.05 mark for each correct word. Hindi passage 400 words, 0.0625 mark for each correct word. Maximum 25. Minimum 9 marks. A word earns nothing if a letter, punctuation mark, space or capital is wrong. There is no negative marking. Backspace works only inside the word being typed; after Space the word is final. Hindi in the real test uses DevLys 010. This site types the same Hindi in Unicode, on InScript or Remington Gail. SC and ST candidates get up to 5% relaxation in the minimum; this mock uses the 9-mark line. Efficiency papers in Word and Excel are not simulated.',
+    schemeHi:
+      'आरएसएसबी चरण-II निर्देश, 22 अक्टूबर 2026: चार पत्र, प्रत्येक 10 मिनट और 25 अंक। यह मॉक केवल गति पत्र है। अंग्रेज़ी 500 शब्द, प्रत्येक सही शब्द पर 0.05 अंक। हिंदी 400 शब्द, प्रत्येक सही शब्द पर 0.0625 अंक। न्यूनतम 9 अंक। गलत अक्षर, विराम, स्थान या बड़े-छोटे अक्षर वाला शब्द अंक नहीं देता। बैकस्पेस केवल उसी शब्द में चलता है जिसे टाइप किया जा रहा है। असली हिंदी परीक्षा देवलीस 010 पर है। यह साइट वही हिंदी यूनिकोड में दिखाती है।',
+  },
+  {
+    id: 'sci-jca',
+    name: 'Supreme Court · Junior Court Assistant',
+    nameHi: 'उच्चतम न्यायालय · कनिष्ठ न्यायालय सहायक',
+    body: 'Supreme Court Junior Court Assistant. English typing, 10 minutes, minimum 35 words per minute. The typing test carries 50 marks.',
+    bodyHi: 'उच्चतम न्यायालय कनिष्ठ न्यायालय सहायक। अंग्रेज़ी टाइपिंग, 10 मिनट, न्यूनतम 35 शब्द प्रति मिनट। टाइपिंग के 50 अंक हैं।',
+    language: 'english',
+    durationMin: 10,
+    pwdExtraMin: 0,
+    backspace: true,
+    scoringUnit: 'wpm',
+    targetKeyDepressions: 0,
+    targetWords: 380,
+    wpmEnglish: 35,
+    wpmHindi: 0,
+    kdPerHour: 0,
+    maxErrorPct: { UR: 3, OBC: 3, EWS: 3, SC: 3, ST: 3, PwD: 3 },
+    errorBase: 'attempted',
+    noticeUrl: 'https://www.sci.gov.in/',
+    marking: 'court-mistakes',
+    scheme:
+      'Advertisement F.6/2026-SC (RC), 30 September 2026: English typing on computer, 10 minutes, minimum 35 words per minute, 50 marks, minimum 25 to qualify. Mistakes allowed: 3% of the total words typed. An error in a word or figure is a full mistake. A capital letter typed for a small letter, or the reverse, is a half mistake. Omitting, adding or changing a punctuation mark is a half mistake. The advertisement does not print the formula that turns speed and mistakes into the 50 marks. This mock therefore qualifies on gross speed of at least 35 and mistakes within 3% of the words typed, and it does not invent a marks formula. The descriptive paper is marked only if typing is qualified.',
+    schemeHi:
+      'विज्ञापन एफ.6/2026-एससी (आरसी): अंग्रेज़ी टाइपिंग, 10 मिनट, न्यूनतम 35 शब्द प्रति मिनट, 50 अंक, अर्हता के लिए 25। गलती टाइप किए शब्दों के 3% तक। शब्द या अंक की गलती पूर्ण। बड़े-छोटे अक्षर या विराम की गलती आधी। 50 अंकों का सूत्र विज्ञापन में नहीं है। यह मॉक गति 35 और 3% गलती सीमा देखता है, अंक सूत्र नहीं गढ़ता।',
+  },
+  {
+    id: 'dhc-jja',
+    name: 'Delhi High Court · JJA',
+    nameHi: 'दिल्ली उच्च न्यायालय · जेजेए',
+    body: 'Delhi High Court Junior Judicial Assistant / Restorer. English typing, 10 minutes, 35 words per minute. Qualifying stage.',
+    bodyHi: 'दिल्ली उच्च न्यायालय कनिष्ठ न्यायिक सहायक / रेस्टोरर। अंग्रेज़ी टाइपिंग, 10 मिनट, 35 शब्द प्रति मिनट। अर्हकारी चरण।',
+    language: 'english',
+    durationMin: 10,
+    pwdExtraMin: 0,
+    backspace: true,
+    scoringUnit: 'wpm',
+    targetKeyDepressions: 0,
+    targetWords: 380,
+    wpmEnglish: 35,
+    wpmHindi: 0,
+    kdPerHour: 0,
+    maxErrorPct: { UR: 3, OBC: 3, EWS: 3, SC: 3, ST: 3, PwD: 3 },
+    errorBase: 'attempted',
+    noticeUrl: 'https://delhihighcourt.nic.in/files/2026-01/announcements/vacancy_notice_jja.pdf',
+    marking: 'delhi-mistakes',
+    scheme:
+      'Delhi High Court vacancy notice for Junior Judicial Assistant / Restorer, Examination 2026: Stage III English typing, 10 minutes, minimum 35 words per minute. Speed is counted by characters with space. Mistakes allowed: 3% of the total words typed. That figure is rounded to 0.5 when the fraction is 0.01 to 0.49, and to 1 when the fraction is 0.51 to 0.99. The stage is qualifying. The notice does not list full and half mistakes. This mock counts a word or figure error as 1 and a capital-letter, spacing or punctuation error as 0.5, then applies the 3% limit and the rounding rule.',
+    schemeHi:
+      'दिल्ली उच्च न्यायालय जेजेए सूचना 2026: अंग्रेज़ी टाइपिंग, 10 मिनट, 35 शब्द प्रति मिनट, गति स्पेस सहित अक्षरों से। गलती टाइप किए शब्दों के 3% तक। भिन्न 0.01 से 0.49 हो तो 0.5, 0.51 से 0.99 हो तो 1 पर पूर्णांक। चरण अर्हकारी है। पूर्ण और आधी गलती की सूची सूचना में नहीं है। यह मॉक शब्द गलती 1 और अक्षर, स्थान या विराम गलती 0.5 गिनकर 3% और पूर्णांक नियम लगाता है।',
+  },
+  {
+    id: 'patna-hc',
+    name: 'Patna High Court · Computer Operator',
+    nameHi: 'पटना उच्च न्यायालय · कंप्यूटर ऑपरेटर',
+    body: 'Patna High Court Computer Operator-cum-Typist. English 40 words per minute for 400 words, and Hindi 30 for 300 words. Both papers are required. Hindi uses Remington Gail and Mangal.',
+    bodyHi: 'पटना उच्च न्यायालय कंप्यूटर ऑपरेटर सह टंकक। अंग्रेज़ी 40 शब्द प्रति मिनट, 400 शब्द; हिंदी 30, 300 शब्द। दोनों पत्र चाहिए। हिंदी रेमिंगटन गेल और मंगल पर।',
+    language: 'either',
+    durationMin: 10,
+    pwdExtraMin: 0,
+    backspace: true,
+    scoringUnit: 'wpm',
+    targetKeyDepressions: 0,
+    targetWords: 400,
+    targetWordsHindi: 300,
+    wpmEnglish: 40,
+    wpmHindi: 30,
+    kdPerHour: 0,
+    maxErrorPct: { UR: 10, OBC: 10, EWS: 10, SC: 10, ST: 10, PwD: 10 },
+    errorBase: 'attempted',
+    noticeUrl: 'https://patnahighcourt.gov.in/getfile/MTA1MDc=-m31Xuk1D5BQ=',
+    marking: 'patna-accuracy',
+    scheme:
+      'Patna High Court advertisement PHC/02/2026: English computer typing at 40 words per minute for 400 words, 10 minutes, 100 marks, minimum 90. Hindi computer typing at 30 words per minute for 300 words, 10 minutes, 100 marks, minimum 85. Accuracy in percent is the marks out of 100. Both typing papers must be qualified. Hindi layout is Remington Gail and the font is Mangal. The notice does not print mistake weights. This mock treats a wrong, missing or extra word as 1 and a capital, spacing or punctuation error as 0.5, then sets accuracy as words typed minus those mistakes, divided by words typed. Pass needs the speed and the accuracy line for the language you type. The real exam requires both languages.',
+    schemeHi:
+      'पटना उच्च न्यायालय विज्ञापन पीएचसी/02/2026: अंग्रेज़ी 40 शब्द प्रति मिनट, 400 शब्द, 10 मिनट, न्यूनतम 90। हिंदी 30 शब्द प्रति मिनट, 300 शब्द, 10 मिनट, न्यूनतम 85। शुद्धता प्रतिशत ही 100 में से अंक हैं। हिंदी लेआउट रेमिंगटन गेल और फॉन्ट मंगल। गलती का भार विज्ञापन में नहीं छपा है। यह मॉक शब्द गलती 1 और अक्षर, स्थान या विराम गलती 0.5 मानकर शुद्धता निकालता है। असली परीक्षा में दोनों भाषाएँ चाहिए।',
+  },
+  {
+    id: 'allahabad-hc',
+    name: 'Allahabad High Court · RO / ARO',
+    nameHi: 'इलाहाबाद उच्च न्यायालय · आरओ / एआरओ',
+    body: 'Allahabad High Court Review Officer, Assistant Review Officer and Computer Assistant. English passage of about 500 words, 20 minutes, minimum 25 words per minute.',
+    bodyHi: 'इलाहाबाद उच्च न्यायालय समीक्षा अधिकारी, सहायक समीक्षा अधिकारी और कंप्यूटर सहायक। लगभग 500 शब्दों का अंग्रेज़ी अनुच्छेद, 20 मिनट, न्यूनतम 25 शब्द प्रति मिनट।',
+    language: 'english',
+    durationMin: 20,
+    pwdExtraMin: 0,
+    backspace: true,
+    scoringUnit: 'wpm',
+    targetKeyDepressions: 0,
+    targetWords: 500,
+    wpmEnglish: 25,
+    wpmHindi: 0,
+    kdPerHour: 0,
+    maxErrorPct: { UR: 100, OBC: 100, EWS: 100, SC: 100, ST: 100, PwD: 100 },
+    errorBase: 'passage',
+    noticeUrl: 'https://www.allahabadhighcourt.in/event/event_25859_01-06-2026.pdf',
+    marking: 'allahabad-marks',
+    scheme:
+      'Allahabad High Court recruitment examination 2026, conducted by NTA: Stage III computer test, English text of about 500 words, to be reproduced in the same format within 20 minutes. Maximum 50 marks, minimum 25. Each mistake deducts 0.1 mark. Left-out words and spelling mistakes are full mistakes. Letters, words, characters or symbols that are not in the passage are full mistakes. Words typed beyond the prescribed limit are ignored. The candidate must also have 25 words per minute. The notice does not list half mistakes. This mock deducts 0.1 for each full mistake and 0.05 for each half mistake, from 50, and also checks 25 words per minute. Stage III marks are added to the mains marks for merit.',
+    schemeHi:
+      'इलाहाबाद उच्च न्यायालय भर्ती 2026, एनटीए: लगभग 500 शब्दों का अंग्रेज़ी पाठ, 20 मिनट में उसी रूप में टाइप करना। अधिकतम 50 अंक, न्यूनतम 25। प्रत्येक गलती पर 0.1 अंक कटता है। छूटा शब्द और वर्तनी पूर्ण गलती हैं। पाठ से बाहर अक्षर या शब्द भी पूर्ण गलती हैं। निर्धारित सीमा से आगे टाइप शब्द नहीं गिने जाते। 25 शब्द प्रति मिनट भी चाहिए। आधी गलती की सूची सूचना में नहीं है। यह मॉक पूर्ण गलती पर 0.1 और आधी गलती पर 0.05 काटता है।',
+  },
+  {
+    id: 'bssc-ldc',
+    name: 'BSSC · Inter Level clerk',
+    nameHi: 'बीएसएससी · इंटर स्तरीय लिपिक',
+    body: 'Bihar Inter Level clerk typing. English 35 words per minute, 350 words, or Hindi 30 words per minute, 300 words, in 10 minutes. Hindi on Mangal with Remington Gail.',
+    bodyHi: 'बिहार इंटर स्तरीय लिपिक टाइपिंग। अंग्रेज़ी 35 शब्द प्रति मिनट, 350 शब्द, या हिंदी 30 शब्द प्रति मिनट, 300 शब्द, 10 मिनट। हिंदी मंगल और रेमिंगटन गेल पर।',
+    language: 'either',
+    durationMin: 10,
+    pwdExtraMin: 0,
+    backspace: true,
+    scoringUnit: 'wpm',
+    targetKeyDepressions: 0,
+    targetWords: 350,
+    targetWordsHindi: 300,
+    wpmEnglish: 35,
+    wpmHindi: 30,
+    kdPerHour: 0,
+    maxErrorPct: { UR: 100, OBC: 100, EWS: 100, SC: 100, ST: 100, PwD: 100 },
+    errorBase: 'attempted',
+    noticeUrl: 'https://bssc.bihar.gov.in/',
+    marking: 'speed-only',
+    scheme:
+      'The Inter Level typing notice of 18 June 2021, for the earlier cycle, set English at 350 words in 10 minutes, 35 words per minute, and Hindi at 300 words in 10 minutes, 30 words per minute. Hindi was Mangal on Remington Gail, and English was Times New Roman. That notice calls the speed mandatory. It does not publish an error limit, a mistake formula, or a backspace rule. The current Inter Level advertisement says the typing test follows the mains and that details will be published later. This mock uses the published speed and time, qualifies on exam net speed of 35 or 30, and shows errors without applying an unpublished percentage. Check the typing notice for the cycle you are sitting.',
+    schemeHi:
+      '18 जून 2021 की इंटर स्तरीय टाइपिंग सूचना: अंग्रेज़ी 10 मिनट में 350 शब्द, 35 शब्द प्रति मिनट; हिंदी 10 मिनट में 300 शब्द, 30 शब्द प्रति मिनट। हिंदी मंगल और रेमिंगटन गेल। गति अनिवार्य बताई गई। त्रुटि सीमा, गलती सूत्र और बैकस्पेस नियम उस सूचना में नहीं हैं। वर्तमान विज्ञापन कहता है कि टाइपिंग मुख्य परीक्षा के बाद होगी और विवरण बाद में आएगा। यह मॉक प्रकाशित गति और समय लेता है। अपने चक्र की टाइपिंग सूचना देखें।',
   },
   {
     id: 'custom',
@@ -228,6 +556,11 @@ export const EXAM_PRESETS: ExamPreset[] = [
     maxErrorPct: { UR: 10, OBC: 12, EWS: 12, SC: 15, ST: 15, PwD: 15 },
     errorBase: 'passage',
     noticeUrl: OFFICIAL_NOTICE_URL,
+    marking: 'ssc-net',
+    scheme:
+      'Custom mock: you set the minutes, speed and error limit. Scoring uses exam net speed, full mistake 1 and half mistake 0.5.',
+    schemeHi:
+      'स्वयं निर्धारित मॉक: मिनट, गति और त्रुटि सीमा आप तय करते हैं। अंकन परीक्षा नेट गति से होता है।',
   },
 ]
 
@@ -242,6 +575,15 @@ export function durationFor(preset: ExamPreset, category: ExamCategory): number 
 
 export function maxErrorFor(preset: ExamPreset, category: ExamCategory): number {
   return preset.maxErrorPct[category]
+}
+
+export function wordsFor(preset: ExamPreset, language: ExamLangCode): number {
+  if (language === 'hindi' && preset.targetWordsHindi) return preset.targetWordsHindi
+  return preset.targetWords
+}
+
+export function markingOf(preset: ExamPreset): MarkingKind {
+  return preset.marking ?? 'ssc-net'
 }
 
 export type CustomExamSettings = {

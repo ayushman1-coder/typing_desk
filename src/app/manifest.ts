@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Typing Desk',
     short_name: 'Typing Desk',
     description:
-      'Adaptive typing practice and real-exam mocks for SSC, CPCT, High Court and railway — English and Hindi.',
+      'Adaptive typing practice and real-exam mocks for SSC, CPCT, courts, railway and state clerk exams — English and Hindi.',
     start_url: '/',
     display: 'standalone',
     background_color: '#dfe4dc',
