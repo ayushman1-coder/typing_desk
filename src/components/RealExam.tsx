@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   durationFor,
@@ -14,7 +14,6 @@ import {
   DEFAULT_CUSTOM,
 } from '../data/examPresets'
 import { buildBankText } from '../data/examPassages'
-import { FingerMap, type KeyboardLayout } from './FingerMap'
 import { ExamCompare } from './ExamCompare'
 import { MinuteChart, detectFatigue } from './ProgressCharts'
 import { ScorecardShare } from './ScorecardShare'
@@ -32,8 +31,6 @@ import { scoreExam, type MinuteSample } from '../lib/examScore'
 import { t, type UiLang } from '../lib/i18n'
 import {
   emptyRemington,
-  remingtonSequenceForRemaining,
-  remainingAfterTyped,
   remingtonType,
   type RemingtonState,
 } from '../lib/remington'
@@ -241,20 +238,6 @@ export function RealExam({ uiLang, onSaved }: Props) {
     }
   }
 
-  const remSeq = useMemo(() => {
-    if (!hindiExam || phase !== 'running' || layout !== 'remington') {
-      return { strokes: [] as { key: string; shift: boolean }[], spoken: '', cluster: '' }
-    }
-    return remingtonSequenceForRemaining(remainingAfterTyped(passage, typed))
-  }, [hindiExam, passage, typed, phase, layout])
-  const nextHint =
-    hindiExam && layout === 'remington'
-      ? remSeq.cluster || remainingAfterTyped(passage, typed)[0] || null
-      : remainingAfterTyped(passage, typed)[0] || null
-
-  const kbLayout: KeyboardLayout =
-    hindiExam && layout === 'remington' ? 'remington' : hindiExam ? 'hindi' : 'english'
-
   if (phase === 'done' && mock) {
     return (
       <ExamDone mock={mock} uiLang={uiLang} onAgain={() => setPhase('setup')} />
@@ -287,7 +270,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
             {copy.submit}
           </button>
         </div>
-        <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 sm:px-6">
+        <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 pt-3 sm:px-6">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <p className="mb-1 shrink-0 text-[11px] uppercase tracking-wider text-pending">{copy.passage}</p>
             <div
@@ -297,8 +280,8 @@ export function RealExam({ uiLang, onSaved }: Props) {
               {passage}
             </div>
           </div>
-          <div className="flex shrink-0 flex-col">
-            <p className="mb-1 text-[11px] uppercase tracking-wider text-pending">{copy.typeHere}</p>
+          <div className="flex min-h-[38vh] flex-1 flex-col overflow-hidden">
+            <p className="mb-1 shrink-0 text-[11px] uppercase tracking-wider text-pending">{copy.typeHere}</p>
             <textarea
               ref={boxRef}
               value={typed}
@@ -315,18 +298,8 @@ export function RealExam({ uiLang, onSaved }: Props) {
                 setTyped(e.target.value)
                 noteStroke()
               }}
-              className="h-32 w-full resize-none rounded border border-edge bg-panel p-4 text-[15px] leading-7 text-ink outline-none focus:border-teal sm:h-36 sm:text-base"
+              className="min-h-[38vh] w-full flex-1 resize-none rounded border border-edge bg-panel p-4 text-[15px] leading-7 text-ink outline-none focus:border-teal sm:text-base"
               style={{ fontFamily: examFont }}
-            />
-          </div>
-          <div className="shrink-0 pb-2">
-            <FingerMap
-              targetKey={nextHint}
-              pressedKey={null}
-              layout={kbLayout}
-              remingtonHint={hindiExam && layout === 'remington' ? remSeq.strokes : []}
-              remingtonSpoken={hindiExam && layout === 'remington' ? remSeq.spoken : ''}
-              uiLang={uiLang}
             />
           </div>
         </div>
