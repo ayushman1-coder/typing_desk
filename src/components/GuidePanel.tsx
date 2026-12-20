@@ -108,9 +108,18 @@ export function GuidePanel({
               <select
                 className="mt-1 w-full rounded-xl border border-edge bg-panel-muted px-3 py-2 text-ink"
                 value={draft.presetId}
-                onChange={(e) =>
-                  setDraft((d) => ({ ...d, presetId: e.target.value as ExamPresetId }))
-                }
+                onChange={(e) => {
+                  const presetId = e.target.value as ExamPresetId
+                  const preset = EXAM_PRESETS.find((p) => p.id === presetId)
+                  setDraft((d) => ({
+                    ...d,
+                    presetId,
+                    language:
+                      preset?.language === 'english' || preset?.language === 'hindi'
+                        ? preset.language
+                        : d.language,
+                  }))
+                }}
               >
                 {EXAM_PRESETS.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -120,7 +129,12 @@ export function GuidePanel({
               </select>
             </label>
             <div className="flex flex-wrap gap-2">
-              {(['english', 'hindi'] as ExamLangCode[]).map((l) => (
+              {(['english', 'hindi'] as ExamLangCode[])
+                .filter((l) => {
+                  const preset = EXAM_PRESETS.find((p) => p.id === draft.presetId)
+                  return !preset || preset.language === 'either' || preset.language === l
+                })
+                .map((l) => (
                 <button
                   key={l}
                   type="button"

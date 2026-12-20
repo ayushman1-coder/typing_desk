@@ -6,7 +6,9 @@ import {
   durationFor,
   EXAM_PRESETS,
   getPreset,
+  markingOf,
   maxErrorFor,
+  wordsFor,
   type CustomExamSettings,
   type ExamCategory,
   type ExamLangCode,
@@ -14,6 +16,7 @@ import {
   DEFAULT_CUSTOM,
 } from '../data/examPresets'
 import { buildBankText } from '../data/examPassages'
+import { pickSamplePaper } from '../data/examSamplePapers'
 import { ExamCompare } from './ExamCompare'
 import { MinuteChart, detectFatigue } from './ProgressCharts'
 import { ScorecardShare } from './ScorecardShare'
@@ -128,11 +131,14 @@ export function RealExam({ uiLang, onSaved }: Props) {
         : preset.language === 'english' || preset.language === 'hindi'
           ? preset.language
           : language
-    const built = buildBankText(lang, passageStart(presetId), {
-      targetKeyDepressions: preset.targetKeyDepressions,
-      targetWords:
-        presetId === 'custom' ? custom.targetWords : preset.targetWords,
-    })
+    const sample = presetId === 'custom' ? null : pickSamplePaper(presetId, lang)
+    const built = sample
+      ? { text: sample.text, source: sample.title }
+      : buildBankText(lang, passageStart(presetId), {
+          targetKeyDepressions: preset.targetKeyDepressions,
+          targetWords:
+            presetId === 'custom' ? custom.targetWords : wordsFor(preset, lang),
+        })
     setLanguage(lang)
     setPassage(built.text)
     setSource(built.source)
@@ -206,6 +212,17 @@ export function RealExam({ uiLang, onSaved }: Props) {
     if (e.key === 'Backspace' && !backspaceAllowed) {
       e.preventDefault()
       return
+    }
+    if (e.key === 'Backspace' && preset.backspaceCurrentWord) {
+      const el = e.currentTarget
+      const start = el.selectionStart ?? 0
+      const end = el.selectionEnd ?? start
+      const before = typed.slice(0, start)
+      const crossesWord = typed.slice(start, end).split('').some((ch) => /\s/.test(ch))
+      if (start === 0 || /\s/.test(before[before.length - 1] ?? '') || crossesWord) {
+        e.preventDefault()
+        return
+      }
     }
     if (e.ctrlKey || e.metaKey || e.altKey) {
       if (['v', 'V'].includes(e.key)) e.preventDefault()
@@ -339,10 +356,18 @@ export function RealExam({ uiLang, onSaved }: Props) {
             {copy.checkNotice}
           </a>
         </p>
-        <p className="mt-1 text-xs text-pending">
+        <div className="mt-3 rounded-xl border border-edge bg-panel px-3 py-3">
+          <p className="text-[11px] uppercase tracking-wider text-pending">
+            {uiLang === 'hi' ? 'अंकन योजना' : 'Marking scheme'}
+          </p>
+          <p className="mt-1 text-sm leading-6 text-ink-soft">
+            {uiLang === 'hi' ? preset.schemeHi : preset.scheme}
+          </p>
+        </div>
+        <p className="mt-2 text-xs text-pending">
           {uiLang === 'hi'
-            ? 'ये नमूना कार्यालय अनुच्छेद हैं। आयोग असली टाइपिंग अनुच्छेद प्रकाशित नहीं करता।'
-            : 'These are sample office papers. The Commission does not publish the real typing passages.'}
+            ? 'ये नमूना अभ्यास पत्र हैं। इन्हें सूचना या कोचिंग अनुच्छेद से नहीं लिया गया है। असली अनुच्छेद परीक्षा के दिन दिए जाते हैं।'
+            : 'These are original sample papers for practice. They are not copied from a notice or a coaching passage. The real passage is given on the exam day.'}
         </p>
       </div>
 
@@ -393,7 +418,13 @@ export function RealExam({ uiLang, onSaved }: Props) {
       )}
 
       <p className="text-sm text-ink-soft">
-        {backspaceAllowed ? copy.backspace : copy.noBackspaceFinal}
+        {preset.backspaceCurrentWord
+          ? uiLang === 'hi'
+            ? 'बैकस्पेस केवल उसी शब्द में चलता है जिसे अभी टाइप किया जा रहा है। स्पेस के बाद वह शब्द अंतिम है।'
+            : 'Backspace works only inside the word being typed. After Space, that word is final.'
+          : backspaceAllowed
+            ? copy.backspace
+            : copy.noBackspaceFinal}
       </p>
 
       {presetId === 'custom' && (
@@ -430,7 +461,10 @@ export function RealExam({ uiLang, onSaved }: Props) {
       )}
 
       <p className="text-xs text-pending">
-        {durationMin} min · {language} · max error {maxErrorFor(preset, SCORE_CATEGORY)}%
+        {durationMin} min · {language}
+        {markingOf(preset) === 'ssc-net' || presetId === 'custom'
+          ? ` · max error ${presetId === 'custom' ? custom.maxErrorPct : maxErrorFor(preset, SCORE_CATEGORY)}%`
+          : ''}
         {device === 'phone' ? ` · ${copy.phoneTag}` : ''}
       </p>
 
@@ -472,7 +506,7 @@ function ExamDone({
         <p className="mt-1 text-sm text-ink-soft">
           {s.failReasons.join(' ')} {s.qualified ? '' : ''}
         </p>
-        <p className="mt-2 text-[11px] text-pending">{copy.formulaExam}</p>
+        <p className="mt-2 text-[11px] text-pending">{s.formulaNote || copy.formulaExam}</p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat label={copy.grossWpm} value={String(s.grossWpm)} />
           <Stat label={copy.netWpm} value={String(s.netWpm)} />
@@ -481,6 +515,12 @@ function ExamDone({
           <Stat label={copy.fullMistakes} value={String(s.fullMistakes)} />
           <Stat label={copy.halfMistakes} value={String(s.halfMistakes)} />
           <Stat label={copy.errorPct} value={`${s.errorPercent}%`} />
+          {s.marks != null && s.marksOutOf != null ? (
+            <Stat label={uiLang === 'hi' ? 'अंक' : 'Marks'} value={`${s.marks} / ${s.marksOutOf}`} />
+          ) : null}
+          {s.correctWords != null ? (
+            <Stat label={uiLang === 'hi' ? 'सही शब्द' : 'Correct words'} value={String(s.correctWords)} />
+          ) : null}
         </div>
         <div className="mt-5 flex flex-wrap gap-3">
           <button

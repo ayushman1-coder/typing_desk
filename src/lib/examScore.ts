@@ -2,7 +2,13 @@ import {
   EXAM_MISTAKE_RULES,
   type MistakeKind,
 } from '../data/examRules'
-import { getPreset, type ExamCategory, type ExamPreset, type ScoringUnit } from '../data/examPresets'
+import {
+  getPreset,
+  markingOf,
+  type ExamCategory,
+  type ExamPreset,
+  type ScoringUnit,
+} from '../data/examPresets'
 
 export type WordToken = {
   core: string
@@ -56,6 +62,11 @@ export type ExamScore = {
   comparison: ExamComparison
   durationSec: number
   language: 'english' | 'hindi'
+  /** Marks when the exam publishes a marks scheme. */
+  marks?: number
+  marksOutOf?: number
+  correctWords?: number
+  formulaNote: string
 }
 
 const WORD_RE = /[A-Za-z0-9\u0900-\u097F]/
@@ -397,6 +408,83 @@ export function qualifyExam(opts: {
   return { qualified: reasons.length === 0, failReasons: reasons }
 }
 
+function mistakeUnits(full: number, half: number): number {
+  return full + half / 2
+}
+
+/**
+ * Mistakes inside the stretch the candidate actually typed.
+ * Words left untyped after the last reached word are unfinished work, not mistakes.
+ * Notices that allow 3% of words typed use this count.
+ */
+export function compareAttempt(passage: string, typed: string): ExamComparison {
+  const typedCount = tokenizePassage(typed).words.length
+  const expected = tokenizePassage(passage).words
+  const prefix = expected
+    .slice(0, Math.min(Math.max(typedCount, 1), expected.length))
+    .map((word) => displayToken(word))
+    .join(' ')
+  const sub = compareExamText(prefix, typed, 'attempted')
+  if (typedCount > 0 && !/\s$/.test(typed)) {
+    const last = sub.expectedAlign[Math.min(typedCount, sub.expectedAlign.length) - 1]
+    if (last?.kinds.includes('spacing') && last.kinds.length === 1) {
+      last.kinds = []
+      sub.mistakes = sub.mistakes.filter(
+        (m) => !(m.kind === 'spacing' && m.index === typedCount - 1),
+      )
+      sub.halfMistakes = sub.mistakes.filter((m) => m.severity === 'half').length
+      sub.fullMistakes = sub.mistakes.filter((m) => m.severity === 'full').length
+    }
+  }
+  return sub
+}
+
+export function mistakesOnAttempt(passage: string, typed: string): number {
+  const sub = compareAttempt(passage, typed)
+  return mistakeUnits(sub.fullMistakes, sub.halfMistakes)
+}
+
+function exactCorrectWords(comparison: ExamComparison): number {
+  return comparison.expectedAlign.filter((row) => row.typed && row.kinds.length === 0).length
+}
+
+/** Keep the typed stretch aligned, and do not paint the untyped tail as omitted unless the scheme counts left-out words. */
+function comparisonForDisplay(
+  passage: string,
+  attempt: ExamComparison,
+  restAsOmitted: boolean,
+): ExamComparison {
+  const expected = tokenizePassage(passage).words
+  const align = expected.map((word, i) => {
+    if (i < attempt.expectedAlign.length) return attempt.expectedAlign[i]
+    return {
+      expected: word,
+      typed: null,
+      kinds: restAsOmitted ? (['omitted'] as MistakeKind[]) : [],
+    }
+  })
+  return {
+    ...attempt,
+    passageWords: expected.length,
+    expectedAlign: align,
+  }
+}
+
+/** Delhi High Court rounding: fraction 0.01–0.49 becomes 0.5, 0.51–0.99 becomes 1. */
+export function roundDelhiMistakes(raw: number): number {
+  const whole = Math.floor(raw + 1e-9)
+  const frac = raw - whole
+  if (frac < 0.005) return whole
+  if (frac <= 0.49 + 1e-9) return whole + 0.5
+  if (frac >= 0.51 - 1e-9) return whole + 1
+  return whole + 0.5
+}
+
+function speedTarget(preset: ExamPreset, language: 'english' | 'hindi', customWpm?: number): number {
+  if (customWpm && customWpm > 0) return customWpm
+  return language === 'hindi' ? preset.wpmHindi : preset.wpmEnglish
+}
+
 export function scoreExam(opts: {
   passage: string
   typed: string
@@ -410,40 +498,170 @@ export function scoreExam(opts: {
   const comparison = compareExamText(opts.passage, opts.typed, opts.preset.errorBase)
   const kd = keyDepressions(opts.typed)
   const grossWpm = examGrossWpm(kd, opts.durationSec)
-  const netWpm = examNetWpm(
+  let netWpm = examNetWpm(
     kd,
     opts.durationSec,
     comparison.fullMistakes,
     comparison.halfMistakes,
   )
   const kph = kdPerHour(kd, opts.durationSec)
-  const verdict = qualifyExam({
-    preset: opts.preset,
-    category: opts.category,
-    language: opts.language,
-    score: {
-      netWpm,
-      errorPercent: comparison.errorPercent,
-      keyDepressionsPerHour: kph,
-      grossWpm,
-    },
-    customMaxError: opts.customMaxError,
-    customWpm: opts.customWpm,
-  })
+  const marking = markingOf(opts.preset)
+  const minutes = Math.max(opts.durationSec, 1) / 60
+  const passageUnits = mistakeUnits(comparison.fullMistakes, comparison.halfMistakes)
+  const attempt = compareAttempt(opts.passage, opts.typed)
+  const attemptUnits = mistakeUnits(attempt.fullMistakes, attempt.halfMistakes)
+  let shownFull = comparison.fullMistakes
+  let shownHalf = comparison.halfMistakes
+  let shownComparison = comparison
+  const units = passageUnits
+  const typedWords = comparison.attemptedWords
+  let shownError = comparison.errorPercent
+  const target = speedTarget(opts.preset, opts.language, opts.customWpm)
+  const reasons: string[] = []
+  let marks: number | undefined
+  let marksOutOf: number | undefined
+  let correctWords: number | undefined
+  let formulaNote = 'Exam net WPM = (keystrokes ÷ 5 − full − half/2) ÷ minutes'
+
+  if (marking === 'ssc-net' || opts.preset.id === 'custom') {
+    const verdict = qualifyExam({
+      preset: opts.preset,
+      category: opts.category,
+      language: opts.language,
+      score: {
+        netWpm,
+        errorPercent: comparison.errorPercent,
+        keyDepressionsPerHour: kph,
+        grossWpm,
+      },
+      customMaxError: opts.customMaxError,
+      customWpm: opts.customWpm,
+    })
+    reasons.push(...verdict.failReasons)
+  } else if (marking === 'speed-only') {
+    netWpm = Math.max(0, Math.round(kd / 5 / minutes - attemptUnits / minutes))
+    shownFull = attempt.fullMistakes
+    shownHalf = attempt.halfMistakes
+    shownComparison = comparisonForDisplay(opts.passage, attempt, false)
+    shownError = typedWords === 0 ? 0 : Math.round((attemptUnits * 1000) / typedWords) / 10
+    formulaNote =
+      'Exam net WPM = (keystrokes ÷ 5 − mistakes in the words typed) ÷ minutes. This notice does not publish an error percentage, so the mock qualifies on speed.'
+    if (target > 0 && netWpm < target) {
+      reasons.push(`Exam net WPM ${netWpm} is below the ${target} WPM target`)
+    }
+  } else if (marking === 'court-mistakes' || marking === 'jja-mistakes' || marking === 'delhi-mistakes') {
+    const allowedRaw = typedWords * 0.03
+    const allowed = marking === 'delhi-mistakes' ? roundDelhiMistakes(allowedRaw) : allowedRaw
+    shownFull = attempt.fullMistakes
+    shownHalf = attempt.halfMistakes
+    shownComparison = comparisonForDisplay(opts.passage, attempt, false)
+    netWpm = Math.max(0, Math.round(kd / 5 / minutes - attemptUnits / minutes))
+    shownError = typedWords === 0 ? 0 : Math.round((attemptUnits * 1000) / typedWords) / 10
+    formulaNote =
+      marking === 'delhi-mistakes'
+        ? 'Speed uses characters with space. Mistakes may be up to 3% of words typed, rounded by the Delhi High Court rule.'
+        : 'Speed uses characters with space. Mistakes may be up to 3% of the words typed.'
+    if (grossWpm < target) {
+      reasons.push(`Speed ${grossWpm} WPM is below the ${target} WPM target`)
+    }
+    if (attemptUnits > allowed + 1e-9) {
+      reasons.push(
+        `Mistakes ${attemptUnits} exceed the allowed ${Math.round(allowed * 100) / 100} (3% of ${typedWords} words typed)`,
+      )
+    }
+  } else if (marking === 'epfo-correct') {
+    correctWords = Math.max(0, exactCorrectWords(attempt) - attempt.extraTyped.length)
+    shownFull = attempt.fullMistakes
+    shownHalf = attempt.halfMistakes
+    shownComparison = comparisonForDisplay(opts.passage, attempt, false)
+    netWpm = Math.round(correctWords / minutes)
+    formulaNote = 'EPFO speed = correct words ÷ minutes. A word counts only when it matches the passage.'
+    if (netWpm < target) {
+      reasons.push(`Correct-word speed ${netWpm} is below the ${target} WPM target`)
+    }
+  } else if (marking === 'upsssc-free5') {
+    const wordsTyped = kd / 5
+    const charged = Math.max(0, attemptUnits - 5)
+    shownFull = attempt.fullMistakes
+    shownHalf = attempt.halfMistakes
+    shownComparison = comparisonForDisplay(opts.passage, attempt, false)
+    shownError = typedWords === 0 ? 0 : Math.round((attemptUnits * 1000) / typedWords) / 10
+    netWpm = Math.max(0, Math.round((wordsTyped - 5 * charged) / minutes))
+    formulaNote =
+      'UPSSSC net speed = (words typed − 5 × mistakes after the first 5) ÷ minutes. Full mistake 1, half mistake 0.5.'
+    if (netWpm < target) {
+      reasons.push(`Net speed ${netWpm} is below the ${target} WPM target`)
+    }
+  } else if (marking === 'rssb-marks') {
+    correctWords = exactCorrectWords(attempt)
+    shownFull = attempt.fullMistakes
+    shownHalf = attempt.halfMistakes
+    shownComparison = comparisonForDisplay(opts.passage, attempt, false)
+    const rate = opts.language === 'hindi' ? 0.0625 : 0.05
+    marks = Math.min(25, Math.round(correctWords * rate * 10000) / 10000)
+    marksOutOf = 25
+    netWpm = Math.round(correctWords / minutes)
+    formulaNote =
+      opts.language === 'hindi'
+        ? 'RSSB Hindi speed marks = correct words × 0.0625, maximum 25, minimum 9.'
+        : 'RSSB English speed marks = correct words × 0.05, maximum 25, minimum 9.'
+    if (marks < 9) {
+      reasons.push(`Speed marks ${marks} are below the minimum of 9`)
+    }
+  } else if (marking === 'patna-accuracy') {
+    const accuracy =
+      typedWords === 0 ? 0 : Math.max(0, Math.round(((typedWords - attemptUnits) / typedWords) * 10000) / 100)
+    shownFull = attempt.fullMistakes
+    shownHalf = attempt.halfMistakes
+    shownComparison = comparisonForDisplay(opts.passage, attempt, false)
+    shownError = typedWords === 0 ? 0 : Math.round((attemptUnits * 1000) / typedWords) / 10
+    marks = accuracy
+    marksOutOf = 100
+    const need = opts.language === 'hindi' ? 85 : 90
+    formulaNote =
+      'Patna High Court: accuracy percent equals marks out of 100. This mock counts a word error as 1 and a capital, space or punctuation error as 0.5.'
+    if (grossWpm < target) {
+      reasons.push(`Speed ${grossWpm} WPM is below the ${target} WPM target`)
+    }
+    if (accuracy < need) {
+      reasons.push(`Accuracy ${accuracy}% is below the ${need}% minimum`)
+    }
+  } else if (marking === 'allahabad-marks') {
+    const leftOut = Math.max(0, comparison.passageWords - typedWords)
+    const allahabadUnits = attemptUnits + leftOut
+    marks = Math.max(0, Math.round((50 - allahabadUnits * 0.1) * 100) / 100)
+    shownFull = attempt.fullMistakes + leftOut
+    shownHalf = attempt.halfMistakes
+    shownComparison = comparisonForDisplay(opts.passage, attempt, true)
+    marksOutOf = 50
+    formulaNote =
+      'Allahabad High Court: 50 marks, minus 0.1 for each full mistake and 0.05 for each half mistake. Minimum 25 marks and 25 words per minute.'
+    if (marks < 25) {
+      reasons.push(`Typing marks ${marks} are below the minimum of 25`)
+    }
+    if (grossWpm < target) {
+      reasons.push(`Speed ${grossWpm} WPM is below the ${target} WPM target`)
+    }
+  }
+
   return {
     grossWpm,
     netWpm,
     wpmFormula: 'exam-net',
     keyDepressions: kd,
     keyDepressionsPerHour: kph,
-    fullMistakes: comparison.fullMistakes,
-    halfMistakes: comparison.halfMistakes,
-    errorPercent: comparison.errorPercent,
-    qualified: verdict.qualified,
-    failReasons: verdict.failReasons,
-    comparison,
+    fullMistakes: shownFull,
+    halfMistakes: shownHalf,
+    errorPercent: shownError,
+    qualified: reasons.length === 0,
+    failReasons: reasons,
+    comparison: shownComparison,
     durationSec: opts.durationSec,
     language: opts.language,
+    marks,
+    marksOutOf,
+    correctWords,
+    formulaNote,
   }
 }
 
