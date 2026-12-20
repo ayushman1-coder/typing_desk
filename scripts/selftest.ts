@@ -37,6 +37,17 @@ if (new Set(all).size !== all.length) fails.push('curriculum has repeated stems'
 if (ENGLISH_PASSAGES.length < 30) fails.push('need 30 English passages')
 if (HINDI_PASSAGES.length < 30) fails.push('need 30 Hindi passages')
 if (!EXAM_PRESETS.some((p) => p.id === 'railway')) fails.push('missing railway preset')
+for (const preset of EXAM_PRESETS) {
+  if (!preset.schemeBrief?.length || !preset.schemeBriefHi?.length) {
+    fails.push(`missing brief scheme ${preset.id}`)
+  }
+  if (preset.schemeBrief.length !== preset.schemeBriefHi.length) {
+    fails.push(`brief scheme language mismatch ${preset.id}`)
+  }
+  for (const line of [...preset.schemeBrief, ...preset.schemeBriefHi]) {
+    if (line.length > 140) fails.push(`brief scheme line too long ${preset.id}`)
+  }
+}
 for (const id of [
   'dsssb-ja',
   'dsssb-jja',
