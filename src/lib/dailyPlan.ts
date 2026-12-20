@@ -3,12 +3,12 @@ import type { ExamMock, Onboarding } from './examStorage'
 import { EXAM_MISTAKE_RULES, type MistakeKind } from '../data/examRules'
 
 const LEARN_FOR: Record<MistakeKind, { href: string; lesson?: string; label: string }> = {
-  omitted: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both · up+down' },
-  substituted: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both · up+down' },
-  extra: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both · up+down' },
-  spelling: { href: '/practice', lesson: 'both-up', label: 'Practice · Both · upper' },
+  omitted: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both rows' },
+  substituted: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both rows' },
+  extra: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both rows' },
+  spelling: { href: '/practice', lesson: 'both-up', label: 'Practice · Small letters, upper row' },
   incomplete: { href: '/', label: 'Learn · Adaptive' },
-  repeated: { href: '/practice', lesson: 'both-down', label: 'Practice · Both · lower' },
+  repeated: { href: '/practice', lesson: 'both-down', label: 'Practice · Small letters, lower row' },
   capital: { href: '/practice', lesson: 'capitals', label: 'Practice · Capitals' },
   spacing: { href: '/practice', lesson: 'punctuation', label: 'Practice · Punctuation' },
   punctuation: { href: '/practice', lesson: 'punctuation', label: 'Practice · Punctuation' },
@@ -44,15 +44,20 @@ export function rankedMistakeTypes(mocks: ExamMock[]): {
   const totalFull = mocks.reduce((s, m) => s + m.score.fullMistakes, 0)
   const totalHalf = mocks.reduce((s, m) => s + m.score.halfMistakes, 0)
   const words = mocks.reduce((s, m) => s + m.score.comparison.passageWords, 0) || 1
-  const current =
-    Math.round(((totalFull + totalHalf / 2) * 100 * 10) / words) / 10
+  const current = Math.min(
+    100,
+    Math.round(((totalFull + totalHalf / 2) * 100 * 10) / words) / 10,
+  )
   return (Object.keys(counts) as MistakeKind[])
     .map((kind) => {
       const count = counts[kind]
       const weight = EXAM_MISTAKE_RULES[kind].severity === 'full' ? 1 : 0.5
-      const next = Math.max(
-        0,
-        Math.round(((totalFull + totalHalf / 2 - count * weight) * 100 * 10) / words) / 10,
+      const next = Math.min(
+        100,
+        Math.max(
+          0,
+          Math.round(((totalFull + totalHalf / 2 - count * weight) * 100 * 10) / words) / 10,
+        ),
       )
       return {
         kind,
@@ -111,7 +116,10 @@ export function latestAverages(mocks: ExamMock[], lang?: string) {
   if (rows.length === 0) return { wpm: 0, error: 0, n: 0 }
   return {
     wpm: Math.round(rows.reduce((s, m) => s + m.score.netWpm, 0) / rows.length),
-    error: Math.round((rows.reduce((s, m) => s + m.score.errorPercent, 0) / rows.length) * 10) / 10,
+    error: Math.min(
+      100,
+      Math.round((rows.reduce((s, m) => s + m.score.errorPercent, 0) / rows.length) * 10) / 10,
+    ),
     n: rows.length,
   }
 }

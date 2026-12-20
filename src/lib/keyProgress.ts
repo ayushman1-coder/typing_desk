@@ -256,6 +256,26 @@ export function maybeUnlockNextStage(
   return { stageId: loadKeyStage(), unlocked: add.join('') }
 }
 
+/** Server and first client paint: starter keys, no localStorage. */
+export function starterKeyProgress(): KeyProgress {
+  const unlocked = starterSet()
+  const letters = [...unlocked].filter((c) => /[a-z]/.test(c)).sort()
+  const nextLetters = peekUnlockQueue(unlocked, 2)
+  const { forOne, forTwo } = readyThresholds(letters.length)
+  return {
+    stageId: 0,
+    unlockedLetters: letters,
+    unlockedCount: letters.length,
+    totalLetters: totalLetterCount(),
+    nextLabel: nextLetters.length ? 'Up next' : null,
+    nextLetters,
+    justUnlocked: null,
+    readyCount: 0,
+    needReadyForOne: forOne,
+    needReadyForTwo: forTwo,
+  }
+}
+
 export function getKeyProgress(_stageId = loadKeyStage()): KeyProgress {
   const unlocked = loadUnlockedKeys()
   const letters = [...unlocked].filter((c) => /[a-z]/.test(c)).sort()

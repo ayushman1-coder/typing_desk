@@ -174,6 +174,12 @@ export function useTypingTest(config: Config) {
   const remainShownRef = useRef<number | null>(null)
   const composingRef = useRef(false)
   const ignoreKeyUntilRef = useRef(0)
+  /** Drop the leftover event from the key that finished a text box. */
+  const dropFinishedStrokeRef = useRef(false)
+  const finishedStrokeKeyRef = useRef('')
+  const dropStrokeTimerRef = useRef<number | null>(null)
+  /** Last live scores while a run is in progress, so Backspace-to-empty does not flash 0 / 100%. */
+  const heldLiveRef = useRef<{ raw: number; net: number; acc: number } | null>(null)
   const imeModeRef = useRef(false)
   /** Wall-clock ms already used on the exam timer before the current run/resume segment. */
   const examUsedMsRef = useRef(0)
@@ -232,15 +238,60 @@ export function useTypingTest(config: Config) {
   }
 
   const updateLive = (elapsed: number) => {
-    const raw = calcRawWpm(correctRef.current + incorrectRef.current, elapsed)
+    const typedNow = correctRef.current + incorrectRef.current
+    // Emptying the current box with Backspace must not wipe a run that is still open.
+    if (
+      typedNow === 0 &&
+      statusRef.current === 'running' &&
+      heldLiveRef.current
+    ) {
+      setLiveRaw(heldLiveRef.current.raw)
+      setLiveNet(heldLiveRef.current.net)
+      setLiveAcc(heldLiveRef.current.acc)
+      setElapsedMs(elapsed)
+      return
+    }
+    const raw = calcRawWpm(typedNow, elapsed)
     const net = calcNetWpm(correctRef.current, incorrectRef.current, elapsed)
     const acc = calcAccuracy(correctRef.current, incorrectRef.current)
     setLiveRaw(raw)
     setLiveNet(net)
     setLiveAcc(acc)
     setElapsedMs(elapsed)
+    if (typedNow > 0) heldLiveRef.current = { raw, net, acc }
     samplesRef.current = [...samplesRef.current, net].slice(-40)
     setWpmSamples([...samplesRef.current])
+  }
+
+  const armDropFinishedStroke = (key: string) => {
+    dropFinishedStrokeRef.current = true
+    finishedStrokeKeyRef.current = key
+    if (dropStrokeTimerRef.current != null) window.clearTimeout(dropStrokeTimerRef.current)
+    dropStrokeTimerRef.current = window.setTimeout(() => {
+      dropFinishedStrokeRef.current = false
+      finishedStrokeKeyRef.current = ''
+      dropStrokeTimerRef.current = null
+    }, 120)
+  }
+
+  const clearDropFinishedStroke = () => {
+    dropFinishedStrokeRef.current = false
+    finishedStrokeKeyRef.current = ''
+    if (dropStrokeTimerRef.current != null) {
+      window.clearTimeout(dropStrokeTimerRef.current)
+      dropStrokeTimerRef.current = null
+    }
+  }
+
+  const shouldDropFinishedStroke = (ch: string) => {
+    if (!dropFinishedStrokeRef.current) return false
+    const finished = finishedStrokeKeyRef.current
+    // Only the leftover event from the key that finished the box is dropped.
+    if (!finished || ch === finished) {
+      clearDropFinishedStroke()
+      return true
+    }
+    return false
   }
 
   const recordKey = (expected: string, ok: boolean, strokeMs: number) => {
@@ -497,6 +548,7 @@ export function useTypingTest(config: Config) {
   const applyChar = (inputChar: string) => {
     if (statusRef.current === 'finished' || statusRef.current === 'paused') return
     if (!inputChar) return
+    if (shouldDropFinishedStroke(inputChar)) return
     const expected = textRef.current[caretRef.current]
     if (inputChar !== '\n') flashPressed(inputChar)
     startIfNeeded()
@@ -542,7 +594,9 @@ export function useTypingTest(config: Config) {
     setIncorrectWords(incorrectWordsRef.current + liveWords.incorrectWords)
 
     if (nextCaret >= textRef.current.length) {
+      const finishedKey = inputChar
       refreshBurst()
+      armDropFinishedStroke(finishedKey)
       return
     }
     syncTarget(textRef.current, nextCaret)
@@ -605,6 +659,8 @@ export function useTypingTest(config: Config) {
     setUnlockNotice(null)
     boxArmedRef.current = true
     setBoxArmed(true)
+    heldLiveRef.current = null
+    clearDropFinishedStroke()
     if (inputRef.current) inputRef.current.value = ''
   }, [])
 
@@ -772,6 +828,8 @@ export function useTypingTest(config: Config) {
     if (inOtherField) return
 
     if (e.key === 'Escape') {
+      // A dialog (How it works) owns Escape. Closing it must not also stop the box.
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
       e.preventDefault()
       boxArmedRef.current = false
       setBoxArmed(false)
@@ -831,6 +889,15 @@ export function useTypingTest(config: Config) {
 
   const onKeyUp = useCallback((e: KeyboardEvent) => {
     heldKeysRef.current.delete(e.code || e.key)
+    if (dropFinishedStrokeRef.current && e.key === finishedStrokeKeyRef.current) {
+      // Keep a short window so a late input event from this same key is still dropped.
+      if (dropStrokeTimerRef.current != null) window.clearTimeout(dropStrokeTimerRef.current)
+      dropStrokeTimerRef.current = window.setTimeout(() => {
+        dropFinishedStrokeRef.current = false
+        finishedStrokeKeyRef.current = ''
+        dropStrokeTimerRef.current = null
+      }, 40)
+    }
   }, [])
 
   useEffect(() => {
@@ -934,6 +1001,7 @@ export function useTypingTest(config: Config) {
     return () => {
       clearTimer()
       if (pressClearRef.current != null) window.clearTimeout(pressClearRef.current)
+      if (dropStrokeTimerRef.current != null) window.clearTimeout(dropStrokeTimerRef.current)
     }
   }, [])
 

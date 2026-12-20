@@ -48,9 +48,10 @@ const SCORE_CATEGORY: ExamCategory = 'UR'
 type Props = {
   uiLang: UiLang
   onSaved?: () => void
+  onPhase?: (phase: Phase) => void
 }
 
-export function RealExam({ uiLang, onSaved }: Props) {
+export function RealExam({ uiLang, onSaved, onPhase }: Props) {
   const copy = t(uiLang)
   const [presetId, setPresetId] = useState<ExamPresetId>('ssc-cgl-dest')
   const [language, setLanguage] = useState<ExamLangCode>('english')
@@ -73,6 +74,9 @@ export function RealExam({ uiLang, onSaved }: Props) {
   const remRef = useRef<RemingtonState>(emptyRemington())
   const boxRef = useRef<HTMLTextAreaElement>(null)
   const finishingRef = useRef(false)
+  const passageRef = useRef<HTMLDivElement>(null)
+  const [passageOverflow, setPassageOverflow] = useState(false)
+  const [confirmSubmit, setConfirmSubmit] = useState(false)
 
   const preset = getPreset(presetId)
   const hindiExam = language === 'hindi'
@@ -131,6 +135,31 @@ export function RealExam({ uiLang, onSaved }: Props) {
       }
     }
   }, [phase])
+
+  useEffect(() => {
+    onPhase?.(phase)
+  }, [phase, onPhase])
+
+  useEffect(() => {
+    if (phase !== 'running') {
+      setPassageOverflow(false)
+      setConfirmSubmit(false)
+      return
+    }
+    const el = passageRef.current
+    if (!el) return
+    const check = () => {
+      setPassageOverflow(el.scrollHeight > el.clientHeight + 4)
+    }
+    check()
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    el.addEventListener('scroll', check)
+    return () => {
+      ro.disconnect()
+      el.removeEventListener('scroll', check)
+    }
+  }, [phase, passage])
 
   const openBrief = () => {
     setPhase('brief')
@@ -207,6 +236,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
     }
     saveMock(row)
     setMock(row)
+    setConfirmSubmit(false)
     setPhase('done')
     onSaved?.()
   }
@@ -366,21 +396,51 @@ export function RealExam({ uiLang, onSaved }: Props) {
           </p>
           <button
             type="button"
-            onClick={finish}
+            onClick={() => setConfirmSubmit(true)}
             className="min-h-11 rounded-xl bg-teal px-5 py-2 text-sm font-semibold text-on-strong"
           >
             {copy.submit}
           </button>
         </div>
+        {confirmSubmit && (
+          <div className="border-b border-edge bg-panel px-4 py-3 sm:px-6" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title">
+            <p id="submit-confirm-title" className="text-sm font-medium text-ink">
+              {copy.submitConfirm}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={finish}
+                className="min-h-11 rounded-xl bg-teal px-4 py-2 text-sm font-semibold text-on-strong"
+              >
+                {copy.submitConfirmYes}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmSubmit(false)
+                  boxRef.current?.focus({ preventScroll: true })
+                }}
+                className="min-h-11 rounded-xl border border-edge px-4 py-2 text-sm font-semibold text-ink"
+              >
+                {copy.submitConfirmNo}
+              </button>
+            </div>
+          </div>
+        )}
         <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 pt-3 sm:px-6">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <p className="mb-1 shrink-0 text-[11px] uppercase tracking-wider text-pending">{copy.passage}</p>
             <div
+              ref={passageRef}
               className="min-h-0 flex-1 overflow-auto rounded border border-edge bg-panel p-4 text-[15px] leading-7 text-ink sm:text-base"
               style={{ fontFamily: examFont }}
             >
               {passage}
             </div>
+            {passageOverflow && (
+              <p className="mt-1 shrink-0 text-sm font-medium text-teal">{copy.passageScroll}</p>
+            )}
           </div>
           <div className="flex min-h-[38vh] flex-1 flex-col overflow-hidden">
             <p className="mb-1 shrink-0 text-[11px] uppercase tracking-wider text-pending">{copy.typeHere}</p>
@@ -580,9 +640,15 @@ function ExamDone({
         <h2 className="mt-1 font-display text-2xl font-bold text-ink">
           {mock.presetName}
         </h2>
-        <p className="mt-1 text-sm text-ink-soft">
-          {s.failReasons.join(' ')} {s.qualified ? '' : ''}
+        <p className="mt-2 text-base font-medium leading-relaxed text-ink">
+          {s.qualified
+            ? s.failReasons.join(' ') || copy.qualified
+            : s.failReasons.join(' ') || copy.notQualified}
         </p>
+        {mock.typed.trim().split(/\s+/).filter(Boolean).length <
+          mock.passage.trim().split(/\s+/).filter(Boolean).length && (
+          <p className="mt-2 text-sm leading-relaxed text-ink">{copy.omittedEarly}</p>
+        )}
         <p className="mt-2 text-[11px] text-pending">{s.formulaNote || copy.formulaExam}</p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat label={copy.grossWpm} value={String(s.grossWpm)} />
@@ -591,7 +657,7 @@ function ExamDone({
           <Stat label={copy.kdHour} value={String(s.keyDepressionsPerHour)} />
           <Stat label={copy.fullMistakes} value={String(s.fullMistakes)} />
           <Stat label={copy.halfMistakes} value={String(s.halfMistakes)} />
-          <Stat label={copy.errorPct} value={`${s.errorPercent}%`} />
+          <Stat label={copy.errorPct} value={`${Math.min(100, s.errorPercent)}%`} />
           {s.marks != null && s.marksOutOf != null ? (
             <Stat label={uiLang === 'hi' ? 'अंक' : 'Marks'} value={`${s.marks} / ${s.marksOutOf}`} />
           ) : null}

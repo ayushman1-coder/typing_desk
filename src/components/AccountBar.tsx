@@ -29,9 +29,10 @@ declare global {
 
 type Props = {
   uiLang?: UiLang
+  hideNote?: boolean
 }
 
-export function AccountBar({ uiLang = 'en' }: Props) {
+export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
   const copy = t(uiLang)
   const account = useAccountContext()
   const buttonHost = useRef<HTMLDivElement>(null)
@@ -149,11 +150,11 @@ export function AccountBar({ uiLang = 'en' }: Props) {
     <div className="flex max-w-full flex-col items-start gap-1">
       {account.configured ? (
         <div ref={buttonHost} className="min-h-10 min-w-[220px]" />
-      ) : (
-        <p className="hidden max-w-[14rem] text-[11px] leading-snug text-ink-soft sm:block">
+      ) : !hideNote ? (
+        <p className="max-w-[16rem] text-[11px] leading-snug text-ink-soft">
           {copy.accountNotConfigured}
         </p>
-      )}
+      ) : null}
       {account.error ? (
         <p className="text-xs text-coral" role="status">
           {account.error}

@@ -3,6 +3,35 @@ export type UiLang = 'en' | 'hi'
 const EN = {
   brand: 'Typing Desk',
   headline: 'Typing practice for SSC CGL,\nCHSL and CPCT',
+  startHere:
+    'Learn if the keyboard is new. Practice if you already know the keys. Exam for a timed mock.',
+  learnWrongKey: 'A wrong key stays. Backspace does not clear it.',
+  startTypingHint:
+    'Start typing — no click needed. Esc leaves this box (stops typing).',
+  boxInactiveHint: 'Box inactive — click here to type again. Esc leaves the box.',
+  pausedHint: 'Press Enter to continue typing.',
+  kbCaptionLearn:
+    'Raised keys are open. Faded keys are locked. The accent key is the next character to type.',
+  kbCaptionPractice:
+    'All keys are open. The accent key is the next character to type.',
+  unlockProgress: 'Next unlock: {ready} of {need} keys ready',
+  modeLocked: 'End the session first to change mode.',
+  levelLocked:
+    '{level} is locked. Finish {prev} with at least {acc}% accuracy and {wpm} WPM, then End session.',
+  nextLevel: 'Next level',
+  nextChapter: 'Next chapter',
+  levelPassed: 'This level is finished. You can open the next one.',
+  levelNeedMore:
+    'This level stays open until a counted run reaches {acc}% accuracy and {wpm} WPM.',
+  examDateHint: 'Day/month/year',
+  omittedEarly:
+    'Words you did not type count as omitted. They are included in the mistakes below.',
+  submitConfirm: 'Submit this mock now? The timer will stop and the result will be marked.',
+  submitConfirmYes: 'Submit mock',
+  submitConfirmNo: 'Keep typing',
+  passageScroll: 'Scroll to read the rest of the passage.',
+  accountTitle: 'Account',
+  backToSections: 'Back to practice sections',
   howItWorks: 'How it works',
   howItWorksTitle: 'How Learn unlocks keys',
   close: 'Close',
@@ -276,7 +305,37 @@ const EN = {
 
 const HI: typeof EN = {
   brand: 'टाइपिंग डेस्क',
-  headline: 'Typing practice for SSC CGL,\nCHSL and CPCT',
+  headline: 'एसएससी सीजीएल, सीएचएसएल\nऔर सीपीसीटी के लिए टाइपिंग अभ्यास',
+  startHere:
+    'कीबोर्ड नया हो तो सीखें। कुंजियाँ पता हों तो अभ्यास। समयबद्ध मॉक के लिए परीक्षा।',
+  learnWrongKey:
+    'गलत कुंजी रहती है। बैकस्पेस उसे नहीं मिटाता।',
+  startTypingHint:
+    'टाइप शुरू करें — क्लिक नहीं चाहिए। Esc बॉक्स छोड़ता है (टाइप रुकता है)।',
+  boxInactiveHint: 'बॉक्स बंद है — फिर टाइप करने के लिए यहाँ क्लिक करें। Esc बॉक्स छोड़ता है।',
+  pausedHint: 'टाइप जारी रखने के लिए Enter दबाएँ।',
+  kbCaptionLearn:
+    'उभरी कुंजियाँ खुली हैं। फीकी कुंजियाँ बंद हैं। रंगीन कुंजी अगला अक्षर है।',
+  kbCaptionPractice:
+    'सभी कुंजियाँ खुली हैं। रंगीन कुंजी अगला अक्षर है।',
+  unlockProgress: 'अगली अनलॉक: {need} में से {ready} कुंजियाँ तैयार',
+  modeLocked: 'मोड बदलने से पहले सत्र समाप्त करें।',
+  levelLocked:
+    '{level} बंद है। {prev} को कम से कम {acc}% शुद्धता और {wpm} शब्द/मिनट से पूरा करें, फिर सत्र समाप्त करें।',
+  nextLevel: 'अगला स्तर',
+  nextChapter: 'अगला अध्याय',
+  levelPassed: 'यह स्तर पूरा हुआ। अगला स्तर खुल सकता है।',
+  levelNeedMore:
+    'यह स्तर तब तक खुला रहता है जब तक गिना गया रन {acc}% शुद्धता और {wpm} शब्द/मिनट तक न पहुँचे।',
+  examDateHint: 'दिन/महीना/वर्ष',
+  omittedEarly:
+    'जो शब्द आपने टाइप नहीं किए वे छोड़े गए गिने जाते हैं। वे नीचे की गलतियों में शामिल हैं।',
+  submitConfirm: 'यह मॉक अभी जमा करें? घड़ी रुक जाएगी और परिणाम अंकित होगा।',
+  submitConfirmYes: 'मॉक जमा करें',
+  submitConfirmNo: 'टाइप जारी रखें',
+  passageScroll: 'अनुच्छेद का बाकी भाग पढ़ने के लिए नीचे स्क्रॉल करें।',
+  accountTitle: 'खाता',
+  backToSections: 'अभ्यास अनुभागों पर वापस',
   howItWorks: 'यह कैसे काम करता है',
   howItWorksTitle: 'Learn कुंजियाँ कैसे खोलता है',
   close: 'बंद करें',

@@ -21,6 +21,11 @@ type Props = {
   composingText?: string
   /** False after Esc — show re-enter hint. */
   armed?: boolean
+  idleHint?: string
+  pausedHint?: string
+  inactiveHint?: string
+  /** Parent already shows the idle banner. */
+  hidePausedHint?: boolean
 }
 
 type Token =
@@ -83,6 +88,10 @@ export function TypingArea({
   imeLang = 'en',
   composingText = '',
   armed = true,
+  idleHint = 'Start typing — no click needed. Esc leaves this box (stops typing).',
+  pausedHint = 'Press Enter to continue typing.',
+  inactiveHint = 'Box inactive — click here to type again. Esc leaves the box.',
+  hidePausedHint = false,
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const measureRef = useRef<HTMLDivElement>(null)
@@ -153,11 +162,13 @@ export function TypingArea({
         }`}
       >
         {!armed
-          ? 'Box inactive — click here to type again. Esc leaves the box.'
+          ? inactiveHint
           : status === 'paused'
-            ? 'Press Enter to continue typing.'
+            ? hidePausedHint
+              ? '\u00a0'
+              : pausedHint
             : status === 'idle'
-              ? 'Start typing — no click needed. Esc leaves this box (stops typing).'
+              ? idleHint
               : '\u00a0'}
       </p>
       {composingText && (

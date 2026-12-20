@@ -16,6 +16,13 @@ import { RealExam } from './RealExam'
 import { Results } from './Results'
 import { TypingArea } from './TypingArea'
 
+import {
+  isChapterLevelDone,
+  isChapterLevelOpen,
+  loadChapterProgress,
+  markChapterLevelDone,
+  type ChapterProgress,
+} from '../lib/chapterProgress'
 import { useTheme } from '../hooks/useTheme'
 import { useTypingTest } from '../hooks/useTypingTest'
 import {
@@ -29,6 +36,7 @@ import { AccountProvider } from '../lib/accountContext'
 import { t, type UiLang } from '../lib/i18n'
 import {
   getKeyProgress,
+  starterKeyProgress,
   unlockReadiness,
   MIN_ACC_TO_UNLOCK,
   MIN_WPM_TO_UNLOCK,
@@ -133,10 +141,12 @@ function TypingDeskAppInner({
   /** When true, changing minutes also updates the word target. */
   const [wordsFollowMinutes, setWordsFollowMinutes] = useState(true)
   const [practiceStyle, setPracticeStyle] = useState<PracticeStyle>('lessons')
-  const [keyProgress, setKeyProgress] = useState(() => getKeyProgress())
+  const [keyProgress, setKeyProgress] = useState(() => starterKeyProgress())
   const [keySnap, setKeySnap] = useState<KeyPerfMap>({})
   const [selectedLearnKey, setSelectedLearnKey] = useState<string | null>(null)
   const [howOpen, setHowOpen] = useState(false)
+  const [chapterProgress, setChapterProgress] = useState<ChapterProgress>({})
+  const [examPhase, setExamPhase] = useState<'setup' | 'brief' | 'running' | 'done'>('setup')
   const [history, setHistory] = useState<TestResult[]>([])
   const [forceText, setForceText] = useState<string | null>(null)
   const view = pathname ? viewFromPath(pathname) : initialView
@@ -157,6 +167,7 @@ function TypingDeskAppInner({
     setPracticeStyle(loadPracticeStyle())
     setKeyProgress(getKeyProgress())
     setKeySnap(loadKeyStats())
+    setChapterProgress(loadChapterProgress())
   }, [])
 
   const goView = (id: View) => {
@@ -222,26 +233,64 @@ function TypingDeskAppInner({
     document.documentElement.lang = uiLang === 'hi' ? 'hi' : 'en'
   }, [uiLang])
 
-  // Practice chapters: strong finish → bump level (then chapter).
+  // Practice chapters: a strong counted finish unlocks the next level. Stay on the result.
   useEffect(() => {
     if (view !== 'practice' || practiceStyle !== 'chapters') return
     if (test.status !== 'finished' || !test.result || test.result.counted === false)
       return
     if (test.result.accuracy < MIN_ACC_TO_UNLOCK || test.result.netWpm < MIN_WPM_TO_UNLOCK)
       return
-    const levels = chapter.levels
-    const idx = levels.findIndex((l) => l.id === safeLevelId)
-    if (idx >= 0 && idx < levels.length - 1) {
-      setLevelId(levels[idx + 1]!.id)
-      return
-    }
-    const chIdx = PRACTICE_CHAPTERS.findIndex((c) => c.id === chapterId)
-    if (chIdx >= 0 && chIdx < PRACTICE_CHAPTERS.length - 1) {
-      selectChapter(PRACTICE_CHAPTERS[chIdx + 1]!.id)
-    }
+    setChapterProgress(markChapterLevelDone(chapterId, safeLevelId))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [test.status, test.result?.id])
   const copy = t(uiLang)
+
+  const chapterNextAction = () => {
+    if (!test.result || test.result.counted === false) return null
+    const passed =
+      test.result.accuracy >= MIN_ACC_TO_UNLOCK &&
+      test.result.netWpm >= MIN_WPM_TO_UNLOCK
+    if (!passed) {
+      return {
+        label: copy.practiceAgain,
+        note: copy.levelNeedMore
+          .replace('{acc}', String(MIN_ACC_TO_UNLOCK))
+          .replace('{wpm}', String(MIN_WPM_TO_UNLOCK)),
+        go: () => {
+          test.reset()
+          refreshHistory()
+        },
+      }
+    }
+    const levels = chapter.levels
+    const idx = levels.findIndex((l) => l.id === safeLevelId)
+    if (idx >= 0 && idx < levels.length - 1) {
+      const next = levels[idx + 1]!
+      return {
+        label: copy.nextLevel,
+        note: copy.levelPassed,
+        go: () => {
+          setLevelId(next.id)
+          test.reset()
+          refreshHistory()
+        },
+      }
+    }
+    const chIdx = PRACTICE_CHAPTERS.findIndex((c) => c.id === chapterId)
+    if (chIdx >= 0 && chIdx < PRACTICE_CHAPTERS.length - 1) {
+      const nextCh = PRACTICE_CHAPTERS[chIdx + 1]!
+      return {
+        label: copy.nextChapter,
+        note: copy.levelPassed,
+        go: () => {
+          selectChapter(nextCh.id)
+          test.reset()
+          refreshHistory()
+        },
+      }
+    }
+    return null
+  }
 
   const clearForceText = () => setForceText(null)
   const replayMistakes = (words: string[]) => {
@@ -390,20 +439,18 @@ function TypingDeskAppInner({
           label={copy.accuracy}
           value={test.status === 'idle' ? '—' : `${test.liveAcc}%`}
         />
-        <span className="hidden sm:contents">
-          <LiveStat
-            label={copy.raw}
-            value={test.status === 'idle' ? '—' : String(test.liveRaw)}
-          />
-          <LiveStat
-            label={copy.correctWords}
-            value={test.status === 'idle' ? '—' : String(test.correctWords)}
-          />
-          <LiveStat
-            label={copy.incorrectWords}
-            value={test.status === 'idle' ? '—' : String(test.incorrectWords)}
-          />
-        </span>
+        <LiveStat
+          label={copy.raw}
+          value={test.status === 'idle' ? '—' : String(test.liveRaw)}
+        />
+        <LiveStat
+          label={copy.correctWords}
+          value={test.status === 'idle' ? '—' : String(test.correctWords)}
+        />
+        <LiveStat
+          label={copy.incorrectWords}
+          value={test.status === 'idle' ? '—' : String(test.incorrectWords)}
+        />
         {test.burstCount > 0 && (
           <LiveStat label={copy.lines} value={String(test.burstCount)} />
         )}
@@ -427,7 +474,16 @@ function TypingDeskAppInner({
           <LiveStat label={copy.pauseIn} value={`${test.idleSecLeft}s`} />
         )}
         {test.source && (
-          <span className="ml-auto text-xs text-pending">{test.source}</span>
+          <span className="ml-auto text-xs text-pending">
+            {uiLang === 'hi'
+              ? test.source
+                  .replace('Practice · Small letters, upper row', 'अभ्यास · छोटे अक्षर, ऊपरी पंक्ति')
+                  .replace('Practice · Small letters, lower row', 'अभ्यास · छोटे अक्षर, निचली पंक्ति')
+                  .replace('Practice · Both rows', 'अभ्यास · दोनों पंक्तियाँ')
+                  .replace('Practice · Capitals', 'अभ्यास · बड़े अक्षर')
+                  .replace('Practice · Punctuation', 'अभ्यास · विराम चिह्न')
+              : test.source}
+          </span>
         )}
         {!focusMode &&
           (view === 'practice' || view === 'learn' || view === 'exam') && (
@@ -490,8 +546,15 @@ function TypingDeskAppInner({
             imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
             composingText={test.composingText}
             armed={test.boxArmed}
+            idleHint={copy.startTypingHint}
+            pausedHint={copy.pausedHint}
+            inactiveHint={copy.boxInactiveHint}
+            hidePausedHint={test.status === 'paused'}
             onFocusRequest={() => test.armBox()}
           />
+          {view === 'learn' && (
+            <p className="mt-3 text-center text-sm text-ink-soft">{copy.learnWrongKey}</p>
+          )}
           {(view === 'learn' ||
             view === 'practice' ||
             (view === 'exam' && examKind === 'live' && examLang === 'english')) && (
@@ -507,6 +570,8 @@ function TypingDeskAppInner({
               onSelectKey={
                 view === 'learn' ? (key) => setSelectedLearnKey(key) : undefined
               }
+              allOpen={view !== 'learn'}
+              caption={view === 'learn' ? copy.kbCaptionLearn : copy.kbCaptionPractice}
             />
           )}
         </>
@@ -529,6 +594,11 @@ function TypingDeskAppInner({
             uiLang={uiLang}
             againLabel={view === 'learn' ? copy.nextAdaptive : undefined}
             unlockedKeys={test.unlockNotice?.unlocked ?? null}
+            chapterNext={
+              view === 'practice' && practiceStyle === 'chapters'
+                ? chapterNextAction()
+                : null
+            }
             onAgain={() => {
               clearForceText()
               test.reset()
@@ -604,6 +674,11 @@ function TypingDeskAppInner({
               <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">
                 {copy.brand}
               </h1>
+            )}
+            {view === 'learn' && (
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
+                {copy.startHere}
+              </p>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -688,6 +763,10 @@ function TypingDeskAppInner({
             </button>
             <p className="text-sm text-ink-soft">
               {copy.keysUnlocked} {keyProgress.unlockedCount}/{keyProgress.totalLetters}
+              {' · '}
+              {copy.unlockProgress
+                .replace('{ready}', String(keyProgress.readyCount))
+                .replace('{need}', String(keyProgress.needReadyForOne))}
             </p>
           </div>
         )}
@@ -715,7 +794,9 @@ function TypingDeskAppInner({
         </main>
       ) : (
         <>
-          <div className="rise-in-delay-1 mt-4 flex flex-wrap items-center gap-2">
+          <div className={`rise-in-delay-1 mt-4 flex flex-wrap items-center gap-2 ${
+            view === 'exam' && examKind === 'real' && examPhase !== 'setup' ? 'hidden' : ''
+          }`}>
             {view === 'exam' && (
               <>
                 <ModeChip
@@ -875,7 +956,10 @@ function TypingDeskAppInner({
                 open={howOpen}
                 title={copy.howItWorksTitle}
                 closeLabel={copy.close}
-                onClose={() => setHowOpen(false)}
+                onClose={() => {
+                  setHowOpen(false)
+                  test.armBox()
+                }}
               >
                 <p>{copy.adaptiveHint}</p>
                 <p>
@@ -964,6 +1048,9 @@ function TypingDeskAppInner({
                     label={copy.chaptersMode}
                   />
                 </div>
+                {controlsLocked && (
+                  <p className="text-sm text-ink-soft">{copy.modeLocked}</p>
+                )}
                 {practiceStyle === 'lessons' && !forceText && (
                   <div className="flex flex-wrap gap-2 border-t border-edge/70 pt-2.5">
                     {LEARN_LESSONS.map((lesson) => (
@@ -972,7 +1059,7 @@ function TypingDeskAppInner({
                         active={lessonId === lesson.id}
                         disabled={controlsLocked}
                         onClick={() => setLessonId(lesson.id)}
-                        label={lesson.title}
+                        label={lessonChipLabel(lesson.id, lesson.title, uiLang)}
                       />
                     ))}
                   </div>
@@ -991,16 +1078,40 @@ function TypingDeskAppInner({
                       ))}
                     </div>
                     <div className="flex flex-wrap gap-2">
-                      {chapter.levels.map((lv) => (
-                        <ModeChip
-                          key={lv.id}
-                          active={safeLevelId === lv.id}
-                          disabled={controlsLocked}
-                          onClick={() => setLevelId(lv.id)}
-                          label={lv.title}
-                        />
-                      ))}
+                      {chapter.levels.map((lv) => {
+                        const open = isChapterLevelOpen(chapterProgress, chapterId, lv.id)
+                        return (
+                          <ModeChip
+                            key={lv.id}
+                            active={safeLevelId === lv.id}
+                            disabled={controlsLocked || !open}
+                            onClick={() => {
+                              if (!open) return
+                              setLevelId(lv.id)
+                            }}
+                            label={lv.title}
+                          />
+                        )
+                      })}
                     </div>
+                    {(() => {
+                      const locked = chapter.levels.find(
+                        (lv) => !isChapterLevelOpen(chapterProgress, chapterId, lv.id),
+                      )
+                      if (!locked) return null
+                      const prev =
+                        chapter.levels.find((lv) => lv.id === locked.id - 1) ??
+                        chapter.levels[0]!
+                      return (
+                        <p className="text-sm text-ink-soft">
+                          {copy.levelLocked
+                            .replace('{level}', locked.title)
+                            .replace('{prev}', prev.title)
+                            .replace('{acc}', String(MIN_ACC_TO_UNLOCK))
+                            .replace('{wpm}', String(MIN_WPM_TO_UNLOCK))}
+                        </p>
+                      )
+                    })()}
                   </div>
                 )}
               </div>
@@ -1014,7 +1125,7 @@ function TypingDeskAppInner({
             </div>
           )}
 
-          {view === 'exam' && examKind === 'real' && (
+          {view === 'exam' && examKind === 'real' && examPhase === 'setup' && (
             <p className="mt-3 text-sm text-ink-soft rise-in">
               {copy.realExamHint}
             </p>
@@ -1023,7 +1134,7 @@ function TypingDeskAppInner({
           {view === 'exam' && examKind === 'real' ? (
             <div className="mt-6">
               <main className="desk-panel rise-in-delay-1 min-w-0 p-5 sm:p-8">
-                <RealExam uiLang={uiLang} />
+                <RealExam uiLang={uiLang} onPhase={setExamPhase} />
               </main>
             </div>
           ) : (
@@ -1052,6 +1163,16 @@ function TypingDeskAppInner({
     </div>
     </UiLangProvider>
   )
+}
+
+function lessonChipLabel(id: string, fallback: string, uiLang: UiLang) {
+  if (uiLang !== 'hi') return fallback
+  if (id === 'both-up') return 'छोटे अक्षर, ऊपरी पंक्ति'
+  if (id === 'both-down') return 'छोटे अक्षर, निचली पंक्ति'
+  if (id === 'both-mix') return 'दोनों पंक्तियाँ'
+  if (id === 'capitals') return 'बड़े अक्षर'
+  if (id === 'punctuation') return 'विराम चिह्न'
+  return fallback
 }
 
 function ModeChip({
