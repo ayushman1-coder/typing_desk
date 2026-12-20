@@ -239,7 +239,13 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
           </button>
         </div>
         {history.length === 0 ? (
-          <p className="mt-3 text-sm text-pending">{copy.finishAnalysis}</p>
+          <p className="mt-3 text-sm text-pending">
+            {mockCount > 0
+              ? uiLang === 'hi'
+                ? 'मॉक सहेजा गया है। अभ्यास रन सीखें या अभ्यास पूरा करने के बाद यहाँ दिखेंगे।'
+                : 'A mock is saved above. Practice runs appear here after you finish Learn or Practice.'
+              : copy.finishAnalysis}
+          </p>
         ) : (
           <ul className="mt-3 max-h-64 space-y-2 overflow-auto">
             {history.slice(0, 12).map((h) => (

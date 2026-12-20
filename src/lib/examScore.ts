@@ -327,8 +327,10 @@ export function compareExamText(
     errorBase === 'attempted'
       ? Math.max(1, typTok.words.length || attemptedWords)
       : Math.max(1, passageWords)
-  const errorPercent =
-    Math.round(((fullMistakes + halfMistakes / 2) * 100 * 10) / denom) / 10
+  const errorPercent = Math.min(
+    100,
+    Math.round(((fullMistakes + halfMistakes / 2) * 100 * 10) / denom) / 10,
+  )
 
   return {
     passageWords,
@@ -515,7 +517,7 @@ export function scoreExam(opts: {
   let shownComparison = comparison
   const units = passageUnits
   const typedWords = comparison.attemptedWords
-  let shownError = comparison.errorPercent
+  let shownError = Math.min(100, comparison.errorPercent)
   const target = speedTarget(opts.preset, opts.language, opts.customWpm)
   const reasons: string[] = []
   let marks: number | undefined
@@ -543,7 +545,7 @@ export function scoreExam(opts: {
     shownFull = attempt.fullMistakes
     shownHalf = attempt.halfMistakes
     shownComparison = comparisonForDisplay(opts.passage, attempt, false)
-    shownError = typedWords === 0 ? 0 : Math.round((attemptUnits * 1000) / typedWords) / 10
+    shownError = typedWords === 0 ? 0 : Math.min(100, Math.round((attemptUnits * 1000) / typedWords) / 10)
     formulaNote =
       'Exam net WPM = (keystrokes ÷ 5 − mistakes in the words typed) ÷ minutes. This notice does not publish an error percentage, so the mock qualifies on speed.'
     if (target > 0 && netWpm < target) {
@@ -556,7 +558,7 @@ export function scoreExam(opts: {
     shownHalf = attempt.halfMistakes
     shownComparison = comparisonForDisplay(opts.passage, attempt, false)
     netWpm = Math.max(0, Math.round(kd / 5 / minutes - attemptUnits / minutes))
-    shownError = typedWords === 0 ? 0 : Math.round((attemptUnits * 1000) / typedWords) / 10
+    shownError = typedWords === 0 ? 0 : Math.min(100, Math.round((attemptUnits * 1000) / typedWords) / 10)
     formulaNote =
       marking === 'delhi-mistakes'
         ? 'Speed uses characters with space. Mistakes may be up to 3% of words typed, rounded by the Delhi High Court rule.'
@@ -585,7 +587,7 @@ export function scoreExam(opts: {
     shownFull = attempt.fullMistakes
     shownHalf = attempt.halfMistakes
     shownComparison = comparisonForDisplay(opts.passage, attempt, false)
-    shownError = typedWords === 0 ? 0 : Math.round((attemptUnits * 1000) / typedWords) / 10
+    shownError = typedWords === 0 ? 0 : Math.min(100, Math.round((attemptUnits * 1000) / typedWords) / 10)
     netWpm = Math.max(0, Math.round((wordsTyped - 5 * charged) / minutes))
     formulaNote =
       'UPSSSC net speed = (words typed − 5 × mistakes after the first 5) ÷ minutes. Full mistake 1, half mistake 0.5.'
@@ -614,7 +616,7 @@ export function scoreExam(opts: {
     shownFull = attempt.fullMistakes
     shownHalf = attempt.halfMistakes
     shownComparison = comparisonForDisplay(opts.passage, attempt, false)
-    shownError = typedWords === 0 ? 0 : Math.round((attemptUnits * 1000) / typedWords) / 10
+    shownError = typedWords === 0 ? 0 : Math.min(100, Math.round((attemptUnits * 1000) / typedWords) / 10)
     marks = accuracy
     marksOutOf = 100
     const need = opts.language === 'hindi' ? 85 : 90
@@ -652,7 +654,7 @@ export function scoreExam(opts: {
     keyDepressionsPerHour: kph,
     fullMistakes: shownFull,
     halfMistakes: shownHalf,
-    errorPercent: shownError,
+    errorPercent: Math.min(100, shownError),
     qualified: reasons.length === 0,
     failReasons: reasons,
     comparison: shownComparison,

@@ -73,12 +73,12 @@ function lessonForKey(key: string): GuideAction {
     return { label: 'Open Practice · Punctuation', href: '/practice', lessonHint: 'punctuation' }
   }
   if ('zxcvbnm'.includes(lower)) {
-    return { label: 'Open Practice · Both · lower', href: '/practice', lessonHint: 'both-down' }
+    return { label: 'Open Practice · Small letters, lower row', href: '/practice', lessonHint: 'both-down' }
   }
   if ('qwertyuiop'.includes(lower)) {
-    return { label: 'Open Practice · Both · upper', href: '/practice', lessonHint: 'both-up' }
+    return { label: 'Open Practice · Small letters, upper row', href: '/practice', lessonHint: 'both-up' }
   }
-  return { label: 'Open Practice · Both · up+down', href: '/practice', lessonHint: 'both-mix' }
+  return { label: 'Open Practice · Both rows', href: '/practice', lessonHint: 'both-mix' }
 }
 
 /**
@@ -89,6 +89,7 @@ export function buildPersonalGuide(
   liveHistory?: TestResult[],
   sessionKeyStats: KeyPerfMap = {},
   mockCount = 0,
+  latestMock?: { presetName: string; netWpm: number; errorPercent: number; qualified: boolean } | null,
 ): GuideSnapshot {
   const history = liveHistory ?? loadHistory()
   const keys = mergeSession(loadKeyStats(), sessionKeyStats)
@@ -98,6 +99,29 @@ export function buildPersonalGuide(
   const bestNet = personalBest(history)
 
   if (runCount === 0 && Object.keys(keys).length === 0) {
+    if (mockCount > 0 && latestMock) {
+      const err = Math.min(100, latestMock.errorPercent)
+      return {
+        ready: true,
+        summary: `Saved mock: ${latestMock.presetName}, ${latestMock.netWpm} exam net WPM, ${err}% error, ${
+          latestMock.qualified ? 'qualified' : 'not qualified'
+        }.`,
+        avgNet: 0,
+        avgAcc: 0,
+        bestNet: 0,
+        runCount: 0,
+        weakKeys: [],
+        tips: [
+          {
+            id: 'after-mock',
+            priority: 'high',
+            title: latestMock.qualified ? 'Mock saved' : 'Review the mock you just sat',
+            body: `Your latest mock is saved on this device: ${latestMock.presetName}, ${latestMock.netWpm} exam net WPM and ${err}% error. Open Analysis for the mock history, or sit another mock.`,
+            action: { label: 'Open Analysis', href: '/analysis' },
+          },
+        ],
+      }
+    }
     return {
       ready: false,
       emptyReason:
@@ -179,7 +203,7 @@ export function buildPersonalGuide(
           ? 'Your last run averages'
           : `Your last ${recent.length || 'few'} runs average`
       } ${Math.round(recentAcc * 10) / 10}% accuracy. Slow 10–15% until you stay above 95%, then raise speed.`,
-      action: { label: 'Open Practice · Both · upper', href: '/practice', lessonHint: 'both-up' },
+      action: { label: 'Open Practice · Small letters, upper row', href: '/practice', lessonHint: 'both-up' },
     })
   }
 
@@ -204,7 +228,7 @@ export function buildPersonalGuide(
       priority: 'medium',
       title: 'Several keys need attention',
       body: `Focus order: ${cluster}. One short Learn burst on each is better than racing Exam with the same mistakes.`,
-      action: { label: 'Open Practice · Both · up+down', href: '/practice', lessonHint: 'both-mix' },
+      action: { label: 'Open Practice · Both rows', href: '/practice', lessonHint: 'both-mix' },
     })
   }
 

@@ -33,6 +33,9 @@ const all = PRACTICE_CHAPTERS.flatMap((ch) =>
   ch.levels.flatMap((l) => l.words.map((w) => w.replace(/[^a-z]/gi, '').toLowerCase())),
 )
 if (new Set(all).size !== all.length) fails.push('curriculum has repeated stems')
+for (const bad of ['usr', 'tue', 'eur', 'aug', 'oct', 'dec', 'jan', 'nov', 'rss', 'usa', 'url', 'dvd']) {
+  if (all.includes(bad)) fails.push(`chapter token ${bad} is not an ordinary word`)
+}
 
 if (ENGLISH_PASSAGES.length < 30) fails.push('need 30 English passages')
 if (HINDI_PASSAGES.length < 30) fails.push('need 30 Hindi passages')

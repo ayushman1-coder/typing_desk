@@ -8,6 +8,8 @@ type Props = {
   targetKey: string | null
   pressedKey: string | null
   onSelectKey?: (key: string) => void
+  caption?: string
+  allOpen?: boolean
 }
 
 function normalizeTarget(key: string | null): string | null {
@@ -23,6 +25,8 @@ export function LearnKeyboard({
   targetKey,
   pressedKey,
   onSelectKey,
+  caption,
+  allOpen = false,
 }: Props) {
   const target = normalizeTarget(targetKey)
   const pressed = normalizeTarget(pressedKey)
@@ -102,7 +106,10 @@ export function LearnKeyboard({
         ))}
       </div>
       <p className="mt-3 text-center text-xs text-ink-soft">
-        Raised keys are open. Faded keys are locked. The accent key is the next character to type.
+        {caption ??
+          (allOpen
+            ? 'All keys are open. The accent key is the next character to type.'
+            : 'Raised keys are open. Faded keys are locked. The accent key is the next character to type.')}
       </p>
     </section>
   )

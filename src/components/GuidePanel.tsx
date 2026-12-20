@@ -23,6 +23,7 @@ import {
   type Onboarding,
 } from '../lib/examStorage'
 import { t, type UiLang } from '../lib/i18n'
+import { formatDayMonthYear, parseDayMonthYear } from '../lib/dates'
 import type { KeyPerfMap } from '../lib/keyStats'
 import type { TestResult } from '../lib/stats'
 
@@ -47,22 +48,48 @@ export function GuidePanel({
   const [editing, setEditing] = useState(false)
   const [mocks, setMocks] = useState<ExamMock[]>([])
   const [streak, setStreak] = useState({ count: 0, lastDay: '' })
+  const [examDateText, setExamDateText] = useState('')
+  const [examDateError, setExamDateError] = useState('')
 
   useEffect(() => {
     const saved = loadOnboarding()
     setOnboard(saved)
     setDraft(saved ?? DEFAULT_ONBOARDING)
+    setExamDateText(saved?.examDate ? formatDayMonthYear(saved.examDate) : '')
     setEditing(!saved)
     setMocks(loadMocks())
     setStreak(loadStreak())
     setTick((t) => t + 1)
   }, [liveHistory, sessionKeyStats])
 
-  const guide = useMemo(
-    () => buildPersonalGuide(liveHistory, sessionKeyStats, mocks.length),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [liveHistory, sessionKeyStats, tick, mocks.length],
-  )
+  const guide = useMemo(() => {
+    // Wait until local storage is read so server HTML matches the first client paint.
+    if (tick === 0) {
+      return {
+        ready: false,
+        summary: 'No personal data yet',
+        avgNet: 0,
+        avgAcc: 0,
+        bestNet: 0,
+        runCount: 0,
+        weakKeys: [],
+        tips: [],
+      }
+    }
+    return buildPersonalGuide(
+      liveHistory,
+      sessionKeyStats,
+      mocks.length,
+      mocks[0]
+        ? {
+            presetName: mocks[0].presetName,
+            netWpm: mocks[0].score.netWpm,
+            errorPercent: Math.min(100, mocks[0].score.errorPercent),
+            qualified: mocks[0].score.qualified,
+          }
+        : null,
+    )
+  }, [liveHistory, sessionKeyStats, tick, mocks])
 
   const go = (tip: GuideTip) => {
     if (!tip.action) return
@@ -97,7 +124,13 @@ export function GuidePanel({
             className="mt-4 space-y-3"
             onSubmit={(e) => {
               e.preventDefault()
-              const next = { ...draft, category: 'UR' as const }
+              const parsed = parseDayMonthYear(examDateText)
+              if (parsed == null) {
+                setExamDateError(copy.examDateHint)
+                return
+              }
+              setExamDateError('')
+              const next = { ...draft, examDate: parsed, category: 'UR' as const }
               saveOnboarding(next)
               setOnboard(next)
               setEditing(false)
@@ -150,11 +183,20 @@ export function GuidePanel({
             <label className="block text-sm text-ink-soft">
               {copy.examDate}
               <input
-                type="date"
+                type="text"
+                inputMode="numeric"
+                placeholder="DD/MM/YYYY"
+                aria-label={copy.examDateHint}
                 className="mt-1 w-full rounded-xl border border-edge bg-panel-muted px-3 py-2 text-ink"
-                value={draft.examDate}
-                onChange={(e) => setDraft((d) => ({ ...d, examDate: e.target.value }))}
+                value={examDateText}
+                onChange={(e) => {
+                  setExamDateText(e.target.value)
+                  setExamDateError('')
+                }}
               />
+              <span className="mt-1 block text-xs text-pending">
+                {examDateError || copy.examDateHint}
+              </span>
             </label>
             <button
               type="submit"
@@ -173,12 +215,15 @@ export function GuidePanel({
               </h2>
               <p className="text-sm text-ink-soft">
                 {onboard.language}
-                {onboard.examDate ? ` · ${onboard.examDate}` : ''}
+                {onboard.examDate ? ` · ${formatDayMonthYear(onboard.examDate)}` : ''}
               </p>
             </div>
             <button
               type="button"
-              onClick={() => setEditing(true)}
+              onClick={() => {
+                setExamDateText(onboard.examDate ? formatDayMonthYear(onboard.examDate) : '')
+                setEditing(true)
+              }}
               className="rounded-xl border border-edge px-3 py-1.5 text-sm"
             >
               {copy.editTarget}
@@ -193,7 +238,7 @@ export function GuidePanel({
             {copy.gapTitle}
           </p>
           <p className="mt-2 text-sm text-ink">
-            {copy.youLine}: {you.n ? `${you.wpm} ${copy.youExamNet}, ${you.error}% ${copy.errorsWord}` : copy.noMocksYet}.{' '}
+            {copy.youLine}: {you.n ? `${you.wpm} ${copy.youExamNet}, ${Math.min(100, you.error)}% ${copy.errorsWord}` : copy.noMocksYet}.{' '}
             {copy.targetLine}: {target.wpm ? `${target.wpm} ${copy.wpmUnit}, ` : ''}
             {copy.underErrors} {target.error}% {copy.errorsWord}.
           </p>
@@ -220,7 +265,7 @@ export function GuidePanel({
         <div className="desk-panel p-5">
           <p className="font-display text-lg font-bold text-ink">{copy.streak}</p>
           <p className="mt-2 font-display text-3xl font-bold text-teal">{streak.count}</p>
-          <p className="text-xs text-pending">{streak.lastDay || '—'}</p>
+          <p className="text-xs text-pending">{streak.lastDay ? formatDayMonthYear(streak.lastDay) : '—'}</p>
         </div>
       </div>
 

@@ -17,6 +17,7 @@ export function HowItWorks({ open, title, closeLabel, children, onClose }: Props
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault()
+        e.stopImmediatePropagation()
         onClose()
       }
     }

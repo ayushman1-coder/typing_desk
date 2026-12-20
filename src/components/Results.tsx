@@ -21,6 +21,7 @@ type Props = {
     letters: { key: string; ready: boolean }[]
   } | null
   nextLetters?: string[]
+  chapterNext?: { label: string; note: string; go: () => void } | null
 }
 
 export function Results({
@@ -36,6 +37,7 @@ export function Results({
   previous = null,
   unlock = null,
   nextLetters = [],
+  chapterNext = null,
 }: Props) {
   const copy = t(uiLang)
   const vsBest =
@@ -226,11 +228,26 @@ export function Results({
           </div>
         )}
 
+        {chapterNext && (
+          <p className="mt-4 text-sm text-ink-soft">{chapterNext.note}</p>
+        )}
+
         <div className="mt-6 flex flex-wrap gap-3">
+          {chapterNext && (
+            <button
+              type="button"
+              onClick={chapterNext.go}
+              className="pulse-cta rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong transition hover:opacity-90"
+            >
+              {chapterNext.label}
+            </button>
+          )}
           <button
             type="button"
             onClick={onAgain}
-            className="pulse-cta rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong transition hover:opacity-90"
+            className={`${
+              chapterNext ? 'rounded-xl border border-edge bg-panel-muted text-ink' : 'pulse-cta bg-teal text-on-strong'
+            } px-5 py-2.5 text-sm font-semibold transition hover:opacity-90`}
           >
             {againLabel ?? copy.practiceAgain}
           </button>

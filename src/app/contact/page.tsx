@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
+import { SiteLinks } from '../../components/SiteLinks'
 import { SITE } from '../../lib/site'
 
 export const metadata: Metadata = {
@@ -100,11 +101,9 @@ export default function ContactPage() {
         </ol>
       </section>
 
-      <p className="mt-10 text-sm text-pending">
-        <Link href="/" className="font-semibold text-teal hover:underline">
-          ← Back to Learn
-        </Link>
-        {' · '}
+      <SiteLinks />
+
+      <p className="mt-6 text-sm text-pending">
         <Link href="/privacy" className="font-semibold text-teal hover:underline">
           Privacy
         </Link>
