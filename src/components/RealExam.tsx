@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
+  briefSchemeOf,
+  customBriefScheme,
   durationFor,
   EXAM_PRESETS,
   getPreset,
@@ -38,7 +40,7 @@ import {
   type RemingtonState,
 } from '../lib/remington'
 
-type Phase = 'setup' | 'running' | 'done'
+type Phase = 'setup' | 'brief' | 'running' | 'done'
 
 /** Scoring uses UR error limits; category is no longer chosen in the UI. */
 const SCORE_CATEGORY: ExamCategory = 'UR'
@@ -109,7 +111,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
   }, [left, phase])
 
   useEffect(() => {
-    if (phase !== 'running') {
+    if (phase !== 'running' && phase !== 'brief') {
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => undefined)
       }
@@ -117,12 +119,22 @@ export function RealExam({ uiLang, onSaved }: Props) {
     }
     const previous = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    const focusId = window.setTimeout(() => boxRef.current?.focus({ preventScroll: true }), 40)
+    const focusId =
+      phase === 'running'
+        ? window.setTimeout(() => boxRef.current?.focus({ preventScroll: true }), 40)
+        : 0
     return () => {
       document.body.style.overflow = previous
-      window.clearTimeout(focusId)
+      if (focusId) window.clearTimeout(focusId)
+      if (phase !== 'running' && document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => undefined)
+      }
     }
   }, [phase])
+
+  const openBrief = () => {
+    setPhase('brief')
+  }
 
   const start = () => {
     const lang =
@@ -261,6 +273,79 @@ export function RealExam({ uiLang, onSaved }: Props) {
     )
   }
 
+  if (phase === 'brief') {
+    const examLang =
+      presetId === 'custom'
+        ? custom.language
+        : preset.language === 'english' || preset.language === 'hindi'
+          ? preset.language
+          : language
+    const stored =
+      presetId === 'custom'
+        ? customBriefScheme(custom, uiLang)
+        : briefSchemeOf(preset, uiLang)
+    const lines =
+      preset.language === 'either' && presetId !== 'custom'
+        ? [
+            uiLang === 'hi'
+              ? examLang === 'hindi'
+                ? 'इस मॉक में हिंदी टाइप होगी'
+                : 'इस मॉक में अंग्रेज़ी टाइप होगी'
+              : examLang === 'hindi'
+                ? 'This mock uses Hindi'
+                : 'This mock uses English',
+            ...stored,
+          ]
+        : stored
+    return createPortal(
+      <div
+        className="fixed inset-0 z-[80] flex h-[100dvh] flex-col bg-[var(--desk)] text-ink"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="exam-brief-title"
+      >
+        <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-4 py-5 sm:px-6 sm:py-8">
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <p className="text-[11px] uppercase tracking-wider text-pending">
+              {uiLang === 'hi' ? preset.nameHi : preset.name}
+            </p>
+            <h2 id="exam-brief-title" className="mt-1 font-display text-2xl font-bold text-ink">
+              {copy.examBriefTitle}
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-ink-soft">{copy.examBriefLead}</p>
+            <div className="mt-4 rounded-xl border border-edge bg-panel px-4 py-4">
+              <p className="text-[11px] uppercase tracking-wider text-pending">
+                {copy.markingScheme}
+              </p>
+              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-ink">
+                {lines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className="mt-4 flex shrink-0 flex-wrap gap-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+            <button
+              type="button"
+              onClick={() => setPhase('setup')}
+              className="min-h-11 rounded-xl border border-edge px-5 py-2.5 text-sm font-semibold text-ink"
+            >
+              {copy.examBriefBack}
+            </button>
+            <button
+              type="button"
+              onClick={start}
+              className="min-h-11 rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong"
+            >
+              {copy.examBriefConfirm}
+            </button>
+          </div>
+        </div>
+      </div>,
+      document.body,
+    )
+  }
+
   if (phase === 'running') {
     const examFont = hindiExam
       ? '"Noto Sans Devanagari", sans-serif'
@@ -356,14 +441,6 @@ export function RealExam({ uiLang, onSaved }: Props) {
             {copy.checkNotice}
           </a>
         </p>
-        <div className="mt-3 rounded-xl border border-edge bg-panel px-3 py-3">
-          <p className="text-[11px] uppercase tracking-wider text-pending">
-            {uiLang === 'hi' ? 'अंकन योजना' : 'Marking scheme'}
-          </p>
-          <p className="mt-1 text-sm leading-6 text-ink-soft">
-            {uiLang === 'hi' ? preset.schemeHi : preset.scheme}
-          </p>
-        </div>
         <p className="mt-2 text-xs text-pending">
           {uiLang === 'hi'
             ? 'ये नमूना अभ्यास पत्र हैं। इन्हें सूचना या कोचिंग अनुच्छेद से नहीं लिया गया है। असली अनुच्छेद परीक्षा के दिन दिए जाते हैं।'
@@ -470,7 +547,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
 
       <button
         type="button"
-        onClick={start}
+        onClick={openBrief}
         className="min-h-11 rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong"
       >
         {copy.startExam}
