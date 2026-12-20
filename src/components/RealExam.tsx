@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   durationFor,
   EXAM_PRESETS,
@@ -73,6 +74,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
 
   const preset = getPreset(presetId)
   const hindiExam = language === 'hindi'
+  const backspaceAllowed = presetId === 'custom' ? custom.backspace : preset.backspace
   const durationMin =
     presetId === 'custom' ? custom.durationMin : durationFor(preset, SCORE_CATEGORY)
   useEffect(() => {
@@ -106,13 +108,35 @@ export function RealExam({ uiLang, onSaved }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [left, phase])
 
+  useEffect(() => {
+    if (phase !== 'running') {
+      if (document.fullscreenElement) {
+        void document.exitFullscreen().catch(() => undefined)
+      }
+      return
+    }
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const focusId = window.setTimeout(() => boxRef.current?.focus({ preventScroll: true }), 40)
+    return () => {
+      document.body.style.overflow = previous
+      window.clearTimeout(focusId)
+    }
+  }, [phase])
+
   const start = () => {
-    const lang = presetId === 'custom' ? custom.language : language
-    const built = buildBankText(lang, Math.floor(Math.random() * 30), {
+    const lang =
+      presetId === 'custom'
+        ? custom.language
+        : preset.language === 'english' || preset.language === 'hindi'
+          ? preset.language
+          : language
+    const built = buildBankText(lang, passageStart(presetId), {
       targetKeyDepressions: preset.targetKeyDepressions,
       targetWords:
         presetId === 'custom' ? custom.targetWords : preset.targetWords,
     })
+    setLanguage(lang)
     setPassage(built.text)
     setSource(built.source)
     setTyped('')
@@ -125,7 +149,10 @@ export function RealExam({ uiLang, onSaved }: Props) {
     finishingRef.current = false
     setPhase('running')
     setMock(null)
-    window.setTimeout(() => boxRef.current?.focus({ preventScroll: true }), 50)
+    // Fullscreen must be requested inside the click, before the browser drops the gesture.
+    if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      void document.documentElement.requestFullscreen().catch(() => undefined)
+    }
   }
 
   const finish = () => {
@@ -179,7 +206,7 @@ export function RealExam({ uiLang, onSaved }: Props) {
       e.preventDefault()
       return
     }
-    if (e.key === 'Backspace') {
+    if (e.key === 'Backspace' && !backspaceAllowed) {
       e.preventDefault()
       return
     }
@@ -188,9 +215,14 @@ export function RealExam({ uiLang, onSaved }: Props) {
       return
     }
     if (!(hindiExam && layout === 'remington')) return
-    if (e.key.length !== 1) return
+    if (e.key !== 'Backspace' && e.key.length !== 1) return
+    if (e.key === 'Backspace' && !backspaceAllowed) return
     e.preventDefault()
-    remRef.current = remingtonType(remRef.current, e.key.toLowerCase(), e.shiftKey)
+    remRef.current = remingtonType(
+      remRef.current,
+      e.key === 'Backspace' ? 'Backspace' : e.key.toLowerCase(),
+      e.shiftKey,
+    )
     setTyped(remRef.current.text)
     noteStroke()
   }
@@ -215,7 +247,10 @@ export function RealExam({ uiLang, onSaved }: Props) {
     }
     return remingtonSequenceForRemaining(remainingAfterTyped(passage, typed))
   }, [hindiExam, passage, typed, phase, layout])
-  const nextHint = remSeq.cluster || remainingAfterTyped(passage, typed)[0] || null
+  const nextHint =
+    hindiExam && layout === 'remington'
+      ? remSeq.cluster || remainingAfterTyped(passage, typed)[0] || null
+      : remainingAfterTyped(passage, typed)[0] || null
 
   const kbLayout: KeyboardLayout =
     hindiExam && layout === 'remington' ? 'remington' : hindiExam ? 'hindi' : 'english'
@@ -227,74 +262,76 @@ export function RealExam({ uiLang, onSaved }: Props) {
   }
 
   if (phase === 'running') {
-    return (
-      <div className="space-y-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+    const examFont = hindiExam
+      ? '"Noto Sans Devanagari", sans-serif'
+      : 'var(--font-mono)'
+    return createPortal(
+      <div className="fixed inset-0 z-[80] flex h-[100dvh] flex-col bg-[var(--desk)] text-ink">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-edge bg-panel px-4 py-3 sm:px-6">
           <div>
-            <p className="text-[11px] uppercase tracking-wider text-pending">{copy.timeLeft}</p>
+            <p className="text-[11px] uppercase tracking-wider text-pending">
+              {uiLang === 'hi' ? preset.nameHi : preset.name}
+            </p>
             <p className="font-display text-3xl font-bold tabular-nums text-teal">
               {formatClock(left)}
             </p>
           </div>
-          <p className="text-xs text-pending">{source}</p>
+          <p className="max-w-[14rem] text-right text-xs text-pending sm:max-w-md">
+            {uiLang === 'hi' ? 'नमूना प्रश्नपत्र' : 'Sample paper'}
+          </p>
           <button
             type="button"
             onClick={finish}
-            className="min-h-11 rounded-xl bg-teal px-4 py-2 text-sm font-semibold text-on-strong"
+            className="min-h-11 rounded-xl bg-teal px-5 py-2 text-sm font-semibold text-on-strong"
           >
             {copy.submit}
           </button>
         </div>
-        <div>
-          <p className="mb-1 text-[11px] uppercase tracking-wider text-pending">{copy.passage}</p>
-          <div
-            className="max-h-56 overflow-auto rounded border border-edge bg-panel-muted p-4 text-[15px] leading-7 text-ink sm:max-h-72 sm:text-base"
-            style={{
-              fontFamily: hindiExam
-                ? '"Noto Sans Devanagari", sans-serif'
-                : 'var(--font-mono)',
-            }}
-          >
-            {passage}
+        <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 sm:px-6">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <p className="mb-1 shrink-0 text-[11px] uppercase tracking-wider text-pending">{copy.passage}</p>
+            <div
+              className="min-h-0 flex-1 overflow-auto rounded border border-edge bg-panel p-4 text-[15px] leading-7 text-ink sm:text-base"
+              style={{ fontFamily: examFont }}
+            >
+              {passage}
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-col">
+            <p className="mb-1 text-[11px] uppercase tracking-wider text-pending">{copy.typeHere}</p>
+            <textarea
+              ref={boxRef}
+              value={typed}
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
+              autoComplete="off"
+              lang={hindiExam ? 'hi' : 'en'}
+              onPaste={(e) => e.preventDefault()}
+              onDrop={(e) => e.preventDefault()}
+              onKeyDown={onBoxKeyDown}
+              onChange={(e) => {
+                if (hindiExam && layout === 'remington') return
+                setTyped(e.target.value)
+                noteStroke()
+              }}
+              className="h-32 w-full resize-none rounded border border-edge bg-panel p-4 text-[15px] leading-7 text-ink outline-none focus:border-teal sm:h-36 sm:text-base"
+              style={{ fontFamily: examFont }}
+            />
+          </div>
+          <div className="shrink-0 pb-2">
+            <FingerMap
+              targetKey={nextHint}
+              pressedKey={null}
+              layout={kbLayout}
+              remingtonHint={hindiExam && layout === 'remington' ? remSeq.strokes : []}
+              remingtonSpoken={hindiExam && layout === 'remington' ? remSeq.spoken : ''}
+              uiLang={uiLang}
+            />
           </div>
         </div>
-        <div>
-          <p className="mb-1 text-[11px] uppercase tracking-wider text-pending">{copy.typeHere}</p>
-          <textarea
-            ref={boxRef}
-            value={typed}
-            spellCheck={false}
-            autoCorrect="off"
-            autoCapitalize="off"
-            autoComplete="off"
-            lang={hindiExam ? 'hi' : 'en'}
-            onPaste={(e) => e.preventDefault()}
-            onDrop={(e) => e.preventDefault()}
-            onKeyDown={onBoxKeyDown}
-            onChange={(e) => {
-              if (hindiExam && layout === 'remington') return
-              setTyped(e.target.value)
-              noteStroke()
-            }}
-            className="min-h-40 w-full resize-y rounded border border-edge bg-panel-muted p-4 text-[15px] leading-7 text-ink outline-none focus:border-teal sm:min-h-48 sm:text-base"
-            style={{
-              fontFamily: hindiExam
-                ? '"Noto Sans Devanagari", sans-serif'
-                : 'var(--font-mono)',
-            }}
-          />
-        </div>
-        {hindiExam && (
-          <FingerMap
-            targetKey={nextHint}
-            pressedKey={null}
-            layout={kbLayout}
-            remingtonHint={layout === 'remington' ? remSeq.strokes : []}
-            remingtonSpoken={layout === 'remington' ? remSeq.spoken : ''}
-            uiLang={uiLang}
-          />
-        )}
-      </div>
+      </div>,
+      document.body,
     )
   }
 
@@ -328,6 +365,11 @@ export function RealExam({ uiLang, onSaved }: Props) {
           >
             {copy.checkNotice}
           </a>
+        </p>
+        <p className="mt-1 text-xs text-pending">
+          {uiLang === 'hi'
+            ? 'ये नमूना कार्यालय अनुच्छेद हैं। आयोग असली टाइपिंग अनुच्छेद प्रकाशित नहीं करता।'
+            : 'These are sample office papers. The Commission does not publish the real typing passages.'}
         </p>
       </div>
 
@@ -377,7 +419,9 @@ export function RealExam({ uiLang, onSaved }: Props) {
         </div>
       )}
 
-      <p className="text-sm text-ink-soft">{copy.noBackspaceFinal}</p>
+      <p className="text-sm text-ink-soft">
+        {backspaceAllowed ? copy.backspace : copy.noBackspaceFinal}
+      </p>
 
       {presetId === 'custom' && (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -517,6 +561,22 @@ function NumField({
       />
     </label>
   )
+}
+
+function passageStart(presetId: ExamPresetId): number {
+  const pools: Partial<Record<ExamPresetId, number[]>> = {
+    'ssc-cgl-dest': [0, 23, 24],
+    'ssc-chsl-ldc-en': [14, 23, 0],
+    'ssc-chsl-ldc-hi': [14, 23, 0],
+    'ssc-chsl-deo': [14, 0, 23],
+    'cpct-en': [13, 3],
+    'cpct-hi': [13, 3],
+    'high-court': [12, 11],
+    railway: [4, 23],
+  }
+  const pool = pools[presetId]
+  if (!pool) return Math.floor(Math.random() * 30)
+  return pool[Math.floor(Math.random() * pool.length)] ?? 0
 }
 
 function formatClock(total: number) {

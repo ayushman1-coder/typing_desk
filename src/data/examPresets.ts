@@ -1,4 +1,4 @@
-import { OFFICIAL_NOTICE_URL } from './examRules'
+import { CGL_NOTICE_URL, CHSL_NOTICE_URL, OFFICIAL_NOTICE_URL } from './examRules'
 
 export type ExamCategory = 'UR' | 'OBC' | 'EWS' | 'SC' | 'ST' | 'PwD'
 
@@ -66,7 +66,7 @@ export const EXAM_PRESETS: ExamPreset[] = [
     kdPerHour: 8000,
     maxErrorPct: { UR: 20, OBC: 25, EWS: 25, SC: 30, ST: 30, PwD: 30 },
     errorBase: 'passage',
-    noticeUrl: OFFICIAL_NOTICE_URL,
+    noticeUrl: CGL_NOTICE_URL,
   },
   {
     id: 'ssc-chsl-ldc-en',
@@ -86,7 +86,7 @@ export const EXAM_PRESETS: ExamPreset[] = [
     kdPerHour: 0,
     maxErrorPct: { UR: 7, OBC: 10, EWS: 10, SC: 10, ST: 10, PwD: 10 },
     errorBase: 'passage',
-    noticeUrl: OFFICIAL_NOTICE_URL,
+    noticeUrl: CHSL_NOTICE_URL,
   },
   {
     id: 'ssc-chsl-ldc-hi',
@@ -106,7 +106,7 @@ export const EXAM_PRESETS: ExamPreset[] = [
     kdPerHour: 0,
     maxErrorPct: { UR: 7, OBC: 10, EWS: 10, SC: 10, ST: 10, PwD: 10 },
     errorBase: 'passage',
-    noticeUrl: OFFICIAL_NOTICE_URL,
+    noticeUrl: CHSL_NOTICE_URL,
   },
   {
     id: 'ssc-chsl-deo',
@@ -126,7 +126,7 @@ export const EXAM_PRESETS: ExamPreset[] = [
     kdPerHour: 8000,
     maxErrorPct: { UR: 5, OBC: 5, EWS: 5, SC: 5, ST: 5, PwD: 5 },
     errorBase: 'passage',
-    noticeUrl: OFFICIAL_NOTICE_URL,
+    noticeUrl: CHSL_NOTICE_URL,
   },
   {
     id: 'cpct-en',
@@ -186,7 +186,7 @@ export const EXAM_PRESETS: ExamPreset[] = [
     kdPerHour: 0,
     maxErrorPct: { UR: 8, OBC: 10, EWS: 10, SC: 12, ST: 12, PwD: 12 },
     errorBase: 'passage',
-    noticeUrl: OFFICIAL_NOTICE_URL,
+    noticeUrl: 'https://delhihighcourt.nic.in/',
   },
   {
     id: 'railway',
@@ -207,7 +207,7 @@ export const EXAM_PRESETS: ExamPreset[] = [
     kdPerHour: 0,
     maxErrorPct: { UR: 7, OBC: 10, EWS: 10, SC: 10, ST: 10, PwD: 10 },
     errorBase: 'passage',
-    noticeUrl: 'https://indianrailways.gov.in/',
+    noticeUrl: 'https://www.rrbcdg.gov.in/',
   },
   {
     id: 'custom',

@@ -130,8 +130,11 @@ export const HALF_MISTAKE_KINDS: MistakeKind[] = [
 ]
 
 /** Official-notification reminder shown on every preset. */
-export const OFFICIAL_NOTICE_URL =
-  'https://ssc.gov.in/home/circulars'
+export const OFFICIAL_NOTICE_URL = 'https://ssc.gov.in/'
+export const CGL_NOTICE_URL =
+  'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf'
+export const CHSL_NOTICE_URL =
+  'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2026.pdf'
 
 export function mistakeWeight(kind: MistakeKind): number {
   return EXAM_MISTAKE_RULES[kind].severity === 'full' ? 1 : 0.5

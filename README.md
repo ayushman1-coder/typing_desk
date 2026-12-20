@@ -24,7 +24,7 @@ No account required. Progress stays in the browser. Install as a PWA for offline
 | --- | --- |
 | **Learn** | Adaptive unlock path — real words from unlocked keys (home row → full alphabet at ~95% accuracy) |
 | **Practice** | Mixed words (both upper / lower / mix) and chapter drills for speed after keys unlock |
-| **Exam** | Real-exam mocks — passage above, empty box, no backspace, SSC/CPCT-style scoring |
+| **Exam** | Real-exam mocks — Start mock opens a full exam screen, passage above the typing box, SSC/CPCT-style scoring |
 | **Hindi** | Remington Gail + InScript layouts, Hindi UI |
 | **Analysis** | Heatmaps, improved-this-week / still-weak keys, streaks |
 | **Optional sync** | Google Sign-In + Postgres when configured |
