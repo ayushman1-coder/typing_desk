@@ -5,7 +5,6 @@ import { KeyDetail } from './KeyDetail'
 import { displayKey, KEYBOARD_ROWS } from '../lib/keyLayout'
 import {
   assignStrengthTiers,
-  clearKeyStats,
   emptyPerf,
   keyAccuracy,
   keySpeedWpm,
@@ -20,24 +19,17 @@ import {
 import {
   averageAccuracy,
   averageWpm,
-  clearHistory,
+  clearAllProgress,
   formatModeLabel,
   loadHistory,
   personalBest,
-  statsByMode,
 } from '../lib/storage'
 import type { TestResult } from '../lib/stats'
 import { MockAnalysis } from './MockAnalysis'
 import { t, type UiLang } from '../lib/i18n'
 import { averagesByLanguage } from '../lib/dailyPlan'
 import { loadMocks } from '../lib/examStorage'
-import { clearKeyStage } from '../lib/keyProgress'
-import {
-  clearKeySnapshots,
-  improvedKeysThisWeek,
-  recordKeySnapshot,
-  stillWeakKeys,
-} from '../lib/keySnapshots'
+import { recordKeySnapshot, stillWeakKeys } from '../lib/keySnapshots'
 
 type Props = {
   sessionKeyStats?: KeyPerfMap
@@ -54,13 +46,16 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
     english: { wpm: 0, error: 0, n: 0 },
     hindi: { wpm: 0, error: 0, n: 0 },
   }))
+  const [mockCount, setMockCount] = useState(0)
 
   useEffect(() => {
     const stats = loadKeyStats()
     setStored(stats)
     recordKeySnapshot(stats)
     setHistory(liveHistory ?? loadHistory())
-    setLangAvgs(averagesByLanguage(loadMocks()))
+    const mocks = loadMocks()
+    setLangAvgs(averagesByLanguage(mocks))
+    setMockCount(mocks.length)
   }, [liveHistory, sessionKeyStats])
 
   const merged = useMemo(() => {
@@ -101,7 +96,6 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         }
       })
       .filter((r) => r.total >= MIN_KEY_HITS)
-      .sort((a, b) => a.strength - b.strength)
   }, [merged, maxWpm])
 
   const tiers = useMemo(
@@ -109,56 +103,29 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
     [ranked],
   )
 
-  const byTier = useMemo(() => {
-    const groups: Record<Exclude<StrengthTier, 'insufficient'>, typeof ranked> = {
-      'super-strong': [],
-      strong: [],
-      average: [],
-      weak: [],
-      'more-weak': [],
-    }
-    for (const r of ranked) {
-      const t = tiers[r.key]
-      if (t && t !== 'insufficient') groups[t].push(r)
-    }
-    return groups
-  }, [ranked, tiers])
-
   const best = personalBest(history)
   const avg = averageWpm(history)
   const avgAcc = averageAccuracy(history)
-  const totalCorrectWords = history.reduce((s, h) => s + (h.correctWords ?? 0), 0)
-  const totalIncorrectWords = history.reduce(
-    (s, h) => s + (h.incorrectWords ?? 0),
-    0,
-  )
-  const wordTotal = totalCorrectWords + totalIncorrectWords
-  const wordAccuracy =
-    wordTotal === 0
-      ? 0
-      : Math.round((totalCorrectWords / wordTotal) * 1000) / 10
-  const bestRaw =
-    history.length === 0 ? 0 : Math.max(...history.map((h) => h.rawWpm))
-  const avgRaw =
-    history.length === 0
-      ? 0
-      : Math.round(
-          history.slice(0, 10).reduce((s, h) => s + h.rawWpm, 0) /
-            Math.min(10, history.length),
-        )
-  const modeStats = statsByMode(history)
-  const pendingKeys = Object.values(merged).filter(
-    (p) => p.correct + p.incorrect > 0 && p.correct + p.incorrect < MIN_KEY_HITS,
-  ).length
-
-  const improved = useMemo(() => improvedKeysThisWeek(merged).slice(0, 8), [merged])
   const stillWeak = useMemo(() => stillWeakKeys(merged, 8), [merged])
+  const counted = history.filter((h) => h.counted !== false)
+
+  const examNet = (() => {
+    const en = langAvgs.english
+    const hi = langAvgs.hindi
+    if (en.n && hi.n) return `${en.wpm} EN · ${hi.wpm} HI`
+    if (en.n) return String(en.wpm)
+    if (hi.n) return String(hi.wpm)
+    return '—'
+  })()
 
   const refresh = () => {
     const stats = loadKeyStats()
     setStored(stats)
     recordKeySnapshot(stats)
     setHistory(loadHistory())
+    const mocks = loadMocks()
+    setLangAvgs(averagesByLanguage(mocks))
+    setMockCount(mocks.length)
     setSelectedKey(null)
   }
 
@@ -166,135 +133,39 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
 
   return (
     <div className="rise-in mt-6 space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric label={copy.bestPractice} value={best ? String(best) : '—'} />
         <Metric label={copy.avgPractice} value={avg ? String(avg) : '—'} />
-        <Metric label={copy.bestRaw} value={bestRaw ? String(bestRaw) : '—'} />
-        <Metric label={copy.avgRaw} value={avgRaw ? String(avgRaw) : '—'} />
         <Metric label={copy.avgAccuracy} value={avgAcc ? `${avgAcc}%` : '—'} />
-        <Metric
-          label={copy.wordAccuracy}
-          value={wordTotal ? `${wordAccuracy}%` : '—'}
-        />
-        <Metric
-          label={copy.enExamNet}
-          value={langAvgs.english.n ? String(langAvgs.english.wpm) : '—'}
-        />
-        <Metric
-          label={copy.hiExamNet}
-          value={langAvgs.hindi.n ? String(langAvgs.hindi.wpm) : '—'}
-        />
-        <Metric
-          label={copy.enError}
-          value={langAvgs.english.n ? `${langAvgs.english.error}%` : '—'}
-        />
-        <Metric
-          label={copy.hiError}
-          value={langAvgs.hindi.n ? `${langAvgs.hindi.error}%` : '—'}
-        />
-        <Metric
-          label={copy.correctWords}
-          value={wordTotal ? String(totalCorrectWords) : '—'}
-        />
-        <Metric
-          label={copy.incorrectWords}
-          value={wordTotal ? String(totalIncorrectWords) : '—'}
-        />
+        <Metric label={copy.examNetOverview} value={examNet} />
       </div>
 
-      <p className="text-sm text-ink-soft">
-        {copy.formulaPractice} {copy.formulaExam}
-      </p>
-      {history.filter((h) => h.counted !== false).length === 0 && (
-        <p className="desk-panel mt-4 p-4 text-sm text-ink-soft">{copy.finishAnalysis}</p>
+      {counted.length === 0 && (
+        <p className="desk-panel p-4 text-sm text-ink-soft">{copy.finishAnalysis}</p>
       )}
 
-      <MockAnalysis uiLang={uiLang} />
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        <div className="desk-panel p-5 sm:p-6">
-          <h2 className="font-display text-xl font-bold text-ink">{copy.improvedWeek}</h2>
-          {improved.length === 0 ? (
-            <p className="mt-3 text-sm text-pending">{copy.noImprovementYet}</p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {improved.map((row) => (
-                <li key={row.key}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedKey(row.key)}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl bg-panel-muted px-3 py-2 text-left text-sm transition hover:ring-1 hover:ring-teal/40"
-                  >
-                    <span className="font-mono font-semibold uppercase text-ink">
-                      {displayKey(row.key)}
-                    </span>
-                    <span className="text-teal">
-                      {row.accuracyDelta >= 0 ? '+' : ''}
-                      {row.accuracyDelta.toFixed(0)}% acc
-                    </span>
-                    <span className="text-teal">
-                      {row.wpmDelta >= 0 ? '+' : ''}
-                      {row.wpmDelta.toFixed(1)} wpm
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div className="desk-panel p-5 sm:p-6">
-          <h2 className="font-display text-xl font-bold text-ink">{copy.stillWeak}</h2>
-          {stillWeak.length === 0 ? (
-            <p className="mt-3 text-sm text-pending">{copy.noKeysBand}</p>
-          ) : (
-            <ul className="mt-3 space-y-2">
-              {stillWeak.map((row) => (
-                <li key={row.key}>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedKey(row.key)}
-                    className="flex w-full items-center justify-between gap-3 rounded-xl bg-panel-muted px-3 py-2 text-left text-sm transition hover:ring-1 hover:ring-coral/40"
-                  >
-                    <span className="font-mono font-semibold uppercase text-ink">
-                      {displayKey(row.key)}
-                    </span>
-                    <span className="text-pending">{row.accuracy.toFixed(0)}%</span>
-                    <span className="text-pending">{row.wpm.toFixed(1)} wpm</span>
-                    <span className="text-xs text-pending">{row.hits}×</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
-
       <section className="desk-panel p-5 sm:p-6">
-        <h2 className="font-display text-xl font-bold text-ink">{copy.byType}</h2>
-        <p className="mt-1 text-sm text-pending">{copy.byTypeHint}</p>
-        {modeStats.length === 0 ? (
-          <p className="mt-4 text-sm text-pending">{copy.finishType}</p>
+        <h2 className="font-display text-xl font-bold text-ink">{copy.stillWeak}</h2>
+        <p className="mt-1 text-sm text-pending">{copy.weakKeysHint}</p>
+        {stillWeak.length === 0 ? (
+          <p className="mt-3 text-sm text-pending">{copy.noWeakYet}</p>
         ) : (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            {modeStats.map((m) => (
-              <div key={m.bucket} className="rounded-xl bg-panel-muted px-4 py-3">
-                <p className="font-display font-bold text-ink">{m.label}</p>
-                <p className="mt-1 text-xs text-pending">{m.count} session{m.count === 1 ? '' : 's'}</p>
-                <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-                  <span className="text-pending">{copy.bestNetShort}</span>
-                  <span className="text-right font-semibold text-ink">{m.bestNet} {copy.practiceNetLabel}</span>
-                  <span className="text-pending">{copy.avgNetShort}</span>
-                  <span className="text-right font-semibold text-ink">{m.avgNet} {copy.practiceNetLabel}</span>
-                  <span className="text-pending">{copy.bestRawShort}</span>
-                  <span className="text-right font-semibold text-ink">{m.bestRaw}</span>
-                  <span className="text-pending">{copy.avgRawShort}</span>
-                  <span className="text-right font-semibold text-ink">{m.avgRaw}</span>
-                  <span className="text-pending">{copy.avgAccShort}</span>
-                  <span className="text-right font-semibold text-ink">{m.avgAccuracy}%</span>
-                </div>
-              </div>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {stillWeak.map((row) => (
+              <li key={row.key}>
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey(row.key)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-panel-muted px-3 py-2 text-sm transition hover:ring-1 hover:ring-coral/40"
+                >
+                  <span className="font-mono font-semibold uppercase text-ink">
+                    {displayKey(row.key)}
+                  </span>
+                  <span className="text-pending">{row.accuracy.toFixed(0)}%</span>
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </section>
 
@@ -302,11 +173,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="font-display text-xl font-bold text-ink">{copy.keyMap}</h2>
-            <p className="mt-1 text-sm text-pending">
-              Colored from your real keystroke timing (WPM) and accuracy. Keys need at least{' '}
-              {MIN_KEY_HITS} hits before ranking.
-              {pendingKeys > 0 ? ` ${pendingKeys} key${pendingKeys === 1 ? '' : 's'} still warming up.` : ''}
-            </p>
+            <p className="mt-1 text-sm text-pending">{copy.keyMapHint}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-[11px] text-pending">
             <Legend swatch="more-weak" label={copy.moreWeak} />
@@ -358,29 +225,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         </div>
       </section>
 
-      <section className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        {(
-          [
-            ['super-strong', copy.superStrong],
-            ['strong', copy.strong],
-            ['average', copy.lessStrong],
-            ['weak', copy.weak],
-            ['more-weak', copy.moreWeak],
-          ] as const
-        ).map(([tier, label]) => (
-          <TierCard
-            key={tier}
-            title={label}
-            rows={byTier[tier]}
-            onSelect={setSelectedKey}
-            empty={
-              ranked.length === 0
-                ? `${copy.keyNeedHits} ${MIN_KEY_HITS} ${copy.toUnlock}`
-                : copy.noKeysBand
-            }
-          />
-        ))}
-      </section>
+      {mockCount > 0 && <MockAnalysis uiLang={uiLang} />}
 
       <section className="desk-panel p-5">
         <div className="flex items-center justify-between gap-3">
@@ -388,10 +233,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
           <button
             type="button"
             onClick={() => {
-              clearHistory()
-              clearKeyStats()
-              clearKeyStage()
-              clearKeySnapshots()
+              clearAllProgress()
               refresh()
             }}
             className="text-xs font-medium text-pending underline-offset-2 hover:text-coral hover:underline"
@@ -406,19 +248,18 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
             {history.slice(0, 12).map((h) => (
               <li
                 key={h.id}
-                className="grid grid-cols-[auto_auto_auto_1fr_auto_auto] items-center gap-3 rounded-xl bg-panel-muted px-3 py-2 text-sm"
+                className="grid grid-cols-[auto_auto_1fr_auto] items-center gap-3 rounded-xl bg-panel-muted px-3 py-2 text-sm"
               >
                 <span className="font-semibold text-ink">{h.netWpm} net</span>
-                <span className="text-pending">{h.rawWpm} raw</span>
                 <span className="text-pending">{h.accuracy}%</span>
-                <span className="truncate text-xs text-pending">{formatModeLabel(h.mode, uiLang)}</span>
+                <span className="truncate text-xs text-pending">
+                  {formatModeLabel(h.mode, uiLang)}
+                  <span className="ml-2 text-pending/80">{h.rawWpm} raw</span>
+                </span>
                 <span className="text-xs text-pending">
                   {h.durationSec >= 60
                     ? `${Math.floor(h.durationSec / 60)}m`
                     : `${h.durationSec}s`}
-                </span>
-                <span className="text-xs text-pending">
-                  {(h.correctWords ?? 0)}✓/{(h.incorrectWords ?? 0)}✗
                 </span>
               </li>
             ))}
@@ -463,53 +304,5 @@ function Legend({
     <span className="inline-flex items-center gap-1">
       <span className="h-3 w-3 rounded-sm border" style={style} /> {label}
     </span>
-  )
-}
-
-function TierCard({
-  title,
-  rows,
-  onSelect,
-  empty,
-}: {
-  title: string
-  rows: {
-    key: string
-    accuracy: number
-    wpm: number
-    total: number
-  }[]
-  onSelect: (key: string) => void
-  empty: string
-}) {
-  return (
-    <div className="desk-panel p-5">
-      <h3 className="font-display text-lg font-bold text-ink">{title}</h3>
-      {rows.length === 0 ? (
-        <p className="mt-3 text-sm text-pending">{empty}</p>
-      ) : (
-        <ul className="mt-3 space-y-2">
-          {[...rows]
-            .sort((a, b) => b.wpm - a.wpm)
-            .slice(0, 8)
-            .map((r) => (
-              <li key={r.key}>
-                <button
-                  type="button"
-                  onClick={() => onSelect(r.key)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl bg-panel-muted px-3 py-2 text-left text-sm transition hover:ring-1 hover:ring-teal/40"
-                >
-                  <span className="font-mono font-semibold uppercase text-ink">
-                    {displayKey(r.key)}
-                  </span>
-                  <span className="text-pending">{r.accuracy.toFixed(0)}%</span>
-                  <span className="text-pending">{r.wpm.toFixed(1)} wpm</span>
-                  <span className="text-xs text-pending">{r.total}×</span>
-                </button>
-              </li>
-            ))}
-        </ul>
-      )}
-    </div>
   )
 }
