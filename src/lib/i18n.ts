@@ -191,7 +191,7 @@ const EN = {
   liveExamHint:
     'Live practice colours letters as you go. Hindi uses your system keyboard; pick InScript or Remington Gail for the on-screen map.',
   realExamHint:
-    'Start mock opens the full exam screen. The passage sits above the typing box, with Submit and the keyboard below. Backspace follows the selected exam.',
+    'Start mock opens the full exam screen. The passage sits above a large typing box, and Submit is on the same screen. Backspace follows the selected exam.',
   learnHint:
     'English keyboard only. The caret moves only when you hit the correct key; a wrong key counts as an error and stays on that letter.',
   practiceHint:
@@ -458,7 +458,7 @@ const HI: typeof EN = {
   liveExamHint:
     'लाइव अभ्यास अक्षर रंगता है। हिंदी के लिए सिस्टम कीबोर्ड लगाएँ; मानचित्र के लिए इनस्क्रिप्ट या रेमिंगटन चुनें।',
   realExamHint:
-    'मॉक शुरू करने पर पूरी परीक्षा स्क्रीन खुलती है। अनुच्छेद ऊपर, टाइपिंग बॉक्स नीचे, जमा करें और कीबोर्ड साथ में। बैकस्पेस चुनी परीक्षा के नियम पर निर्भर है।',
+    'मॉक शुरू करने पर पूरी परीक्षा स्क्रीन खुलती है। अनुच्छेद ऊपर, बड़ा टाइपिंग बॉक्स नीचे, और जमा करें उसी स्क्रीन पर। बैकस्पेस चुनी परीक्षा के नियम पर निर्भर है।',
   learnHint:
     'केवल अंग्रेज़ी कीबोर्ड। कर्सर सही कुंजी दबाने पर ही आगे बढ़ता है; गलत कुंजी त्रुटि गिनी जाती है और उसी अक्षर पर रहती है।',
   practiceHint:
