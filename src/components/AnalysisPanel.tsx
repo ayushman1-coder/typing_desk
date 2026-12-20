@@ -140,10 +140,6 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         <Metric label={copy.examNetOverview} value={examNet} />
       </div>
 
-      {counted.length === 0 && (
-        <p className="desk-panel p-4 text-sm text-ink-soft">{copy.finishAnalysis}</p>
-      )}
-
       <section className="desk-panel p-5 sm:p-6">
         <h2 className="font-display text-xl font-bold text-ink">{copy.stillWeak}</h2>
         <p className="mt-1 text-sm text-pending">{copy.weakKeysHint}</p>
@@ -184,12 +180,13 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
           </div>
         </div>
 
-        <div className="mt-6 flex flex-col items-center gap-1.5">
+        <div className="mt-6 flex w-full max-w-full flex-col items-center gap-1 overflow-x-auto sm:gap-1.5">
           {KEYBOARD_ROWS.map((row, ri) => (
             <div
               key={ri}
-              className="flex gap-1.5"
-              style={{ marginLeft: ri === 1 ? 14 : ri === 2 ? 28 : 0 }}
+              className={`flex max-w-full gap-1 sm:gap-1.5 ${
+                ri === 1 ? 'ml-2 sm:ml-3.5' : ri === 2 ? 'ml-4 sm:ml-7' : ''
+              }`}
             >
               {row.map((key) => {
                 const perf = merged[key]
@@ -211,8 +208,8 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                     type="button"
                     title={title}
                     onClick={() => setSelectedKey(key)}
-                    className={`flex h-9 items-center justify-center rounded-lg border font-mono text-[11px] font-semibold uppercase transition hover:scale-[1.04] focus:outline-none focus:ring-2 focus:ring-teal/50 sm:h-10 sm:text-xs ${
-                      key === ' ' ? 'w-40 sm:w-52' : 'w-8 sm:w-9'
+                    className={`flex h-8 shrink-0 items-center justify-center rounded-md border font-mono text-[10px] font-semibold uppercase transition hover:scale-[1.04] focus:outline-none focus:ring-2 focus:ring-teal/50 sm:h-10 sm:rounded-lg sm:text-xs ${
+                      key === ' ' ? 'w-28 sm:w-52' : 'w-7 sm:w-9'
                     } ${selectedKey === key ? 'ring-2 ring-amber' : ''}`}
                     style={style}
                   >
