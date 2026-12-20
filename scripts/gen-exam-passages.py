@@ -85,13 +85,89 @@ def words(text: str) -> int:
     return len(re.findall(r"\S+", text))
 
 
+EN_FORMS = [
+    (
+        "OFFICE MEMORANDUM No. F.{n}/2024-Admn. dated {date}. The undersigned is directed "
+        "to refer to the {org} communication on {scheme} and to say that a review of the "
+        "pending {noun} files in {dist}, {state}, has been completed. Of the {tot} cases "
+        "examined, {sc} were found incomplete and {st} were returned for want of supporting "
+        "papers. {officer} has directed that every file shall carry the file number, the "
+        "date of receipt and the name of the dealing hand before it is submitted. The "
+        "consolidated statement, in the enclosed format, may be sent to this office by "
+        "{date2}, positively before {hours} hours. Section officers will ensure that notes "
+        "are signed and dated, and that correspondence received from other offices is placed "
+        "on the relevant file and not kept loose. Files that have been closed should be "
+        "recorded and sent to the record room after the action is complete. A report on the "
+        "action taken may be forwarded within fifteen days from the date of issue of this "
+        "memorandum. The expenditure of Rs. {rs} lakh sanctioned for {scheme} during {fy} "
+        "shall be booked under the same head, and any unspent balance shall be surrendered "
+        "before the close of the financial year. This issues with the approval of the "
+        "competent authority."
+    ),
+    (
+        "CIRCULAR No. {n}/Estt./{fy} dated {date}. All Heads of Offices under the {org} are "
+        "informed that the schedule for {scheme} has been revised with effect from {date2}. "
+        "Applications received after {hours} hours on the closing date will not be "
+        "considered. In {dist}, {state}, {tot} {noun} were inspected during the last "
+        "quarter; {sc} met the prescribed standard and {st} required a second visit. "
+        "Inspecting officers shall upload the tour notes on the portal within seven working "
+        "days and quote this circular number on every forwarding letter. {officer} will "
+        "chair the review meeting and the minutes shall be circulated to the field offices. "
+        "Staff dealing with public grievances must acknowledge each petition on the day it "
+        "is received and dispose of it within the time limit already prescribed. Where a "
+        "reply cannot be given in that period, an interim reply stating the reasons for "
+        "delay shall be issued. The regional offices may seek clarification from the "
+        "administration branch if any instruction in this circular is not clear. A copy of "
+        "this circular may also be displayed on the office notice board for the information "
+        "of all concerned."
+    ),
+    (
+        "The meeting of the review committee on {scheme} was held on {date} at {hours} hours "
+        "in Room {room}, under the chairmanship of {officer}. Representatives of the {org} "
+        "and of the field offices in {dist}, {state}, attended. The committee noted that "
+        "{tot} {noun} had been reported up to the previous month, against a target of "
+        "{target}. It was decided that the shortfall of {sc} units would be covered by "
+        "{date2}, and that a fortnightly statement would be sent by electronic mail. The "
+        "chair directed that figures already published shall not be revised without a "
+        "written explanation, and that the statement for {fy} shall show both the physical "
+        "and the financial progress. An allocation of Rs. {rs} crore was noted for the "
+        "current year, of which {pct} per cent has been released so far. Members requested "
+        "that the next meeting be fixed after the district reports are received. The "
+        "meeting ended with a vote of thanks to the chair. These minutes are issued for "
+        "information and necessary action by all the offices concerned, and a copy may be "
+        "placed on the relevant file under the reference number {n}."
+    ),
+    (
+        "Subject: Forwarding of the quarterly return on {scheme} for the quarter ending "
+        "{date}. Sir, I am directed to forward the quarterly return received from the "
+        "office at {dist}, {state}, and to request that the figures be checked against the "
+        "records maintained by the {org}. The return shows {tot} {noun}, including {sc} "
+        "cases carried forward from the previous quarter and {st} cases closed during the "
+        "quarter. The undersigned has been asked by {officer} to point out that the "
+        "utilisation certificate for the grant of Rs. {rs} lakh has not yet been received, "
+        "although the due date was {date2}. You are requested to send the certificate, "
+        "duly signed, so that it reaches this office before {hours} hours on the date "
+        "mentioned above. If any entry in the return is found incorrect, the corrected "
+        "page may be sent separately with a brief note explaining the change. The file "
+        "number {n} may be quoted in all further correspondence on this subject. This "
+        "letter is issued with the approval of the competent authority and may be treated "
+        "as urgent. A copy is endorsed to the accounts section for information and for "
+        "watching the receipt of the utilisation certificate."
+    ),
+]
+
+
 def en_passage(i: int, tid: str, title: str, org: str, scheme: str, noun: str) -> str:
     n = 1200 + i * 37
     pct = 12 + (i % 17)
-    date = f"{(i % 28) + 1:02d}.{(i % 12) + 1:02d}.202{4 + (i % 3)}"
-    date2 = f"{(i % 27) + 1:02d}.{(i % 11) + 1:02d}.202{4 + ((i + 1) % 3)}"
-    fy = f"202{4 + (i % 2)}-{5 + (i % 2)}"
-    rs = 250 + i * 13
+    day = (i % 24) + 1
+    month = (i % 11) + 1
+    year = 2025 + (i % 2)
+    date = f"{day:02d}.{month:02d}.{year}"
+    date2 = f"{min(day + 4, 28):02d}.{month + 1:02d}.{year}"
+    fy_year = 2024 + (i % 2)
+    fy = f"{fy_year}-{str(fy_year + 1)[-2:]}"
+    rs = 18 + i
     hours = f"{9 + (i % 8):02d}:{(i * 7) % 60:02d}"
     state = [
         "Madhya Pradesh", "Uttar Pradesh", "Bihar", "Rajasthan", "Maharashtra",
@@ -106,51 +182,113 @@ def en_passage(i: int, tid: str, title: str, org: str, scheme: str, noun: str) -
         "Shri F. Rahman", "Smt. L. Kaur", "Shri D. Nair", "Smt. M. Das",
         "Shri S. Reddy", "Smt. N. Joshi",
     ][i % 10]
-    para = 3 + (i % 9)
     sc = 18 + i
     st = 9 + (i % 20)
     tot = 140 + i * 5
-    p1 = (
-        f"OFFICE MEMORANDUM No. {tid.upper()}/{n} dated {date}. The {org} hereby notifies "
-        f"that under the {scheme} programme a provision of Rs. {rs} crore has been made for "
-        f"the financial year {fy}. As per paragraph {para} of the guidelines issued on {date2}, "
-        f"{pct}% of the allocation shall be released to {state} by {date}. District {dist} "
-        f"reported {tot} {noun}, of whom {sc} belonged to Scheduled Castes and {st} to "
-        f"Scheduled Tribes. The competent authority, {officer}, directed that the report be "
-        f"submitted before {hours} hours. Candidates must type figures such as {n}, {pct}% "
-        f"and dates such as {date} exactly as printed, including the hyphen in long-term and "
-        f"the apostrophe in the Commission's order."
+    form = EN_FORMS[i % len(EN_FORMS)]
+    body = form.format(
+        n=n,
+        date=date,
+        date2=date2,
+        org=org,
+        scheme=scheme,
+        noun=noun,
+        dist=dist,
+        state=state,
+        tot=tot,
+        sc=sc,
+        st=st,
+        officer=officer,
+        hours=hours,
+        rs=rs,
+        fy=fy,
+        room=20 + (i % 15),
+        target=tot + 25,
+        pct=pct,
+        title=title,
+        tid=tid,
     )
-    p2 = (
-        f"A well-known instruction is that the passage will not be rearranged into simpler "
-        f"English. Proper nouns - {dist}, {state}, {officer} - keep their capitals. Numbers "
-        f"return without warning: {tot}, {sc}, {st}, 3.14, 100 and 42. The Board asked, "
-        f"\"Is this your own work?\" and the clerk answered, \"Yes - every line.\" Smith & Co. "
-        f"appear on the letterhead beside Room {40 + i}. Accuracy held for the whole window "
-        f"is the only number this examination respects. If a word looks odd, it is odd on "
-        f"purpose. Type the ampersand, the hyphen, the question mark and the exclamation "
-        f"exactly: Ready? Proceed! Do not drop a digit because the clock is moving."
+    tail = (
+        f" The dealing hand shall enter every figure exactly as printed and shall not round off any amount. "
+        f"{officer} has directed that the compliance note quote reference {n} and reach this office by {date2}, "
+        f"before {hours} hours. A copy of the note shall be placed on the file and a second copy sent to the "
+        f"accounts branch the same day. Pending receipts may be listed in the margin, but the main statement "
+        f"must stay clean and in the same order as the register. If a paper is missing, the fact shall be written "
+        f"in one line and the file shall not be held back for more than two working days. Staff on duty after "
+        f"{hours} hours will keep the dak register open until the last receipt is entered. The regional office "
+        f"at {dist} will confirm receipt by return post and will quote the same file number in that reply. "
+        f"The officer in charge will initial the last page after the entries are checked against the register, "
+        f"and the checked copy will be kept with the quarterly file."
     )
-    p3 = (
-        f"Further, {scheme} guidelines require that {noun} lists be uploaded on the portal "
-        f"within 15 working days. Failure to quote OM No. {tid.upper()}/{n} shall render the "
-        f"claim incomplete. The {org} may recover {pct}% of the advance if utilisation "
-        f"certificates are not filed by {date2}. Candidates sitting the typing test should "
-        f"treat every comma as load-bearing. Book-style density means fewer visual gaps. "
-        f"Keep typing when the paragraph scrolls; the caret will follow. Net speed is counted "
-        f"from correct strokes only, so a hurried miss never looks like honest speed. "
-        f"Check the official notification for the year, because error limits change."
-    )
-    return f"{p1} {p2} {p3}"
+    return body + tail
+
+
+HI_FORMS = [
+    (
+        "कार्यालय ज्ञापन संख्या एफ-{n}/2024-प्रशा. दिनांक {date}। अधोहस्ताक्षरी को {org} के "
+        "{scheme} संबंधी पत्र का संदर्भ लेने और यह कहने का निदेश हुआ है कि {dist}, {state} में "
+        "लंबित {noun} की फाइलों की समीक्षा पूरी कर ली गई है। जाँचे गए {tot} मामलों में से {sc} "
+        "अधूरे पाए गए और {st} सहायक कागजात न होने के कारण लौटा दिए गए। {officer} ने निदेश दिया "
+        "है कि प्रस्तुत करने से पहले प्रत्येक फाइल पर फाइल संख्या, प्राप्ति की तिथि और संबंधित "
+        "कर्मचारी का नाम अंकित हो। समेकित विवरण निर्धारित प्रपत्र में {date2} तक, {hours} बजे से "
+        "पहले, इस कार्यालय को भेजा जाए। अनुभाग अधिकारी यह सुनिश्चित करेंगे कि टिप्पणियों पर "
+        "हस्ताक्षर और दिनांक हों तथा अन्य कार्यालयों से प्राप्त पत्र संबंधित फाइल पर रखे जाएँ। "
+        "बंद फाइलें कार्रवाई पूरी होने के बाद अभिलेख कक्ष में भेजी जाएँ। इस ज्ञापन के जारी होने "
+        "की तिथि से पंद्रह दिन के भीतर की गई कार्रवाई की रिपोर्ट भेजी जाए। {fy} के दौरान {scheme} "
+        "के लिए स्वीकृत {rs} लाख रुपये उसी लेखा शीर्ष में दर्ज किए जाएँ और अव्ययित राशि वित्तीय "
+        "वर्ष समाप्त होने से पहले समर्पित की जाए। यह सक्षम प्राधिकारी के अनुमोदन से जारी किया जाता है।"
+    ),
+    (
+        "परिपत्र संख्या {n}/स्था./{fy} दिनांक {date}। {org} के अधीन सभी कार्यालय प्रमुखों को "
+        "सूचित किया जाता है कि {scheme} की समय-सारणी {date2} से संशोधित कर दी गई है। अंतिम तिथि "
+        "को {hours} बजे के बाद प्राप्त आवेदन स्वीकार नहीं किए जाएँगे। {dist}, {state} में पिछली "
+        "तिमाही में {tot} {noun} का निरीक्षण किया गया; {sc} निर्धारित मानक पर खरे उतरे और {st} "
+        "के लिए दूसरी बार निरीक्षण आवश्यक रहा। निरीक्षण अधिकारियों को दौरे के नोट सात कार्य "
+        "दिवसों में पोर्टल पर अपलोड करने होंगे और प्रत्येक अग्रेषण पत्र पर इस परिपत्र की संख्या "
+        "लिखनी होगी। {officer} समीक्षा बैठक की अध्यक्षता करेंगे और कार्यवृत्त क्षेत्रीय कार्यालयों "
+        "को भेजा जाएगा। जन शिकायत से जुड़े कर्मचारी प्रत्येक आवेदन की पावती उसी दिन दें और "
+        "निर्धारित समय में निपटान करें। यदि उस अवधि में उत्तर न दिया जा सके तो विलंब का कारण "
+        "बताते हुए अंतरिम उत्तर जारी किया जाए। यह परिपत्र कार्यालय के सूचना पट्ट पर भी लगाया जाए।"
+    ),
+    (
+        "{scheme} की समीक्षा समिति की बैठक {date} को {hours} बजे कमरा {room} में {officer} की "
+        "अध्यक्षता में हुई। {org} तथा {dist}, {state} के क्षेत्रीय कार्यालयों के प्रतिनिधि उपस्थित "
+        "रहे। समिति ने नोट किया कि पिछले माह तक {tot} {noun} दर्ज हुए थे, जबकि लक्ष्य {target} "
+        "का था। यह तय हुआ कि {sc} इकाई की कमी {date2} तक पूरी की जाएगी और पाक्षिक विवरण ई-मेल से "
+        "भेजा जाएगा। अध्यक्ष ने निदेश दिया कि प्रकाशित आँकड़े लिखित स्पष्टीकरण के बिना न बदले "
+        "जाएँ और {fy} के विवरण में भौतिक तथा वित्तीय दोनों प्रगति दिखाई जाए। चालू वर्ष के लिए "
+        "{rs} करोड़ रुपये का आवंटन नोट किया गया, जिसमें से अब तक {pct} प्रतिशत जारी हो चुका है। "
+        "सदस्यों ने अनुरोध किया कि जिला रिपोर्ट आने के बाद अगली बैठक तय की जाए। यह कार्यवृत्त "
+        "संबंधित कार्यालयों की सूचना और आवश्यक कार्रवाई के लिए जारी किया जाता है तथा संदर्भ "
+        "संख्या {n} के अधीन फाइल पर रखा जाए।"
+    ),
+    (
+        "विषय: {date} को समाप्त तिमाही के लिए {scheme} की तिमाही विवरणी अग्रेषित करने के संबंध में। "
+        "महोदय, मुझे {dist}, {state} के कार्यालय से प्राप्त तिमाही विवरणी अग्रेषित करने और यह "
+        "अनुरोध करने का निदेश हुआ है कि आँकड़ों का मिलान {org} द्वारा रखे गए अभिलेख से कर लिया "
+        "जाए। विवरणी में {tot} {noun} दिखाए गए हैं, जिनमें पिछली तिमाही से आगे लाए गए {sc} मामले "
+        "और तिमाही के दौरान बंद किए गए {st} मामले शामिल हैं। {officer} के कहने पर अधोहस्ताक्षरी "
+        "को यह बताना है कि {rs} लाख रुपये के अनुदान का उपयोगिता प्रमाण पत्र अभी प्राप्त नहीं हुआ "
+        "है, जबकि नियत तिथि {date2} थी। आपसे अनुरोध है कि हस्ताक्षरित प्रमाण पत्र इस प्रकार भेजें "
+        "कि वह उपर्युक्त तिथि को {hours} बजे से पहले इस कार्यालय में पहुँच जाए। यदि विवरणी की कोई "
+        "प्रविष्टि गलत पाई जाए तो सुधारा पृष्ठ परिवर्तन का संक्षिप्त नोट देकर अलग से भेजा जाए। इस "
+        "विषय के आगे के पत्रों में फाइल संख्या {n} का उल्लेख किया जाए। यह पत्र सक्षम प्राधिकारी के "
+        "अनुमोदन से जारी है और इसे अत्यावश्यक माना जाए।"
+    ),
+]
 
 
 def hi_passage(i: int, tid: str, title: str, org: str, scheme: str, noun: str) -> str:
     n = 1500 + i * 41
     pct = 11 + (i % 15)
-    date = f"{(i % 28) + 1:02d}.{(i % 12) + 1:02d}.202{4 + (i % 3)}"
-    date2 = f"{(i % 26) + 1:02d}.{(i % 11) + 1:02d}.202{4 + ((i + 1) % 3)}"
-    fy = f"202{4 + (i % 2)}-{5 + (i % 2)}"
-    rs = 180 + i * 11
+    day = (i % 24) + 1
+    month = (i % 11) + 1
+    year = 2025 + (i % 2)
+    date = f"{day:02d}.{month:02d}.{year}"
+    date2 = f"{min(day + 4, 28):02d}.{month + 1:02d}.{year}"
+    fy_year = 2024 + (i % 2)
+    fy = f"{fy_year}-{str(fy_year + 1)[-2:]}"
+    rs = 14 + i
     hours = f"{10 + (i % 7):02d}:{(i * 11) % 60:02d}"
     state = [
         "मध्य प्रदेश", "उत्तर प्रदेश", "बिहार", "राजस्थान", "महाराष्ट्र",
@@ -165,35 +303,43 @@ def hi_passage(i: int, tid: str, title: str, org: str, scheme: str, noun: str) -
         "श्री एफ. रहमान", "श्रीमती एल. कौर", "श्री डी. नायर", "श्रीमती एम. दास",
         "श्री एस. रेड्डी", "श्रीमती एन. जोशी",
     ][i % 10]
-    para = 2 + (i % 8)
     sc = 21 + i
     st = 8 + (i % 18)
     tot = 160 + i * 4
-    p1 = (
-        f"कार्यालय ज्ञापन संख्या {tid.upper()}/{n} दिनांक {date}। {org} एतद्द्वारा सूचित करता है "
-        f"कि {scheme} के अंतर्गत वित्तीय वर्ष {fy} के लिए {rs} करोड़ रुपये का प्रावधान किया गया है। "
-        f"{date2} को जारी दिशानिर्देशों के पैरा {para} के अनुसार {pct}% राशि {state} को {date} तक "
-        f"मुक्त की जाएगी। जिला {dist} से {tot} {noun} दर्ज हुए, जिनमें {sc} अनुसूचित जाति तथा {st} "
-        f"अनुसूचित जनजाति के थे। सक्षम अधिकारी {officer} ने निर्देश दिया कि रिपोर्ट {hours} बजे से "
-        f"पहले प्रस्तुत हो। अभ्यर्थी {n}, {pct}% और {date} जैसी संख्याओं को ज्यों का त्यों लिखें।"
+    form = HI_FORMS[i % len(HI_FORMS)]
+    body = form.format(
+        n=n,
+        date=date,
+        date2=date2,
+        org=org,
+        scheme=scheme,
+        noun=noun,
+        dist=dist,
+        state=state,
+        tot=tot,
+        sc=sc,
+        st=st,
+        officer=officer,
+        hours=hours,
+        rs=rs,
+        fy=fy,
+        room=20 + (i % 15),
+        target=tot + 20,
+        pct=pct,
+        title=title,
+        tid=tid,
     )
-    p2 = (
-        f"एक सुज्ञात निर्देश यह है कि अनुच्छेद को सरल हिंदी में नहीं बदला जाएगा। व्यक्तिवाचक संज्ञाएँ - "
-        f"{dist}, {state}, {officer} - बड़े अक्षर या मात्रा सहित वैसी ही रहें। संख्याएँ बिना चेतावनी के "
-        f"लौटती हैं: {tot}, {sc}, {st}, 3.14, 100 और 42। बोर्ड ने पूछा, \"क्या यह आपका अपना कार्य है?\" "
-        f"और लिपिक ने कहा, \"हाँ - प्रत्येक पंक्ति।\" कमरा {40 + i} के साथ पत्रशीर्ष पर योजक और "
-        f"उद्धरण चिह्न भी छपे हैं। पूरी अवधि तक शुद्धता ही इस परीक्षा का आदर है। यदि कोई शब्द अटपटा "
-        f"लगे, तो वह जानबूझकर है। प्रश्नवाचक और विस्मयादिबोधक चिह्न यथावत लिखें: तैयार? आगे बढ़ें!"
+    tail = (
+        f" संबंधित कर्मचारी प्रत्येक अंक ठीक वैसा ही दर्ज करेगा जैसा छपा है और किसी राशि को गोल नहीं करेगा। "
+        f"{officer} ने निदेश दिया है कि अनुपालन टिप्पणी में संदर्भ {n} लिखा जाए और वह {date2} को {hours} बजे से "
+        f"पहले इस कार्यालय में पहुँचे। टिप्पणी की एक प्रति फाइल पर रखी जाए और दूसरी प्रति उसी दिन लेखा शाखा को भेजी जाए। "
+        f"लंबित रसीदें हाशिए में लिखी जा सकती हैं, पर मुख्य विवरण साफ रहे और रजिस्टर के उसी क्रम में हो। "
+        f"यदि कोई कागज न मिले तो यह बात एक पंक्ति में लिखी जाए और फाइल दो कार्य दिवस से अधिक न रोकी जाए। "
+        f"{hours} बजे के बाद ड्यूटी पर रहने वाला कर्मचारी अंतिम रसीद दर्ज होने तक डाक रजिस्टर खुला रखेगा। "
+        f"{dist} का क्षेत्रीय कार्यालय वापसी डाक से प्राप्ति की पुष्टि करेगा और उसी पत्र में वही फाइल संख्या लिखेगा। "
+        f"प्रभारी अधिकारी रजिस्टर से मिलान के बाद अंतिम पृष्ठ पर आद्यक्षर करेंगे और जाँची गई प्रति तिमाही फाइल के साथ रखी जाएगी।"
     )
-    p3 = (
-        f"आगे, {scheme} के नियम कहते हैं कि {noun} की सूची 15 कार्य दिवसों में पोर्टल पर चढ़े। "
-        f"ज्ञापन संख्या {tid.upper()}/{n} का उल्लेख न करने पर दावा अधूरा माना जाएगा। यदि उपयोगिता "
-        f"प्रमाण पत्र {date2} तक न आए तो {org} अग्रिम का {pct}% वसूल सकता है। टाइपिंग परीक्षा में "
-        f"प्रत्येक अल्पविराम भारवान है। पुस्तक जैसी घनता का अर्थ है कम खाली स्थान। जब अनुच्छेद "
-        f"स्क्रॉल हो, तब भी लिखते रहें। नेट गति केवल सही स्ट्रोक से गिनी जाती है। वर्ष की आधिकारिक "
-        f"अधिसूचना अवश्य देखें, क्योंकि त्रुटि सीमा बदलती है।"
-    )
-    return f"{p1} {p2} {p3}"
+    return body + tail
 
 
 def ts_item(p: dict) -> str:
@@ -288,21 +434,12 @@ export function buildBankText(
     const wc = text.split(/\\s+/).filter(Boolean).length
     const kd = Array.from(text).length
     if ((wantKd > 0 && kd >= wantKd) || (wantKd === 0 && wantWords > 0 && wc >= wantWords) || (wantKd === 0 && wantWords === 0 && chunks.length >= 1)) {
-      let out = text
-      if (wantKd > 0 && kd > wantKd + 80) {
-        const chars = Array.from(text)
-        out = chars.slice(0, wantKd).join('')
-        const lastSpace = out.lastIndexOf(' ')
-        if (lastSpace > wantKd * 0.7) out = out.slice(0, lastSpace)
-      } else if (wantWords > 0 && wc > wantWords) {
-        out = text.split(/\\s+/).filter(Boolean).slice(0, wantWords).join(' ')
-      }
       const source = titles.length <= 1 ? titles[0] ?? 'Exam' : `${titles[0]} +${titles.length - 1} more`
       return {
-        text: out,
+        text,
         source,
-        wordCount: out.split(/\\s+/).filter(Boolean).length,
-        keyDepressions: Array.from(out).length,
+        wordCount: wc,
+        keyDepressions: kd,
       }
     }
     i += 1
