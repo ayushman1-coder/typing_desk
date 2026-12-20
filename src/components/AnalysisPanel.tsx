@@ -180,12 +180,12 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
           </div>
         </div>
 
-        <div className="mt-6 flex w-full max-w-full flex-col items-center gap-1 overflow-x-auto sm:gap-1.5">
+        <div className="mt-6 flex w-full max-w-full flex-col items-center gap-1 sm:gap-1.5">
           {KEYBOARD_ROWS.map((row, ri) => (
             <div
               key={ri}
-              className={`flex max-w-full gap-1 sm:gap-1.5 ${
-                ri === 1 ? 'ml-2 sm:ml-3.5' : ri === 2 ? 'ml-4 sm:ml-7' : ''
+              className={`flex w-full max-w-full justify-center gap-0.5 sm:w-auto sm:gap-1.5 ${
+                ri === 1 ? 'sm:ml-3.5' : ri === 2 ? 'sm:ml-7' : ''
               }`}
             >
               {row.map((key) => {
@@ -208,8 +208,8 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                     type="button"
                     title={title}
                     onClick={() => setSelectedKey(key)}
-                    className={`flex h-8 shrink-0 items-center justify-center rounded-md border font-mono text-[10px] font-semibold uppercase transition hover:scale-[1.04] focus:outline-none focus:ring-2 focus:ring-teal/50 sm:h-10 sm:rounded-lg sm:text-xs ${
-                      key === ' ' ? 'w-28 sm:w-52' : 'w-7 sm:w-9'
+                    className={`flex h-9 min-w-0 flex-1 items-center justify-center rounded-md border font-mono text-[10px] font-semibold uppercase transition hover:scale-[1.04] focus:outline-none focus:ring-2 focus:ring-teal/50 sm:h-10 sm:flex-none sm:rounded-lg sm:text-xs ${
+                      key === ' ' ? 'max-w-40 sm:w-52 sm:max-w-none' : 'sm:w-9'
                     } ${selectedKey === key ? 'ring-2 ring-amber' : ''}`}
                     style={style}
                   >
