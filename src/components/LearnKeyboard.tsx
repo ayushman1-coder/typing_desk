@@ -42,16 +42,16 @@ export function LearnKeyboard({
       : 'Keyboard shows unlocked, locked, and next keys'
 
   return (
-    <section className="mt-5 w-full min-w-0" aria-label="Learning keyboard">
+    <section className="mt-4 w-full min-w-0" aria-label="Learning keyboard">
       <p className="sr-only" aria-live="polite">
         {spoken}
       </p>
-      <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-1 sm:gap-1.5">
+      <div className="mx-auto flex w-full max-w-[46rem] flex-col gap-2 sm:gap-2.5">
         {KEYBOARD_ROWS.map((row, ri) => (
           <div
             key={ri}
-            className="flex w-full justify-center gap-1 sm:gap-1.5"
-            style={{ paddingLeft: ri === 1 ? '4%' : ri === 2 ? '8%' : 0 }}
+            className="flex w-full justify-center gap-1 sm:gap-2"
+            style={{ paddingLeft: ri === 1 ? '3%' : ri === 2 ? '9%' : 0 }}
           >
             {row.map((key) => {
               const unlockedKey = open.has(key)
@@ -60,7 +60,7 @@ export function LearnKeyboard({
               const isPressed = pressed === key
               const className = [
                 'keycap',
-                key === ' ' ? 'min-w-[42%] flex-1 sm:min-w-[14rem]' : 'flex-1 sm:w-10 sm:flex-none',
+                key === ' ' ? 'mx-auto w-1/2 flex-none' : 'flex-1',
                 !unlockedKey ? 'keycap-locked' : '',
                 isNextUnlock && !unlockedKey ? 'keycap-soon' : '',
                 isTarget ? 'keycap-next' : '',
@@ -98,14 +98,14 @@ export function LearnKeyboard({
                           : 'Locked'
                   }
                 >
-                  {key === ' ' ? 'space' : key}
+                  {key === ' ' ? '' : key}
                 </div>
               )
             })}
           </div>
         ))}
       </div>
-      <p className="mt-3 text-center text-xs text-ink-soft">
+      <p className="mt-4 text-center text-base text-ink-soft">
         {caption ??
           (allOpen
             ? 'All keys are open. The accent key is the next character to type.'

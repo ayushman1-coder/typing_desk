@@ -25,7 +25,7 @@ export function ExamPicker({ value, onChange, uiLang }: Props) {
 
   return (
     <div>
-      <label className="block text-sm font-medium text-ink">
+      <label className="block text-xl font-bold text-ink">
         <span className="block">{copy.preset}</span>
         <input
           type="search"
@@ -36,14 +36,14 @@ export function ExamPicker({ value, onChange, uiLang }: Props) {
             if (e.key === 'Enter') e.preventDefault()
           }}
           placeholder={copy.searchExam}
-          className="mt-2 block min-h-11 w-full rounded-lg border border-edge bg-panel-muted px-3 text-base text-ink sm:max-w-sm sm:text-sm"
+          className="field mt-3 block w-full font-medium sm:max-w-md"
         />
       </label>
-      {groups.length === 0 && <p className="mt-3 text-sm text-ink-soft">{copy.noExamFound}</p>}
-      <div className="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-2">
+      {groups.length === 0 && <p className="mt-3 text-ink-soft">{copy.noExamFound}</p>}
+      <div className="mt-6 space-y-6">
         {groups.map((group) => (
           <div key={group.id} role="group" aria-label={uiLang === 'hi' ? group.labelHi : group.label}>
-            <p className="text-sm font-semibold text-ink-soft">
+            <p className="font-semibold text-ink-soft">
               {uiLang === 'hi' ? group.labelHi : group.label}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -53,11 +53,7 @@ export function ExamPicker({ value, onChange, uiLang }: Props) {
                   type="button"
                   aria-pressed={value === p.id}
                   onClick={() => onChange(p.id)}
-                  className={`min-h-10 rounded-lg border px-3 py-1.5 text-left text-sm font-medium ${
-                    value === p.id
-                      ? 'border-teal bg-teal text-on-strong'
-                      : 'border-edge bg-panel text-ink-soft hover:bg-panel-muted'
-                  }`}
+                  className="chip"
                 >
                   {uiLang === 'hi' ? p.nameHi : p.name}
                 </button>

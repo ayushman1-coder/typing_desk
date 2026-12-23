@@ -156,43 +156,43 @@ export function coachingTip(
     const delta = netWpm - personalBest
     if (delta >= 5) {
       return hi
-        ? `नया व्यक्तिगत सर्वोत्तम — ${netWpm} नेट, पहले ${personalBest}। यही लय रखें।`
-        : `New personal best territory — ${netWpm} practice net vs your best ${personalBest}. Keep this rhythm.`
+        ? `पिछले सर्वश्रेष्ठ से ${delta} WPM तेज़। यही लय रखें।`
+        : `${delta} WPM faster than your old best. Keep this rhythm.`
     }
     if (delta < -15 && accuracy >= 92) {
       return hi
-        ? `आप अपने सर्वोत्तम (${personalBest}) से ${Math.abs(delta)} शब्द/मिनट पीछे हैं। शुद्धता ठीक है — गति धीरे बढ़ाएँ।`
-        : `You're ${Math.abs(delta)} WPM under your best (${personalBest}). Accuracy is fine — ease into speed.`
+        ? `आप अपने सर्वोत्तम (${personalBest}) से ${Math.abs(delta)} शब्द/मिनट पीछे हैं। शुद्धता ठीक है, इसलिए गति धीरे-धीरे बढ़ाएँ।`
+        : `${Math.abs(delta)} WPM below your best of ${personalBest}. Your accuracy is fine, so add speed slowly.`
     }
   }
   if (accuracy < 92) {
     const key = weakKeys[0]?.key
     return key
       ? hi
-        ? `गति 10–15% घटाएँ। सबसे बड़ी चूक "${key}" है — गति से पहले इसे सुधारें।`
-        : `Slow down 10–15%. Your biggest leak is "${key}" — fix that before chasing speed.`
+        ? `गति थोड़ी घटाएँ। सबसे ज़्यादा गलती "${key}" कुंजी पर है, पहले इसे सुधारें।`
+        : `Slow down a little. The "${key}" key costs you the most, so fix that before you chase speed.`
       : hi
         ? 'शुद्धता पहले। 95% से ऊपर रहने तक गति घटाएँ, फिर धीरे बढ़ाएँ।'
-        : 'Prioritize accuracy. Drop speed until you stay above 95%, then raise it gradually.'
+        : 'Accuracy first. Slow down until you stay above 95%, then speed up bit by bit.'
   }
   if (weakKeys.length > 0 && weakKeys[0].misses >= 3) {
     return hi
-      ? `"${weakKeys[0].key}" कुंजी को सीखें मोड में दोहराएँ। कमज़ोर उँगली सीमा बाँधती है।`
-      : `Drill the "${weakKeys[0].key}" key in Learn mode. Weak fingers cap your ceiling.`
+      ? `"${weakKeys[0].key}" कुंजी को सीखें मोड में दोहराएँ। यही आपकी गति रोक रही है।`
+      : `Drill the "${weakKeys[0].key}" key in Learn mode. It is slowing you down.`
   }
   if (netWpm < 40) {
     return hi
-      ? 'नींव ठीक है। सीखें → दोनों · ऊपर / नीचे से दोनों हाथ ईमानदार रखें।'
-      : 'Solid foundation. Use Learn → Both · upper / lower so both hands stay honest before racing the clock.'
+      ? 'नींव अच्छी है। अभ्यास में छोटे अक्षरों के ड्रिल करें ताकि दोनों हाथ बराबर चलें, फिर गति बढ़ाएँ।'
+      : 'A good base. Do the small-letter drills in Practice so both hands keep up, then go for speed.'
   }
   if (netWpm < 70) {
     return hi
-      ? 'अच्छी गति। अभ्यास के ऊँचे अध्याय आज़माएँ — लंबे शब्द ही स्थानांतरणीय गति बनाते हैं।'
-      : 'Good pace. Push Practice into higher chapters — harder stems and denser formatting build transferable speed.'
+      ? 'अच्छी गति। अभ्यास के ऊँचे अध्याय आज़माएँ। कठिन शब्दों से गति टिकती है।'
+      : 'Good pace. Try the higher chapters in Practice. Harder words build speed that lasts.'
   }
   return hi
     ? 'मज़बूत अंक। वास्तविक परीक्षा मॉक पर इसे साबित करें।'
-    : 'Strong score. Try a real-exam mock to prove it on a timed passage.'
+    : 'Strong score. Now prove it in a full mock.'
 }
 
 export function formatKeyLabel(key: string): string {

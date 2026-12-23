@@ -29,29 +29,29 @@ export function HowItWorks({ open, title, closeLabel, children, onClose }: Props
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 p-4 sm:items-center"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-night/60 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-labelledby="how-it-works-title"
       onClick={onClose}
     >
       <div
-        className="desk-panel max-h-[90dvh] w-full max-w-lg overflow-auto p-5 sm:p-6"
+        className="max-h-[90dvh] w-full max-w-xl overflow-auto rounded-[2rem] bg-desk p-6 sm:p-8"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <h2 id="how-it-works-title" className="text-xl font-semibold text-ink">
+          <h2 id="how-it-works-title" className="title text-3xl text-ink">
             {title}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-[var(--radius-control)] border border-edge px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-panel-muted"
+            className="btn btn-plain"
           >
             {closeLabel}
           </button>
         </div>
-        <div className="mt-4 space-y-3 text-sm leading-relaxed text-ink-soft">{children}</div>
+        <div className="mt-5 space-y-3.5 leading-relaxed text-ink">{children}</div>
       </div>
     </div>,
     document.body,

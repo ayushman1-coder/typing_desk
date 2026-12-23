@@ -231,40 +231,28 @@ export function tierFill(tier: StrengthTier): {
 } {
   switch (tier) {
     case 'super-strong':
-      return {
-        background: 'color-mix(in srgb, var(--color-teal) 92%, var(--color-panel-muted))',
-        color: 'var(--color-on-strong)',
-        borderColor: 'color-mix(in srgb, var(--color-teal) 80%, var(--color-edge))',
-      }
+      return { background: 'var(--brand)', color: 'var(--on-strong)', borderColor: 'transparent' }
     case 'strong':
       return {
-        background: 'color-mix(in srgb, var(--color-teal) 70%, var(--color-panel-muted))',
-        color: 'var(--color-on-strong)',
-        borderColor: 'color-mix(in srgb, var(--color-teal) 60%, var(--color-edge))',
+        background: 'color-mix(in srgb, var(--brand) 84%, var(--panel-muted))',
+        color: 'var(--on-strong)',
+        borderColor: 'transparent',
       }
     case 'average':
       return {
-        background: 'color-mix(in srgb, var(--color-teal) 42%, var(--color-panel-muted))',
-        color: 'var(--color-ink)',
-        borderColor: 'color-mix(in srgb, var(--color-teal) 35%, var(--color-edge))',
+        background: 'color-mix(in srgb, var(--brand) 30%, var(--panel-muted))',
+        color: 'var(--ink)',
+        borderColor: 'transparent',
       }
     case 'weak':
-      return {
-        background: 'color-mix(in srgb, var(--color-amber) 45%, var(--color-panel-muted))',
-        color: 'var(--color-ink)',
-        borderColor: 'color-mix(in srgb, var(--color-amber) 40%, var(--color-edge))',
-      }
+      return { background: '#ffd02e', color: '#10123a', borderColor: 'transparent' }
     case 'more-weak':
-      return {
-        background: 'color-mix(in srgb, var(--color-coral) 55%, var(--color-panel-muted))',
-        color: 'var(--color-on-strong)',
-        borderColor: 'color-mix(in srgb, var(--color-coral) 45%, var(--color-edge))',
-      }
+      return { background: '#ff7a47', color: '#10123a', borderColor: 'transparent' }
     default:
       return {
-        background: 'var(--color-panel-muted)',
-        color: 'var(--color-pending)',
-        borderColor: 'var(--color-edge)',
+        background: 'var(--panel-muted)',
+        color: 'var(--pending)',
+        borderColor: 'var(--edge)',
       }
   }
 }

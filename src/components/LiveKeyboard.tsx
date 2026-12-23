@@ -45,7 +45,7 @@ export function LiveKeyboard({ targetKey, pressedKey }: Props) {
                     isPressed
                       ? 'translate-y-[2px] scale-95 border-amber bg-amber text-ink shadow-none'
                       : isTarget
-                        ? 'border-teal bg-teal/25 text-ink shadow-[0_0_0_2px_rgba(13,148,136,0.35)]'
+                        ? 'border-brand bg-brand/25 text-ink shadow-[0_0_0_2px_rgba(13,148,136,0.35)]'
                         : 'border-edge bg-panel text-pending',
                   ].join(' ')}
                 >

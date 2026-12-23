@@ -1,8 +1,8 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
-import { usePathname, useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { getChapter, PRACTICE_CHAPTERS } from '../data/chapters'
 import type { ExamLangCode, ExamPresetId } from '../data/examPresets'
 import { suggestedExamWords, type ExamLang } from '../data/exams'
@@ -11,11 +11,15 @@ import { AccountBar } from './AccountBar'
 import { AnalysisPanel } from './AnalysisPanel'
 import { PlanPanel } from './PlanPanel'
 import { HowItWorks } from './HowItWorks'
+import { Confetti } from './Confetti'
+import { Icon } from './Icons'
 import { KeyDetail } from './KeyDetail'
 import { LearnKeyboard } from './LearnKeyboard'
 import { PhoneNotice } from './PhoneNotice'
 import { RealExam } from './RealExam'
 import { Results } from './Results'
+import { TopBar } from './TopBar'
+import { Sign, TrainScene } from './TrainScene'
 import { TypingArea } from './TypingArea'
 
 import {
@@ -25,7 +29,6 @@ import {
   type ChapterProgress,
 } from '../lib/chapterProgress'
 import { useLocalData, useStored } from '../hooks/useStored'
-import { useTheme } from '../hooks/useTheme'
 import { useTypingTest } from '../hooks/useTypingTest'
 import {
   loadHindiLayout,
@@ -44,6 +47,7 @@ import {
   MIN_WPM_TO_UNLOCK,
   MIN_HITS_PER_NEW,
 } from '../lib/keyProgress'
+import { playCheer, playKey } from '../lib/keySound'
 import { emptyPerf, loadKeyStats, type KeyPerfMap } from '../lib/keyStats'
 import { UiLangProvider } from '../lib/uiLang'
 import {
@@ -52,6 +56,7 @@ import {
   personalBestExcluding,
 } from '../lib/storage'
 import type { TestResult } from '../lib/stats'
+import { readStorage, STORAGE, writeStorage } from '../lib/storageKeys'
 
 const PRACTICE_STYLE_KEY = 'typing-desk-practice-style-v1'
 type PracticeStyle = 'lessons' | 'chapters'
@@ -78,14 +83,6 @@ function savePracticeStyle(style: PracticeStyle) {
 
 type View = 'practice' | 'learn' | 'exam' | 'analysis' | 'plan'
 
-const VIEW_PATH: Record<View, string> = {
-  learn: '/',
-  practice: '/practice',
-  exam: '/exam',
-  analysis: '/analysis',
-  plan: '/plan',
-}
-
 function viewFromPath(pathname: string | null): View {
   if (pathname === '/analysis') return 'analysis'
   if (pathname === '/plan') return 'plan'
@@ -94,6 +91,8 @@ function viewFromPath(pathname: string | null): View {
   // `/` and legacy `/learn` open Learn (adaptive unlock).
   return 'learn'
 }
+
+const loadKeySound = () => readStorage(STORAGE.keySound) === 'on'
 
 const STARTER_PROGRESS = starterKeyProgress()
 const NO_KEYS: KeyPerfMap = {}
@@ -130,8 +129,6 @@ function TypingDeskAppInner({
   initialExam,
 }: Props) {
   const pathname = usePathname()
-  const router = useRouter()
-  const { theme, toggle } = useTheme()
   const [chapterId, setChapterId] = useState(1)
   const [levelId, setLevelId] = useState(1)
   const [lessonId, setLessonId] = useState(() =>
@@ -170,7 +167,11 @@ function TypingDeskAppInner({
   const { lastSync } = useAccountContext()
   const [forceText, setForceText] = useState<string | null>(null)
   const view = pathname ? viewFromPath(pathname) : initialView
+  const typingView = view === 'learn' || view === 'practice' || (view === 'exam' && examKind === 'live')
   const [focusMode, setFocusMode] = useState(false)
+  const storedSound = useStored(loadKeySound, false)
+  const [pickedSound, setPickedSound] = useState<boolean | null>(null)
+  const soundOn = pickedSound ?? storedSound
   const [boxWidth, setBoxWidth] = useState(0)
   const focusRef = useRef<HTMLDivElement>(null)
 
@@ -178,11 +179,6 @@ function TypingDeskAppInner({
   const safeLevelId = chapter.levels.some((l) => l.id === levelId)
     ? levelId
     : 1
-
-  const goView = (id: View) => {
-    const path = VIEW_PATH[id]
-    if (pathname !== path) router.push(path)
-  }
 
   const config = useMemo(
     () => ({
@@ -259,6 +255,46 @@ function TypingDeskAppInner({
   useEffect(() => {
     document.documentElement.lang = uiLang === 'hi' ? 'hi' : 'en'
   }, [uiLang])
+
+  // Keeps the short Learn header in step with public/theme-boot.js.
+  const hasRuns = history.length > 0
+  const seenRuns = useRef(false)
+  useEffect(() => {
+    if (!hasRuns && !seenRuns.current) return
+    seenRuns.current = true
+    document.documentElement.classList.toggle('returning', hasRuns)
+  }, [hasRuns])
+
+  const heard = useRef({ box: 0, length: 0 })
+  useEffect(() => {
+    const { box, length } = heard.current
+    heard.current = { box: test.burstCount, length: test.typed.length }
+    if (!soundOn || test.status !== 'running') return
+    if (test.burstCount !== box) playKey(true)
+    else if (test.typed.length > length) {
+      const i = test.typed.length - 1
+      playKey(test.typed[i] === test.text[i])
+    }
+  }, [soundOn, test.burstCount, test.status, test.text, test.typed])
+
+  const newKey =
+    view === 'learn' && test.unlockNotice?.unlocked && test.unlockNotice.box === test.burstCount
+      ? test.unlockNotice.unlocked.replace(/[^a-z;]/gi, '').split('').join(' ')
+      : null
+  const cheer = useCallback(() => {
+    if (soundOn) playCheer()
+  }, [soundOn])
+  useEffect(() => {
+    if (newKey) cheer()
+  }, [newKey, cheer])
+
+  const toggleSound = () => {
+    const next = !soundOn
+    setPickedSound(next)
+    writeStorage(STORAGE.keySound, next ? 'on' : 'off')
+    if (next) playKey(true)
+    if (typingView) test.armBox()
+  }
 
   const copy = t(uiLang)
 
@@ -433,403 +469,28 @@ function TypingDeskAppInner({
             ? `${copy.sessionEnded} ${test.result.netWpm} ${copy.practiceNetLabel}`
             : copy.sessionEnded
 
-  const typingPanel = (
-    <div
-      ref={focusRef}
-      data-focus-mode={focusMode ? '' : undefined}
-      className={`desk-panel min-w-0 p-3 sm:p-6 ${
-        focusMode
-          ? 'flex min-h-dvh w-full flex-col justify-center rounded-none border-0 shadow-none'
-          : ''
-      }`}
-    >
-      <div className="sr-only" aria-live="polite" aria-atomic="true">
-        {liveStatus}
-      </div>
-
-      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:mb-4 sm:gap-3">
-        <LiveStat
-          label={copy.netWpmLive}
-          value={test.status === 'idle' ? '—' : String(test.liveNet)}
-          emphasize
-        />
-        <LiveStat
-          label={copy.accuracy}
-          value={test.status === 'idle' ? '—' : `${test.liveAcc}%`}
-        />
-        <span className="hidden sm:contents">
-          <LiveStat
-            label={copy.raw}
-            value={test.status === 'idle' ? '—' : String(test.liveRaw)}
-          />
-        </span>
-        <span className="hidden sm:contents">
-          <LiveStat
-            label={copy.correctWords}
-            value={test.status === 'idle' ? '—' : String(test.correctWords)}
-          />
-        </span>
-        <span className="hidden sm:contents">
-          <LiveStat
-            label={copy.incorrectWords}
-            value={test.status === 'idle' ? '—' : String(test.incorrectWords)}
-          />
-        </span>
-        {test.burstCount > 0 && (
-          <LiveStat label={copy.lines} value={String(test.burstCount)} />
-        )}
-        {test.wordCount > 0 && (
-          <span className="hidden sm:contents">
-            <LiveStat label={copy.words} value={String(test.wordCount)} />
-          </span>
-        )}
-        {timedView && test.status !== 'finished' && (
-          <LiveStat
-            label={copy.time}
-            value={formatClock(
-              test.status === 'running' || test.status === 'paused'
-                ? (test.remainingSec ?? timerMinutes * 60)
-                : timerMinutes * 60,
-            )}
-            emphasize
-          />
-        )}
-        {test.idleSecLeft != null && test.status === 'running' && (
-          <LiveStat label={copy.pauseIn} value={`${test.idleSecLeft}s`} />
-        )}
-        {test.source && (
-          <span className="ml-auto hidden text-xs text-pending sm:inline">
-            {uiLang === 'hi'
-              ? test.source
-                  .replace('Practice · Small letters, upper row', 'अभ्यास · छोटे अक्षर, ऊपरी पंक्ति')
-                  .replace('Practice · Small letters, lower row', 'अभ्यास · छोटे अक्षर, निचली पंक्ति')
-                  .replace('Practice · Both rows', 'अभ्यास · दोनों पंक्तियाँ')
-                  .replace('Practice · Capitals', 'अभ्यास · बड़े अक्षर')
-                  .replace('Practice · Punctuation', 'अभ्यास · विराम चिह्न')
-              : test.source}
-          </span>
-        )}
-        {!focusMode &&
-          (view === 'practice' || view === 'learn' || view === 'exam') && (
-            <button
-              type="button"
-              onClick={() => void enterFocus()}
-              className="ml-auto hidden min-h-11 items-center rounded-lg border border-edge px-3 text-sm font-semibold text-ink-soft hover:bg-panel-muted sm:inline-flex sm:min-h-0 sm:py-1.5 sm:text-xs"
-            >
-              {copy.fullScreen}
-            </button>
-          )}
-        {focusMode && (
-          <button
-            type="button"
-            onClick={() => void exitFocus()}
-            className="ml-auto rounded-lg border border-edge px-3 py-1.5 text-xs font-semibold text-ink-soft hover:bg-panel-muted"
-          >
-            {copy.exitFullScreen}
-          </button>
-        )}
-      </div>
-
-      {test.idleSecLeft != null && test.status === 'running' && (
-        <p
-          role="status"
-          className="mb-4 rounded-xl border border-amber/40 bg-amber/15 px-3 py-2 text-sm text-ink"
-        >
-          {copy.idleWarn} {test.idleSecLeft}s. {copy.continue}
-        </p>
-      )}
-
-      {test.status === 'paused' && (
-        <p
-          role="status"
-          className="mb-4 rounded-xl border border-teal/40 bg-teal/15 px-3 py-2 text-sm font-medium text-ink"
-        >
-          {copy.idleStop}
-          <button
-            type="button"
-            onClick={() => test.resume()}
-            className="ml-3 rounded-lg bg-teal px-3 py-1 text-xs font-semibold text-on-strong"
-          >
-            {copy.continue}
-          </button>
-        </p>
-      )}
-
-      {test.status !== 'finished' ? (
-        <>
-          <TypingArea
-            text={test.text}
-            caret={test.caret}
-            typed={test.typed}
-            status={test.status === 'paused' ? 'paused' : test.status}
-            onBoxWidth={setBoxWidth}
-            scrollable={view === 'exam'}
-            dense={view === 'exam'}
-            emphasize={view === 'learn' || view === 'practice'}
-            inputRef={test.inputRef}
-            imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
-            composingText={test.composingText}
-            armed={test.boxArmed}
-            idleHint={copy.startTypingHint}
-            pausedHint={copy.pausedHint}
-            inactiveHint={copy.boxInactiveHint}
-            hidePausedHint={test.status === 'paused'}
-            onFocusRequest={() => test.armBox()}
-          />
-          {view === 'learn' && (
-            <p className="mt-3 text-center text-sm text-ink-soft">{copy.learnWrongKey}</p>
-          )}
-          {(view === 'learn' ||
-            view === 'practice' ||
-            (view === 'exam' && examKind === 'live' && examLang === 'english')) && (
-            <LearnKeyboard
-              unlocked={
-                view === 'learn'
-                  ? new Set(keyProgress.unlockedLetters)
-                  : new Set('abcdefghijklmnopqrstuvwxyz;,./'.split(''))
-              }
-              nextLetters={view === 'learn' ? keyProgress.nextLetters : []}
-              targetKey={test.targetKey}
-              pressedKey={test.pressedKey}
-              onSelectKey={
-                view === 'learn' ? (key) => setSelectedLearnKey(key) : undefined
-              }
-              allOpen={view !== 'learn'}
-              caption={view === 'learn' ? copy.kbCaptionLearn : copy.kbCaptionPractice}
-            />
-          )}
-        </>
-      ) : (
-        test.result && (
-          <Results
-            result={test.result}
-            personalBest={priorBest}
-            averageNet={avgNet}
-            previous={
-              displayHistory.find(
-                (h) =>
-                  h.id !== test.result?.id &&
-                  h.counted !== false &&
-                  h.mode === test.result?.mode,
-              ) ?? null
-            }
-            unlock={view === 'learn' ? unlockReadiness(keySnap) : null}
-            nextLetters={view === 'learn' ? keyProgress.nextLetters : []}
-            uiLang={uiLang}
-            againLabel={view === 'learn' ? copy.nextAdaptive : undefined}
-            unlockedKeys={test.unlockNotice?.unlocked ?? null}
-            chapterNext={
-              view === 'practice' && practiceStyle === 'chapters'
-                ? chapterNextAction()
-                : null
-            }
-            onAgain={() => {
-              clearForceText()
-              test.reset()
-              refreshHistory()
-              if (focusMode) void exitFocus()
-            }}
-            onReplayMistakes={(words) => {
-              if (focusMode) void exitFocus()
-              replayMistakes(words)
-            }}
-            onDiscard={() => {
-              clearForceText()
-              test.discardRun()
-              refreshHistory()
-              if (focusMode) void exitFocus()
-            }}
-          />
-        )
-      )}
-
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        {(test.status === 'running' || test.status === 'paused') && (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                test.reset()
-                refreshHistory()
-              }}
-              className="text-xs font-medium text-pending hover:text-ink"
-            >
-              {copy.restart}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                test.finish()
-                refreshHistory()
-              }}
-              className="rounded-lg bg-teal px-3 py-1.5 text-xs font-semibold text-on-strong"
-            >
-              {copy.endSession}
-            </button>
-          </>
-        )}
-      </div>
-    </div>
+  const examKindChips = (
+    <>
+      <ModeChip
+        active={examKind === 'real'}
+        disabled={controlsLocked}
+        onClick={() => setExamKind('real')}
+        label={copy.realExam}
+      />
+      <ModeChip
+        active={examKind === 'live'}
+        disabled={controlsLocked}
+        onClick={() => setExamKind('live')}
+        label={copy.livePractice}
+      />
+    </>
   )
 
-  if (focusMode) {
-    return (
-      <div className="fixed inset-0 z-[60] overflow-auto bg-[var(--desk)] text-ink">
-        <div className="mx-auto flex min-h-dvh max-w-4xl items-stretch px-4 py-6 sm:px-8">
-          {typingPanel}
-        </div>
-      </div>
-    )
-  }
-
-  return (
-    <UiLangProvider lang={uiLang}>
-    <div className="mx-auto flex min-h-dvh w-full min-w-0 max-w-5xl flex-col overflow-x-clip px-4 pb-16 pt-5 sm:px-6 sm:pt-8">
-      <header className="rise-in flex flex-col gap-3 sm:gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-teal">{copy.brand}</p>
-            <h1
-              className={
-                view === 'learn'
-                  ? 'mt-0.5 text-xl font-semibold leading-tight tracking-tight text-ink sm:mt-1 sm:whitespace-pre-line sm:text-[2rem]'
-                  : 'mt-0.5 text-2xl font-semibold tracking-tight text-ink'
-              }
-            >
-              {view === 'learn' ? copy.headline : copy.nav[view]}
-            </h1>
-            {view === 'learn' && (
-              <p className="mt-2 hidden max-w-xl text-sm leading-relaxed text-ink-soft sm:block">
-                {copy.startHere}
-              </p>
-            )}
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div
-              role="group"
-              aria-label="Language"
-              className="inline-flex rounded-[var(--radius-control)] border border-edge bg-panel p-0.5"
-            >
-              <button
-                type="button"
-                aria-pressed={uiLang === 'en'}
-                onClick={() => {
-                  setUiLang('en')
-                  saveUiLang('en')
-                }}
-                className={`min-h-10 rounded-[0.4rem] px-3 text-sm font-semibold transition ${
-                  uiLang === 'en' ? 'bg-teal text-on-strong' : 'text-ink-soft hover:bg-panel-muted'
-                }`}
-              >
-                English
-              </button>
-              <button
-                type="button"
-                aria-pressed={uiLang === 'hi'}
-                onClick={() => {
-                  setUiLang('hi')
-                  saveUiLang('hi')
-                }}
-                className={`min-h-10 rounded-[0.4rem] px-3 text-sm font-semibold transition ${
-                  uiLang === 'hi' ? 'bg-teal text-on-strong' : 'text-ink-soft hover:bg-panel-muted'
-                }`}
-              >
-                हिन्दी
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={toggle}
-              aria-label={
-                theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
-              }
-              className="min-h-10 rounded-[var(--radius-control)] border border-edge bg-panel px-3 text-sm font-medium text-ink-soft transition hover:bg-panel-muted"
-            >
-              {theme === 'dark' ? copy.themeLight : copy.themeDark}
-            </button>
-            <AccountBar uiLang={uiLang} hideNote />
-          </div>
-        </div>
-        <nav aria-label="Sections" className="flex border-b border-edge sm:gap-1">
-          {(
-            [
-              ['learn', copy.nav.learn],
-              ['practice', copy.nav.practice],
-              ['exam', copy.nav.exam],
-              ['plan', copy.nav.plan],
-              ['analysis', copy.nav.analysis],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => goView(id)}
-              aria-current={view === id ? 'page' : undefined}
-              className={`-mb-px min-h-11 flex-1 whitespace-nowrap border-b-2 px-1 text-[13px] font-semibold transition sm:flex-none sm:px-3 sm:text-sm ${
-                view === id
-                  ? 'border-teal text-ink'
-                  : 'border-transparent text-ink-soft hover:text-ink'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
-        {view === 'learn' && (
-          <div className="flex flex-wrap items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setHowOpen(true)}
-              className="min-h-10 rounded-[var(--radius-control)] border border-edge bg-panel px-3.5 text-sm font-semibold text-ink hover:bg-panel-muted"
-            >
-              {copy.howItWorks}
-            </button>
-            <p className="text-sm text-ink-soft">
-              {copy.keysUnlocked} {keyProgress.unlockedCount}/{keyProgress.totalLetters}
-              {' · '}
-              {copy.unlockProgress
-                .replace('{ready}', String(keyProgress.readyCount))
-                .replace('{need}', String(keyProgress.needReadyForOne))}
-            </p>
-          </div>
-        )}
-      </header>
-      {view === 'exam' && <PhoneNotice uiLang={uiLang} />}
-
-      {view === 'analysis' ? (
-        <main>
-          <AnalysisPanel
-            sessionKeyStats={test.sessionKeyStats}
-            liveHistory={displayHistory}
-            uiLang={uiLang}
-            onCleared={refreshHistory}
-          />
-        </main>
-      ) : view === 'plan' ? (
-        <main>
-          <PlanPanel uiLang={uiLang} />
-        </main>
-      ) : (
-        <>
-          <div className={`rise-in-delay-1 mt-4 flex flex-wrap items-center gap-2 ${
-            view === 'exam' && examKind === 'real' && examPhase !== 'setup' ? 'hidden' : ''
-          }`}>
-            {view === 'exam' && (
-              <>
-                <ModeChip
-                  active={examKind === 'real'}
-                  disabled={controlsLocked}
-                  onClick={() => setExamKind('real')}
-                  label={copy.realExam}
-                />
-                <ModeChip
-                  active={examKind === 'live'}
-                  disabled={controlsLocked}
-                  onClick={() => setExamKind('live')}
-                  label={copy.livePractice}
-                />
-              </>
-            )}
+  const controls = (
+    <>
+          {view === 'exam' && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 sm:mt-4">
+              {examKindChips}
             {view === 'exam' && examKind === 'live' && (
               <>
                 <ModeChip
@@ -850,7 +511,7 @@ function TypingDeskAppInner({
                   onClick={() => setExamLang('mixed')}
                   label={copy.mixed}
                 />
-                <label className="desk-panel ml-1 flex items-center gap-2 px-3 py-1.5 text-sm text-ink-soft">
+                <label className="flex min-h-11 items-center gap-2 rounded-[0.85rem] bg-panel px-4 font-medium text-ink">
                   <span>{copy.minutes}</span>
                   <input
                     type="number"
@@ -873,10 +534,10 @@ function TypingDeskAppInner({
                       }
                       e.stopPropagation()
                     }}
-                    className="w-14 rounded-md border border-edge bg-panel-muted px-2 py-0.5 text-center font-semibold tabular-nums text-ink outline-none focus:border-teal"
+                    className="w-14 rounded-lg bg-panel-muted px-2 py-1 text-center font-bold tabular-nums text-ink"
                   />
                 </label>
-                <label className="desk-panel flex items-center gap-2 px-3 py-1.5 text-sm text-ink-soft">
+                <label className="flex min-h-11 items-center gap-2 rounded-[0.85rem] bg-panel px-4 font-medium text-ink">
                   <span>{copy.words}</span>
                   <input
                     type="number"
@@ -899,7 +560,7 @@ function TypingDeskAppInner({
                       }
                       e.stopPropagation()
                     }}
-                    className="w-16 rounded-md border border-edge bg-panel-muted px-2 py-0.5 text-center font-semibold tabular-nums text-ink outline-none focus:border-teal"
+                    className="w-20 rounded-lg bg-panel-muted px-2 py-1 text-center font-bold tabular-nums text-ink"
                   />
                 </label>
                 {!wordsFollowMinutes && (
@@ -914,7 +575,7 @@ function TypingDeskAppInner({
                       setExamWordsInput(String(w))
                       setWordsFollowMinutes(true)
                     }}
-                    className="desk-panel px-3 py-1.5 text-xs font-semibold text-teal hover:bg-panel-muted"
+                    className="chip"
                   >
                     {copy.matchMinutes}
                   </button>
@@ -943,108 +604,15 @@ function TypingDeskAppInner({
                   }}
                   label={copy.remington}
                 />
-                <p className="basis-full text-sm text-ink-soft">{copy.hindiKeyboardHint}</p>
+                <p className="basis-full text-ink-soft">{copy.hindiKeyboardHint}</p>
               </>
             )}
-          </div>
-
-          {view === 'learn' && (
-            <div
-              className={
-                test.unlockNotice?.unlocked || forceText
-                  ? 'rise-in mt-3 space-y-3'
-                  : undefined
-              }
-            >
-              {test.unlockNotice?.unlocked && (
-                <p
-                  role="status"
-                  className="rounded-[var(--radius-panel)] border border-teal/40 bg-teal/10 px-4 py-3 text-sm font-semibold text-ink"
-                >
-                  {copy.newKeyUnlocked}:{' '}
-                  <span className="font-mono uppercase tracking-wide text-teal">
-                    {test.unlockNotice.unlocked
-                      .replace(/[^a-z;]/gi, '')
-                      .split('')
-                      .join(' ')}
-                  </span>
-                </p>
-              )}
-              <HowItWorks
-                open={howOpen}
-                title={copy.howItWorksTitle}
-                closeLabel={copy.close}
-                onClose={() => {
-                  setHowOpen(false)
-                  test.armBox()
-                }}
-              >
-                <p>{copy.adaptiveHint}</p>
-                <p>
-                  {copy.noBackspaceLearn}. {copy.noTimerHint}
-                </p>
-                <p>{copy.tapKeyHint}</p>
-                <p>
-                  {copy.unlockNeed
-                    .replace('{acc}', String(MIN_ACC_TO_UNLOCK))
-                    .replace('{wpm}', String(MIN_WPM_TO_UNLOCK))
-                    .replace('{hits}', String(MIN_HITS_PER_NEW))
-                    .replace('{needOne}', String(keyProgress.needReadyForOne))}
-                </p>
-                <p>
-                  {copy.openNow}:{' '}
-                  <span className="font-mono uppercase text-ink">
-                    {keyProgress.unlockedLetters.join(' ')}
-                  </span>
-                </p>
-                {keyProgress.nextLetters.length > 0 && (
-                  <p>
-                    {copy.nextKeys}:{' '}
-                    <span className="font-mono uppercase text-ink">
-                      {keyProgress.nextLetters.join(' ')}
-                    </span>
-                  </p>
-                )}
-                <p>
-                  {keyProgress.readyCount}/{keyProgress.unlockedCount} ready
-                </p>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {keyProgress.unlockedLetters.map((ch) => (
-                    <button
-                      key={ch}
-                      type="button"
-                      onClick={() => {
-                        setHowOpen(false)
-                        setSelectedLearnKey(ch)
-                      }}
-                      className="flex h-9 min-w-9 items-center justify-center rounded-md border border-edge bg-panel-muted px-2 font-mono text-sm font-semibold uppercase text-ink"
-                    >
-                      {ch}
-                    </button>
-                  ))}
-                </div>
-              </HowItWorks>
-              {selectedLearnKey && (
-                <KeyDetail
-                  keyId={selectedLearnKey}
-                  perf={keySnap[selectedLearnKey] ?? emptyPerf()}
-                  onClose={() => setSelectedLearnKey(null)}
-                />
-              )}
-              {forceText && (
-                <p className="text-sm text-ink-soft">
-                  <span className="font-semibold text-ink">{copy.replayMistakes}</span>
-                  {' — '}
-                  {copy.mistypedThisRun}
-                </p>
-              )}
             </div>
           )}
-
           {view === 'practice' && (
-            <div className="rise-in mt-4">
-              <div className="desk-panel space-y-2.5 px-3 py-3 sm:px-4">
-                <div className="flex flex-wrap gap-2">
+            <div className="mt-3 sm:mt-4">
+              <div className="space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <ModeChip
                     active={!forceText && practiceStyle === 'lessons'}
                     disabled={controlsLocked}
@@ -1065,25 +633,23 @@ function TypingDeskAppInner({
                     }}
                     label={copy.chaptersMode}
                   />
+                  {practiceStyle === 'lessons' && !forceText && (
+                    <>
+                      <span className="mx-1 hidden h-7 w-0.5 bg-edge lg:block" aria-hidden="true" />
+                      {LEARN_LESSONS.map((lesson) => (
+                        <ModeChip
+                          key={lesson.id}
+                          active={lessonId === lesson.id}
+                          disabled={controlsLocked}
+                          onClick={() => setLessonId(lesson.id)}
+                          label={lessonChipLabel(lesson.id, lesson.title, uiLang)}
+                        />
+                      ))}
+                    </>
+                  )}
                 </div>
-                {controlsLocked && (
-                  <p className="text-sm text-ink-soft">{copy.modeLocked}</p>
-                )}
-                {practiceStyle === 'lessons' && !forceText && (
-                  <div className="flex flex-wrap gap-2 border-t border-edge/70 pt-2.5">
-                    {LEARN_LESSONS.map((lesson) => (
-                      <ModeChip
-                        key={lesson.id}
-                        active={lessonId === lesson.id}
-                        disabled={controlsLocked}
-                        onClick={() => setLessonId(lesson.id)}
-                        label={lessonChipLabel(lesson.id, lesson.title, uiLang)}
-                      />
-                    ))}
-                  </div>
-                )}
                 {practiceStyle === 'chapters' && !forceText && (
-                  <div className="space-y-2.5 border-t border-edge/70 pt-2.5">
+                  <div className="space-y-2.5">
                     <div className="flex flex-wrap gap-2">
                       {PRACTICE_CHAPTERS.map((ch) => (
                         <ModeChip
@@ -1124,7 +690,7 @@ function TypingDeskAppInner({
                         )
                         if (!next) return null
                         return (
-                          <p className="text-sm text-ink-soft">
+                          <p className="text-ink-soft">
                             {copy.chapterLocked
                               .replace('{n}', String(next.id))
                               .replace('{prev}', String(next.id - 1))
@@ -1137,7 +703,7 @@ function TypingDeskAppInner({
                         chapter.levels.find((lv) => lv.id === locked.id - 1) ??
                         chapter.levels[0]!
                       return (
-                        <p className="text-sm text-ink-soft">
+                        <p className="text-ink-soft">
                           {copy.levelLocked
                             .replace('{level}', locked.title)
                             .replace('{prev}', prev.title)
@@ -1150,7 +716,7 @@ function TypingDeskAppInner({
                 )}
               </div>
               {forceText && (
-                <p className="mt-3 text-sm text-ink-soft">
+                <p className="mt-3 text-ink-soft">
                   <span className="font-semibold text-ink">{copy.replayMistakes}</span>
                   {' — '}
                   {copy.mistypedThisRun}
@@ -1159,42 +725,426 @@ function TypingDeskAppInner({
             </div>
           )}
 
-          {view === 'exam' && examKind === 'real' && examPhase === 'setup' && (
-            <p className="mt-3 text-sm text-ink-soft rise-in">
-              {copy.realExamHint}
+          {view === 'learn' && (
+            <>
+              <HowItWorks
+                open={howOpen}
+                title={copy.howItWorksTitle}
+                closeLabel={copy.close}
+                onClose={() => {
+                  setHowOpen(false)
+                  test.armBox()
+                }}
+              >
+                <p>{copy.adaptiveHint}</p>
+                <p>
+                  {copy.noBackspaceLearn}. {copy.noTimerHint}
+                </p>
+                <p>{copy.tapKeyHint}</p>
+                <p>
+                  {copy.unlockNeed
+                    .replace('{acc}', String(MIN_ACC_TO_UNLOCK))
+                    .replace('{wpm}', String(MIN_WPM_TO_UNLOCK))
+                    .replace('{hits}', String(MIN_HITS_PER_NEW))
+                    .replace('{needOne}', String(keyProgress.needReadyForOne))}
+                </p>
+                <p>
+                  {copy.openNow}:{' '}
+                  <span className="font-bold uppercase text-ink">
+                    {keyProgress.unlockedLetters.join(' ')}
+                  </span>
+                </p>
+                {keyProgress.nextLetters.length > 0 && (
+                  <p>
+                    {copy.nextKeys}:{' '}
+                    <span className="font-bold uppercase text-ink">
+                      {keyProgress.nextLetters.join(' ')}
+                    </span>
+                  </p>
+                )}
+                <p>
+                  {keyProgress.readyCount}/{keyProgress.unlockedCount} ready
+                </p>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {keyProgress.unlockedLetters.map((ch) => (
+                    <button
+                      key={ch}
+                      type="button"
+                      onClick={() => {
+                        setHowOpen(false)
+                        setSelectedLearnKey(ch)
+                      }}
+                      className="keycap w-11 flex-none"
+                    >
+                      {ch}
+                    </button>
+                  ))}
+                </div>
+              </HowItWorks>
+              {selectedLearnKey && (
+                <KeyDetail
+                  keyId={selectedLearnKey}
+                  perf={keySnap[selectedLearnKey] ?? emptyPerf()}
+                  onClose={() => setSelectedLearnKey(null)}
+                />
+              )}
+            </>
+          )}
+          {view === 'learn' && forceText && (
+            <p className="mt-3 text-ink-soft">
+              <span className="font-semibold text-ink">{copy.replayMistakes}</span>
+              {': '}
+              {copy.mistypedThisRun}
             </p>
           )}
+    </>
+  )
 
-          {view === 'exam' && examKind === 'real' ? (
-            <div className="mt-6">
-              <main className="desk-panel rise-in-delay-1 min-w-0 p-5 sm:p-8">
-                <RealExam uiLang={uiLang} onPhase={setExamPhase} initial={initialExam} />
-              </main>
-            </div>
-          ) : (
-            <div className="mt-3 sm:mt-6">
-              <main className="rise-in-delay-1 min-w-0">{typingPanel}</main>
+  let rightInARow = 0
+  while (
+    rightInARow < test.typed.length &&
+    test.typed[test.typed.length - 1 - rightInARow] ===
+      test.text[test.typed.length - 1 - rightInARow]
+  ) {
+    rightInARow += 1
+  }
+
+  const finished = test.status === 'finished'
+  const progress = finished ? 1 : test.text.length ? test.typed.length / test.text.length : 0
+  const sign =
+    finished && test.result && test.result.counted !== false ? (
+      <Sign key="end" label={copy.signFinish}>
+        {test.result.netWpm} {copy.wpmShort}
+      </Sign>
+    ) : newKey ? (
+      <Sign key={newKey} label={copy.newKeyUnlocked}>
+        <SignKeys keys={newKey.split(' ')} />
+      </Sign>
+    ) : view === 'learn' ? (
+      <Sign
+        key="next"
+        label={keyProgress.nextLetters.length ? copy.signNextKey : copy.signAllKeys}
+      >
+        {keyProgress.nextLetters.length ? (
+          <SignKeys keys={keyProgress.nextLetters} />
+        ) : (
+          keyProgress.totalLetters
+        )}
+      </Sign>
+    ) : (
+      <Sign key="finish">{copy.signFinish}</Sign>
+    )
+
+  const typingPanel = (
+    <div
+      ref={focusRef}
+      data-focus-mode={focusMode ? '' : undefined}
+      className={`min-w-0 ${focusMode ? 'min-h-dvh w-full overflow-y-auto bg-desk' : ''}`}
+    >
+      <TrainScene
+        progress={progress}
+        trip={finished ? 'end' : `${test.burstCount}`}
+        height={view === 'learn' && !focusMode ? 'band-hero' : 'band'}
+        sign={sign}
+      >
+        {!focusMode && (
+          <div className="band-text relative z-20 mx-auto w-full max-w-6xl px-4 sm:px-6">
+            {view === 'learn' ? (
+              <>
+                <h1 className="title text-ink">
+                  <span className="block max-w-[13em] text-[2.1rem] returning:hidden sm:text-[3.1rem]">
+                    {copy.headline}
+                  </span>
+                  <span className="hidden flex-wrap items-baseline gap-x-4 returning:flex">
+                    <span className="text-3xl sm:text-4xl">{copy.nav.learn}</span>
+                    <span className="text-lg font-semibold [font-stretch:100%] tracking-normal">
+                      {copy.keysCount
+                        .replace('{n}', String(keyProgress.unlockedCount))
+                        .replace('{m}', String(keyProgress.totalLetters))}
+                    </span>
+                  </span>
+                </h1>
+                <p className="mt-1.5 max-w-xs text-base font-medium leading-snug text-ink returning:hidden sm:max-w-none sm:text-lg">
+                  {copy.startHere}
+                </p>
+              </>
+            ) : (
+              <h1 className="title text-3xl text-ink sm:text-4xl">{copy.nav[view]}</h1>
+            )}
+          </div>
+        )}
+      </TrainScene>
+      {newKey && <Confetti key={newKey} />}
+
+      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
+        {!focusMode && controls}
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {liveStatus}
+        </div>
+
+        <div className="mb-2 mt-3 flex min-h-12 flex-wrap items-center gap-x-6 gap-y-2 sm:mb-3 sm:mt-4">
+          {test.status !== 'finished' && (
+            <>
+              {!test.boxArmed ? (
+                <p className="text-xl font-bold text-amber">{copy.boxInactiveHint}</p>
+              ) : test.status === 'idle' ? (
+                <p className="text-xl font-bold text-brand sm:text-2xl">{copy.startTypingHint}</p>
+              ) : (
+                <>
+                  <LiveStat label={copy.wpmShort} value={String(test.liveNet)} />
+                  <LiveStat label={copy.correctShort} value={`${test.liveAcc}%`} />
+                </>
+              )}
+              {timedView && (
+                <LiveStat
+                  label={copy.signTime}
+                  value={formatClock(
+                    test.status === 'running' || test.status === 'paused'
+                      ? (test.remainingSec ?? timerMinutes * 60)
+                      : timerMinutes * 60,
+                  )}
+                />
+              )}
+              {rightInARow >= 20 && (
+                <span className="sun-block hidden items-center gap-1.5 rounded-full px-3 py-1 font-bold tabular-nums sm:inline-flex">
+                  <Icon name="practice" className="h-4 w-4" />
+                  {copy.inARow.replace('{n}', String(rightInARow))}
+                </span>
+              )}
+            </>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            {(test.status === 'running' || test.status === 'paused') && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    test.reset()
+                    refreshHistory()
+                  }}
+                  className="min-h-11 rounded-[0.9rem] px-3 font-semibold text-ink-soft hover:bg-panel hover:text-ink"
+                >
+                  {copy.restart}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    test.finish()
+                    refreshHistory()
+                  }}
+                  className="btn btn-plain"
+                >
+                  {copy.endSession}
+                </button>
+              </>
+            )}
+            {focusMode ? (
+              <button type="button" onClick={() => void exitFocus()} className="btn btn-plain">
+                {copy.exitFullScreen}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void enterFocus()}
+                aria-label={copy.fullScreen}
+                title={copy.fullScreen}
+                className="hidden h-11 w-11 items-center justify-center rounded-[0.9rem] text-ink hover:bg-panel sm:inline-flex"
+              >
+                <Icon name="expand" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {test.idleSecLeft != null && test.status === 'running' && (
+          <p role="status" className="sun-block mt-3 rounded-2xl px-4 py-2.5 font-semibold">
+            {copy.idleWarn} {test.idleSecLeft}s. {copy.continue}
+          </p>
+        )}
+
+        {test.status === 'paused' && (
+          <p
+            role="status"
+            className="sun-block mt-3 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5 font-semibold"
+          >
+            {copy.idleStop}
+            <button type="button" onClick={() => test.resume()} className="btn btn-main">
+              {copy.continue}
+            </button>
+          </p>
+        )}
+
+      {test.status !== 'finished' ? (
+        <>
+          <TypingArea
+            text={test.text}
+            caret={test.caret}
+            typed={test.typed}
+            status={test.status === 'paused' ? 'paused' : test.status}
+            onBoxWidth={setBoxWidth}
+            scrollable={view === 'exam'}
+            dense={view === 'exam'}
+            emphasize={view === 'learn' || view === 'practice'}
+            inputRef={test.inputRef}
+            imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
+            composingText={test.composingText}
+            armed={test.boxArmed}
+            onFocusRequest={() => test.armBox()}
+          />
+          {(view === 'learn' ||
+            view === 'practice' ||
+            (view === 'exam' && examKind === 'live' && examLang === 'english')) && (
+            <LearnKeyboard
+              unlocked={
+                view === 'learn'
+                  ? new Set(keyProgress.unlockedLetters)
+                  : new Set('abcdefghijklmnopqrstuvwxyz;,./'.split(''))
+              }
+              nextLetters={view === 'learn' ? keyProgress.nextLetters : []}
+              targetKey={test.targetKey}
+              pressedKey={test.pressedKey}
+              onSelectKey={
+                view === 'learn' ? (key) => setSelectedLearnKey(key) : undefined
+              }
+              allOpen={view !== 'learn'}
+              caption={view === 'learn' ? copy.kbCaptionLearn : copy.kbCaptionPractice}
+            />
+          )}
+          {view === 'learn' && !focusMode && (
+            <div className="mt-3 flex justify-center">
+              <button type="button" onClick={() => setHowOpen(true)} className="btn btn-plain">
+                <Icon name="help" />
+                {copy.howItWorks}
+              </button>
             </div>
           )}
         </>
+      ) : (
+        test.result && (
+          <Results
+            result={test.result}
+            personalBest={priorBest}
+            averageNet={avgNet}
+            previous={
+              displayHistory.find(
+                (h) =>
+                  h.id !== test.result?.id &&
+                  h.counted !== false &&
+                  h.mode === test.result?.mode,
+              ) ?? null
+            }
+            unlock={view === 'learn' ? unlockReadiness(keySnap) : null}
+            nextLetters={view === 'learn' ? keyProgress.nextLetters : []}
+            uiLang={uiLang}
+            againLabel={view === 'learn' ? copy.nextAdaptive : undefined}
+            unlockedKeys={test.unlockNotice?.unlocked ?? null}
+            chapterNext={
+              view === 'practice' && practiceStyle === 'chapters'
+                ? chapterNextAction()
+                : null
+            }
+            onAgain={() => {
+              clearForceText()
+              test.reset()
+              refreshHistory()
+              if (focusMode) void exitFocus()
+            }}
+            onReplayMistakes={(words) => {
+              if (focusMode) void exitFocus()
+              replayMistakes(words)
+            }}
+            onCheer={cheer}
+            onDiscard={() => {
+              clearForceText()
+              test.discardRun()
+              refreshHistory()
+              if (focusMode) void exitFocus()
+            }}
+          />
+        )
       )}
 
-      <footer className="mt-auto pt-12 text-center text-xs text-pending">
-        {copy.brand} · {test.idleLimitSec}s {copy.footerIdle} · {copy.footerEsc} ·{' '}
-        {copy.footerLocal} ·{' '}
-        <Link href="/account" className="inline-block py-1.5 font-medium text-teal hover:underline">
-          {copy.accountTitle}
-        </Link>
-        {' · '}
-        <Link href="/contact" className="inline-block py-1.5 font-medium text-teal hover:underline">
-          {copy.contact}
-        </Link>
-        {' · '}
-        <Link href="/privacy" className="inline-block py-1.5 font-medium text-teal hover:underline">
-          {copy.privacy}
-        </Link>
-      </footer>
+      </div>
     </div>
+  )
+
+  if (focusMode) {
+    return <div className="fixed inset-0 z-[60] overflow-auto bg-desk text-ink">{typingPanel}</div>
+  }
+
+  return (
+    <UiLangProvider lang={uiLang}>
+      <div className="flex min-h-dvh w-full min-w-0 flex-col overflow-x-clip pb-24 text-ink md:pb-0">
+        <TopBar
+          uiLang={uiLang}
+          sound={typingView ? { on: soundOn, toggle: toggleSound } : undefined}
+          onLang={(lang) => {
+            setUiLang(lang)
+            saveUiLang(lang)
+          }}
+          account={<AccountBar uiLang={uiLang} hideNote />}
+        />
+        {typingView ? (
+          <main>
+            {view === 'exam' && (
+              <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                <PhoneNotice uiLang={uiLang} />
+              </div>
+            )}
+            {typingPanel}
+          </main>
+        ) : (
+          <main className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:pt-8">
+            {!(view === 'exam' && examPhase === 'done') && (
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <h1 className="title text-4xl text-ink sm:text-5xl">{copy.nav[view]}</h1>
+                {view === 'exam' && <div className="flex gap-2">{examKindChips}</div>}
+              </div>
+            )}
+            {view === 'exam' ? (
+              <>
+                <PhoneNotice uiLang={uiLang} />
+                <RealExam
+                  uiLang={uiLang}
+                  onPhase={setExamPhase}
+                  initial={initialExam}
+                  onCheer={cheer}
+                />
+              </>
+            ) : view === 'plan' ? (
+              <PlanPanel uiLang={uiLang} />
+            ) : (
+              <AnalysisPanel
+                sessionKeyStats={test.sessionKeyStats}
+                liveHistory={displayHistory}
+                uiLang={uiLang}
+                onCleared={refreshHistory}
+              />
+            )}
+          </main>
+        )}
+
+        <footer className="mx-auto mt-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 pb-6 pt-14 text-base text-ink-soft sm:px-6">
+          <p>{copy.yourProgress}</p>
+          <p className="flex flex-wrap gap-x-6">
+            {(
+              [
+                ['/account', copy.accountTitle],
+                ['/contact', copy.contact],
+                ['/privacy', copy.privacy],
+              ] as const
+            ).map(([href, label]) => (
+              <Link
+                key={href}
+                href={href}
+                className="inline-flex min-h-11 items-center font-semibold hover:text-ink hover:underline"
+              >
+                {label}
+              </Link>
+            ))}
+          </p>
+        </footer>
+      </div>
     </UiLangProvider>
   )
 }
@@ -1226,36 +1176,30 @@ function ModeChip({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      className={`min-h-11 rounded-[var(--radius-panel)] border px-3.5 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 ${
-        active
-          ? 'border-teal bg-teal text-on-strong'
-          : 'border-edge bg-panel text-ink-soft hover:bg-panel-muted'
-      }`}
+      className="chip whitespace-nowrap"
     >
       {label}
     </button>
   )
 }
 
-function LiveStat({
-  label,
-  value,
-  emphasize,
-}: {
-  label: string
-  value: string
-  emphasize?: boolean
-}) {
+function SignKeys({ keys }: { keys: string[] }) {
   return (
-    <div>
-      <p className="text-[11px] uppercase tracking-wider text-pending">{label}</p>
-      <p
-        className={`font-display font-bold tabular-nums ${
-          emphasize ? 'text-2xl text-teal' : 'text-lg text-ink'
-        }`}
-      >
-        {value}
-      </p>
-    </div>
+    <span className="flex justify-center gap-1.5 pt-0.5">
+      {keys.map((key) => (
+        <span key={key} className="min-w-[1.5em] rounded-lg bg-white px-1.5 uppercase leading-[1.3]">
+          {key}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+function LiveStat({ label, value }: { label: string; value: string }) {
+  return (
+    <p className="flex items-baseline gap-1.5 text-ink">
+      <span className="big-number text-4xl sm:text-5xl">{value}</span>
+      <span className="font-semibold text-ink-soft">{label}</span>
+    </p>
   )
 }

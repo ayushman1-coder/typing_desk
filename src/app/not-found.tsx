@@ -1,24 +1,20 @@
 import Link from 'next/link'
+import { TrainScene, Sign } from '../components/TrainScene'
 
 export default function NotFound() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-lg flex-col items-start justify-center px-6 py-16">
-      <p className="font-display text-sm font-semibold uppercase tracking-[0.18em] text-teal">
-        404
-      </p>
-      <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight text-ink">
-        This page is not on the map
-      </h1>
-      <p className="mt-3 text-base text-ink-soft">
-        That address does not match a Typing Desk section. Head back to Practice and
-        keep typing.
-      </p>
-      <Link
-        href="/"
-        className="mt-8 inline-flex min-h-11 items-center rounded-xl bg-teal px-5 text-sm font-semibold text-on-strong"
-      >
-        Back to Practice
-      </Link>
+    <main>
+      <TrainScene progress={0.4} height="h-[24rem]" sign={<Sign big>404</Sign>}>
+        <div className="relative z-20 mx-auto max-w-6xl px-4 pt-8 text-ink sm:px-6 sm:pt-12">
+          <h1 className="title max-w-[12em] text-4xl sm:text-5xl">The train does not stop here</h1>
+          <p className="mt-3 max-w-md text-lg font-medium">
+            This page does not exist. Go back to Typing Desk and keep typing.
+          </p>
+          <Link href="/" className="btn btn-main mt-5">
+            Go to Typing Desk
+          </Link>
+        </div>
+      </TrainScene>
     </main>
   )
 }

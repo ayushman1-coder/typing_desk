@@ -20,27 +20,27 @@ export function MockAnalysis({ uiLang = 'en' }: { uiLang?: UiLang }) {
   if (mocks.length === 0) return null
 
   return (
-    <section className="desk-panel p-5 sm:p-6">
-      <h2 className="font-display text-xl font-bold text-ink">{copy.mockHistory}</h2>
-      <ul className="mt-4 space-y-2">
+    <section className="desk-panel p-5 sm:p-8">
+      <h2 className="title text-2xl text-ink sm:text-3xl">{copy.mockHistory}</h2>
+      <ul className="mt-5 space-y-2">
         {rows.map((m) => (
           <li key={m.id}>
             <button
               type="button"
               onClick={() => setOpenId(m.id === openId ? null : m.id)}
-              className="grid w-full grid-cols-[1fr_auto_auto] items-center gap-3 rounded-xl bg-panel-muted px-3 py-2 text-left text-sm transition hover:ring-1 hover:ring-teal/40 sm:grid-cols-[7rem_1fr_auto_auto_auto]"
+              className="chip grid w-full grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 rounded-2xl py-3 sm:grid-cols-[7rem_1fr_auto_auto_auto]"
             >
-              <span className="text-xs text-pending">
+              <span className="tabular-nums text-ink-soft">
                 {formatDayMonthYear(m.at)}
               </span>
               <span className="truncate text-ink">
-                {m.presetName} · {m.language === 'hindi' ? copy.hindi : copy.english}
+                {m.presetName}, {m.language === 'hindi' ? copy.hindi : copy.english}
               </span>
-              <span className="font-semibold tabular-nums text-ink">
-                {m.score.netWpm} net
+              <span className="font-bold tabular-nums text-ink">
+                {m.score.netWpm} {copy.wpmShort}
               </span>
-              <span className="text-pending">{Math.min(100, m.score.errorPercent)}%</span>
-              <span className={m.score.qualified ? 'text-teal' : 'text-coral'}>
+              <span className="tabular-nums text-ink-soft">{Math.min(100, m.score.errorPercent)}%</span>
+              <span className={m.score.qualified ? 'font-bold text-correct' : 'font-bold text-coral'}>
                 {m.score.qualified ? copy.qualified : copy.notQualified}
               </span>
             </button>

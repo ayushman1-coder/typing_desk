@@ -19,7 +19,7 @@ export function FingerIntro({ uiLang, onDone }: Props) {
       aria-labelledby="finger-intro-title"
     >
       <div className="desk-panel max-h-[92dvh] w-full max-w-2xl overflow-auto p-5 sm:p-7">
-        <p className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-teal">
+        <p className="font-display text-xs font-semibold uppercase tracking-[0.16em] text-brand">
           {copy.fingerIntroEyebrow}
         </p>
         <h2
@@ -36,7 +36,7 @@ export function FingerIntro({ uiLang, onDone }: Props) {
         <button
           type="button"
           onClick={onDone}
-          className="mt-5 min-h-11 w-full rounded bg-teal px-4 py-2.5 text-sm font-semibold text-on-strong sm:w-auto"
+          className="mt-5 min-h-11 w-full rounded bg-brand px-4 py-2.5 text-sm font-semibold text-on-strong sm:w-auto"
         >
           {copy.fingerIntroCta}
         </button>

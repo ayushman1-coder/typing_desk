@@ -1,6 +1,7 @@
 'use client'
 
-import { motion } from 'framer-motion'
+import { useEffect } from 'react'
+import { Confetti } from './Confetti'
 import { formatKeyLabel, type TestResult } from '../lib/stats'
 import { t, type UiLang } from '../lib/i18n'
 
@@ -22,6 +23,8 @@ type Props = {
   } | null
   nextLetters?: string[]
   chapterNext?: { label: string; note: string; go: () => void } | null
+  /** Called once when there is something to celebrate. */
+  onCheer?: () => void
 }
 
 export function Results({
@@ -38,6 +41,7 @@ export function Results({
   unlock = null,
   nextLetters = [],
   chapterNext = null,
+  onCheer,
 }: Props) {
   const copy = t(uiLang)
   const vsBest =
@@ -46,239 +50,203 @@ export function Results({
   const timerEnded = result.endedReason === 'timer'
   const mistyped = result.mistypedWords ?? []
 
+  const newBest = result.counted !== false && personalBest > 0 && result.netWpm > personalBest
+  const cheer = newBest || !!unlockedKeys
+  useEffect(() => {
+    if (cheer) onCheer?.()
+  }, [cheer, onCheer])
+
   if (result.counted === false) {
     return (
-      <section className="desk-panel overflow-hidden px-5 py-8 text-center sm:px-8">
-        <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-amber">
-          {copy.notSaved}
+      <section className="py-6">
+        <h2 className="title text-3xl text-ink">{copy.tooShort}</h2>
+        <p className="mt-3 max-w-xl text-lg text-ink-soft">
+          {copy.notSaved}. {result.tip}
         </p>
-        <h2 className="mt-2 font-display text-2xl font-bold text-ink">
-          {copy.tooShort}
-        </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-ink-soft">
-          {result.tip}
-        </p>
-        <button
-          type="button"
-          onClick={onAgain}
-          className="mt-6 min-h-11 rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong"
-        >
+        <button type="button" onClick={onAgain} className="btn btn-main mt-6">
           {copy.tryAgain}
         </button>
       </section>
     )
   }
 
+  const duration =
+    result.durationSec >= 60
+      ? `${Math.floor(result.durationSec / 60)}m ${result.durationSec % 60}s`
+      : `${result.durationSec}s`
+  const change = (now: number, before: number) => {
+    const diff = now - before
+    return (
+      <span className={`ml-2 font-bold ${diff >= 0 ? 'text-correct' : 'text-coral'}`}>
+        {diff >= 0 ? '+' : ''}
+        {diff}
+      </span>
+    )
+  }
+
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      className="desk-panel overflow-hidden"
-    >
-      <div className="border-b border-edge bg-ink px-5 py-4 text-mist sm:px-8 dark:bg-panel-muted dark:text-ink">
-        <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-fog dark:text-teal-bright">
-          {idleEnded ? copy.scoreLocked : timerEnded ? copy.timesUp : copy.certificate}
-        </p>
-        <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
-          {result.netWpm} {copy.practiceNetLabel}
-        </h2>
-        <p className="mt-1 text-sm text-fog dark:text-pending">
-          {copy.formulaPractice}. {copy.raw}: {result.rawWpm}.
-        </p>
-      </div>
-
-      <div className="grid gap-4 px-5 py-6 sm:grid-cols-2 lg:grid-cols-3 sm:px-8">
-        <Stat label={copy.accuracy} value={`${result.accuracy}%`} />
-        <Stat label={copy.correctWords} value={String(result.correctWords ?? 0)} />
-        <Stat label={copy.incorrectWords} value={String(result.incorrectWords ?? 0)} />
-        <Stat label={copy.consistency} value={`${result.consistency}%`} />
-        <Stat
-          label={copy.duration}
-          value={
-            result.durationSec >= 60
-              ? `${Math.floor(result.durationSec / 60)}m ${result.durationSec % 60}s`
-              : `${result.durationSec}s`
-          }
-        />
-      </div>
-
-      <div className="grid gap-3 px-5 pb-2 sm:grid-cols-2 sm:px-8">
-        <div className="rounded-xl bg-panel-muted px-4 py-3 text-sm">
-          <p className="text-xs uppercase tracking-wider text-pending">{copy.previousSession}</p>
-          {previous ? (
-            <p className="mt-1 text-ink">
-              {previous.netWpm} net · {previous.accuracy}%
-              <span
-                className={`ml-2 font-semibold ${
-                  result.netWpm - previous.netWpm >= 0 ? 'text-teal' : 'text-coral'
-                }`}
-              >
-                {result.netWpm - previous.netWpm >= 0 ? '+' : ''}
-                {result.netWpm - previous.netWpm} WPM
+    <section className="rise-in py-2">
+      {cheer && <Confetti />}
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+        <div>
+          <h2 className="sr-only">
+            {idleEnded ? copy.scoreLocked : timerEnded ? copy.timesUp : copy.certificate}
+          </h2>
+          <p className="flex items-end gap-3 text-ink">
+            <span className="big-number text-[7rem] sm:text-[9.5rem]">{result.netWpm}</span>
+            <span className="title pb-3 text-3xl sm:pb-5">{copy.wpmShort}</span>
+          </p>
+          {newBest && (
+            <p className="sun-block mt-3 inline-block rounded-2xl px-4 py-1.5 text-lg font-bold">
+              {copy.newBest}
+            </p>
+          )}
+          {unlockedKeys && (
+            <p role="status" className="mt-4 text-xl font-bold text-ink">
+              {copy.newKeyUnlocked}:{' '}
+              <span className="uppercase text-brand">
+                {unlockedKeys.replace(/[^a-z;]/gi, '').split('').join(' ')}
               </span>
             </p>
-          ) : (
-            <p className="mt-1 text-ink-soft">{copy.baselineSession}</p>
           )}
-        </div>
-        {unlock && (
-          <div className="rounded-xl bg-panel-muted px-4 py-3 text-sm">
-            <p className="text-xs uppercase tracking-wider text-pending">{copy.nextUnlock}</p>
-            {nextLetters.length === 0 ? (
-              <p className="mt-1 text-ink-soft">{copy.unlockBaseline}</p>
-            ) : (
-              <>
-                <p className="mt-1 font-mono text-base font-semibold uppercase text-ink">
-                  {nextLetters.join(' ')}
-                </p>
-                <p className="mt-1 text-ink-soft">
-                  {unlock.readyCount}/{unlock.letters.length} keys ready
-                </p>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-edge">
-                  <div
-                    className="h-full bg-teal"
-                    style={{
-                      width: `${
-                        unlock.letters.length
-                          ? Math.round((unlock.readyCount / unlock.letters.length) * 100)
-                          : 0
-                      }%`,
-                    }}
-                  />
-                </div>
-              </>
+          <p className="mt-4 max-w-md text-lg leading-relaxed text-ink">{result.tip}</p>
+          {chapterNext && <p className="mt-3 text-ink-soft">{chapterNext.note}</p>}
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            {chapterNext && (
+              <button type="button" onClick={chapterNext.go} className="pulse-cta btn btn-main">
+                {chapterNext.label}
+              </button>
             )}
+            <button
+              type="button"
+              onClick={onAgain}
+              className={`btn ${chapterNext ? 'btn-plain' : 'pulse-cta btn-main'}`}
+            >
+              {againLabel ?? copy.practiceAgain}
+            </button>
+            {mistyped.length > 0 && onReplayMistakes && (
+              <button
+                type="button"
+                onClick={() => onReplayMistakes(mistyped)}
+                className="btn btn-plain"
+              >
+                {copy.replayMistakes}
+              </button>
+            )}
+            <p className="text-ink-soft">{copy.orEnter}</p>
           </div>
-        )}
-      </div>
+        </div>
 
-      {(personalBest > 0 || averageNet > 0) && (
-        <div className="grid gap-3 px-5 pb-2 sm:grid-cols-2 sm:px-8">
-          {personalBest > 0 && (
-            <div className="rounded-xl bg-panel-muted px-4 py-3 text-sm">
-              <p className="text-xs uppercase tracking-wider text-pending">{copy.yourBest}</p>
-              <p className="mt-1 font-display text-xl font-bold text-ink">
-                {personalBest} net
-                {vsBest != null && (
-                  <span className={`ml-2 text-sm font-semibold ${vsBest >= 0 ? 'text-teal' : 'text-coral'}`}>
-                    {vsBest >= 0 ? '+' : ''}
-                    {vsBest}
+        <div className="desk-panel p-5 sm:p-7">
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
+            <Stat label={copy.accuracy} value={`${result.accuracy}%`} />
+            <Stat label={copy.correctWords} value={String(result.correctWords ?? 0)} />
+            <Stat label={copy.incorrectWords} value={String(result.incorrectWords ?? 0)} />
+            <Stat label={copy.consistency} value={`${result.consistency}%`} />
+            <Stat label={copy.duration} value={duration} />
+            <Stat label={copy.raw} value={String(result.rawWpm)} />
+          </dl>
+          <dl className="mt-6 space-y-2 border-t-2 border-edge pt-5">
+            <Row label={copy.previousSession}>
+              {previous ? (
+                <>
+                  {previous.netWpm} {copy.wpmShort}
+                  {change(result.netWpm, previous.netWpm)}
+                </>
+              ) : (
+                <span className="font-medium">{copy.baselineSession}</span>
+              )}
+            </Row>
+            {personalBest > 0 && (
+              <Row label={copy.yourBest}>
+                {personalBest} {copy.wpmShort}
+                {vsBest != null && change(result.netWpm, personalBest)}
+              </Row>
+            )}
+            {averageNet > 0 && (
+              <Row label={copy.yourAvg}>
+                {averageNet} {copy.wpmShort}
+              </Row>
+            )}
+            {unlock && (
+              <Row label={copy.nextUnlock}>
+                {nextLetters.length === 0 ? (
+                  <span className="font-medium">{copy.unlockBaseline}</span>
+                ) : (
+                  <span className="uppercase">
+                    {nextLetters.join(' ')}
+                    <span className="ml-2 font-medium normal-case">
+                      {unlock.readyCount}/{unlock.letters.length}
+                    </span>
                   </span>
                 )}
-              </p>
+              </Row>
+            )}
+          </dl>
+          <p className="mt-5 text-ink-soft">{copy.formulaPractice}.</p>
+        </div>
+      </div>
+
+      {(mistyped.length > 0 || result.weakKeys.length > 0) && (
+        <div className="mt-8 grid gap-8 sm:grid-cols-2">
+          {mistyped.length > 0 && (
+            <div>
+              <h3 className="text-xl font-bold text-ink">{copy.mistypedThisRun}</h3>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {mistyped.slice(0, 24).map((w, i) => (
+                  <li key={`${w}-${i}`} className="rounded-xl bg-panel px-3 py-1.5 font-mono text-ink">
+                    {w}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
-          {averageNet > 0 && (
-            <div className="rounded-xl bg-panel-muted px-4 py-3 text-sm">
-              <p className="text-xs uppercase tracking-wider text-pending">{copy.yourAvg}</p>
-              <p className="mt-1 font-display text-xl font-bold text-ink">{averageNet} net</p>
+          {result.weakKeys.length > 0 && (
+            <div>
+              <h3 className="text-xl font-bold text-ink">{copy.weakThisRun}</h3>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {result.weakKeys.map((k) => (
+                  <li
+                    key={k.key}
+                    className="inline-flex items-center gap-2.5 rounded-xl bg-panel px-3 py-1.5"
+                  >
+                    <span className="font-bold text-ink">{formatKeyLabel(k.key)}</span>
+                    <span className="text-ink-soft">
+                      {k.misses} {k.misses === 1 ? copy.miss : copy.misses}
+                    </span>
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
         </div>
       )}
 
-      <div className="px-5 pb-6 sm:px-8">
-        {unlockedKeys && (
-          <p
-            role="status"
-            className="mb-4 rounded-xl border border-teal/40 bg-teal/15 px-4 py-3 text-sm font-semibold text-ink"
-          >
-            {copy.newKeyUnlocked}:{' '}
-            <span className="font-mono uppercase tracking-wide text-teal">
-              {unlockedKeys.replace(/[^a-z;]/gi, '').split('').join(' ')}
-            </span>
-          </p>
-        )}
-        <p className="text-sm font-medium text-ink-soft">{copy.coaching}</p>
-        <p className="mt-1 text-base leading-relaxed text-ink">{result.tip}</p>
-
-        {mistyped.length > 0 && (
-          <div className="mt-5">
-            <p className="text-sm font-medium text-ink-soft">{copy.mistypedThisRun}</p>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {mistyped.slice(0, 24).map((w, i) => (
-                <li
-                  key={`${w}-${i}`}
-                  className="rounded border border-edge bg-panel-muted px-2.5 py-1 font-mono text-sm text-ink"
-                >
-                  {w}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {result.weakKeys.length > 0 && (
-          <div className="mt-5">
-            <p className="text-sm font-medium text-ink-soft">{copy.weakThisRun}</p>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {result.weakKeys.map((k) => (
-                <li
-                  key={k.key}
-                  className="inline-flex items-center gap-2 rounded-lg border border-edge bg-panel-muted px-3 py-1.5 font-mono text-sm"
-                >
-                  <span className="font-semibold text-ink">{formatKeyLabel(k.key)}</span>
-                  <span className="text-pending">
-                    {k.misses} miss{k.misses === 1 ? '' : 'es'}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {chapterNext && (
-          <p className="mt-4 text-sm text-ink-soft">{chapterNext.note}</p>
-        )}
-
-        <div className="mt-6 flex flex-wrap gap-3">
-          {chapterNext && (
-            <button
-              type="button"
-              onClick={chapterNext.go}
-              className="pulse-cta rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong transition hover:opacity-90"
-            >
-              {chapterNext.label}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onAgain}
-            className={`${
-              chapterNext ? 'rounded-xl border border-edge bg-panel-muted text-ink' : 'pulse-cta rounded-xl bg-teal text-on-strong'
-            } px-5 py-2.5 text-sm font-semibold transition hover:opacity-90`}
-          >
-            {againLabel ?? copy.practiceAgain}
-          </button>
-          {mistyped.length > 0 && onReplayMistakes && (
-            <button
-              type="button"
-              onClick={() => onReplayMistakes(mistyped)}
-              className="rounded-xl border border-edge bg-panel-muted px-5 py-2.5 text-sm font-semibold text-ink hover:border-teal"
-            >
-              {copy.replayMistakes}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={onDiscard}
-            className="rounded-xl border border-edge px-5 py-2.5 text-sm font-semibold text-ink-soft hover:border-coral hover:text-coral"
-          >
-            {copy.discardRun}
-          </button>
-          <p className="self-center text-xs text-pending">{copy.orEnter}</p>
-        </div>
-      </div>
-    </motion.section>
+      <button
+        type="button"
+        onClick={onDiscard}
+        className="mt-8 min-h-11 font-semibold text-ink-soft underline decoration-2 underline-offset-4 hover:text-coral"
+      >
+        {copy.discardRun}
+      </button>
+    </section>
   )
 }
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-panel-muted px-4 py-3">
-      <p className="text-xs font-medium uppercase tracking-wider text-pending">{label}</p>
-      <p className="mt-1 font-display text-2xl font-bold text-ink">{value}</p>
+    <div>
+      <dt className="text-base text-ink-soft">{label}</dt>
+      <dd className="big-number mt-1 text-3xl text-ink">{value}</dd>
+    </div>
+  )
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+      <dt className="text-ink-soft">{label}</dt>
+      <dd className="font-bold tabular-nums text-ink">{children}</dd>
     </div>
   )
 }

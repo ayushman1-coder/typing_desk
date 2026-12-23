@@ -64,6 +64,8 @@ export type Config = {
 export type UnlockNotice = {
   stageId: number
   unlocked: string | null
+  /** The first text box that uses the new key. Missing when the run has ended. */
+  box?: number
 }
 
 /** After this idle gap, pause and ask for Enter to continue. */
@@ -521,7 +523,7 @@ export function useTypingTest(config: Config) {
       const unlockedStats = loadKeyStats()
       const unlock = maybeUnlockNextStage(unlockedStats)
       if (unlock.unlocked) {
-        setUnlockNotice(unlock)
+        setUnlockNotice({ ...unlock, box: burstCountRef.current + 1 })
         recordKeySnapshot(unlockedStats)
       }
     }

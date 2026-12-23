@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { AccountBar } from './AccountBar'
-import { SiteLinks } from './SiteLinks'
+import { TopBar } from './TopBar'
 import { AccountProvider, useAccountContext } from '../lib/accountContext'
 import { loadUiLang } from '../lib/examStorage'
 import { useStored } from '../hooks/useStored'
@@ -23,11 +23,13 @@ function AccountPageInner() {
   const signInReady = account.configured && !account.loading
 
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl px-4 py-10 sm:px-6">
-      <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink">
+    <div className="pb-24 md:pb-10">
+      <TopBar uiLang={uiLang} />
+      <main className="mx-auto max-w-3xl px-4 pt-6 text-[1.0625rem] sm:px-6 sm:pt-10">
+      <h1 className="title text-4xl text-ink sm:text-5xl">
         {copy.accountTitle}
       </h1>
-      <p className="mt-2 text-ink-soft">
+      <p className="mt-4 max-w-2xl text-xl text-ink-soft">
         {signInReady
           ? uiLang === 'hi'
             ? 'अभ्यास सत्र और कुंजी आँकड़े सहेजने के लिए साइन इन करें। बिना साइन इन के भी टाइपिंग चलती है — प्रगति इसी उपकरण पर रहती है।'
@@ -40,8 +42,8 @@ function AccountPageInner() {
       </div>
 
       {signInReady && (
-        <section className="mt-8 space-y-3 text-sm leading-relaxed text-ink-soft">
-          <h2 className="font-display text-lg font-bold text-ink">
+        <section className="mt-8 space-y-3 leading-relaxed text-ink-soft">
+          <h2 className="title text-2xl text-ink">
             {uiLang === 'hi' ? 'क्या सिंक होता है' : 'What syncs'}
           </h2>
           <ul className="list-disc space-y-2 pl-5">
@@ -65,17 +67,16 @@ function AccountPageInner() {
         </section>
       )}
 
-      <p className="mt-6 text-sm text-ink-soft">
-        <Link href="/privacy" className="font-semibold text-teal hover:underline">
+      <p className="mt-8 text-ink-soft">
+        <Link href="/privacy" className="link">
           {copy.privacy}
         </Link>
-        {' · '}
-        <Link href="/contact" className="font-semibold text-teal hover:underline">
+        {', '}
+        <Link href="/contact" className="link">
           {copy.contact}
         </Link>
       </p>
-
-      <SiteLinks uiLang={uiLang} />
-    </main>
+      </main>
+    </div>
   )
 }

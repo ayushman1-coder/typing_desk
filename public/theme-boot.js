@@ -3,5 +3,16 @@ try {
     localStorage.getItem('typing-desk-theme') ||
     localStorage.getItem('meridian-theme')
   var d = window.matchMedia('(prefers-color-scheme: dark)').matches
-  if (t === 'dark' || (!t && d)) document.documentElement.classList.add('dark')
+  var c = document.documentElement.classList
+  if (t === 'dark' || (!t && d)) c.add('dark')
+  // Saved runs: show the short Learn header from the first paint.
+  var h =
+    localStorage.getItem('typing-desk-history-v1') ||
+    localStorage.getItem('meridian-history-v1')
+  if (h && h.length > 2) c.add('returning')
+  if (
+    (localStorage.getItem('typing-desk-ui-lang') ||
+      localStorage.getItem('meridian-ui-lang')) === 'hi'
+  )
+    document.documentElement.lang = 'hi'
 } catch {}

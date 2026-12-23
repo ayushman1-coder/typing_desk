@@ -1,34 +1,31 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { connection } from 'next/server'
 import Script from 'next/script'
 import { headers } from 'next/headers'
-import {
-  IBM_Plex_Mono,
-  IBM_Plex_Sans,
-  IBM_Plex_Sans_Devanagari,
-} from 'next/font/google'
+import { Anek_Devanagari, Anek_Latin, Spline_Sans_Mono } from 'next/font/google'
 import { SITE } from '../lib/site'
 import { PwaRegister } from '../components/PwaRegister'
 import './globals.css'
 
-const plexSans = IBM_Plex_Sans({
+const anek = Anek_Latin({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-ibm-sans',
+  axes: ['wdth'],
+  variable: '--font-anek',
   display: 'swap',
 })
 
-const plexMono = IBM_Plex_Mono({
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
-  variable: '--font-ibm-mono',
+/** Two weights only: each Hindi file is about 90 KB. It loads when a page shows Hindi. */
+const anekDeva = Anek_Devanagari({
+  subsets: ['devanagari'],
+  weight: ['500', '800'],
+  variable: '--font-anek-deva',
   display: 'swap',
+  preload: false,
 })
 
-const plexDeva = IBM_Plex_Sans_Devanagari({
-  subsets: ['devanagari', 'latin'],
-  weight: ['400', '500', '600', '700'],
-  variable: '--font-ibm-deva',
+const splineMono = Spline_Sans_Mono({
+  subsets: ['latin'],
+  variable: '--font-spline-mono',
   display: 'swap',
 })
 
@@ -79,6 +76,16 @@ export const metadata: Metadata = {
   },
 }
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#0c0e2e' },
+  ],
+}
+
 /** Nonce CSP requires a request; keep the shell dynamic so scripts receive it. */
 export const dynamic = 'force-dynamic'
 
@@ -96,7 +103,7 @@ export default async function RootLayout({
       lang="en"
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${plexSans.variable} ${plexMono.variable} ${plexDeva.variable}`}
+      className={`${anek.variable} ${splineMono.variable} ${anekDeva.variable}`}
     >
       <head>
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />

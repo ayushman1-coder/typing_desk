@@ -15,12 +15,12 @@ export function PhoneNotice({ uiLang }: { uiLang: UiLang }) {
   return (
     <div
       role="status"
-      className="mt-4 rounded-2xl border border-amber/40 bg-amber/15 px-4 py-3 text-sm text-ink"
+      className="sun-block mb-6 mt-2 rounded-3xl px-5 py-4 font-medium"
     >
       <p>{copy.phoneNotice}</p>
       <button
         type="button"
-        className="mt-2 rounded-lg bg-teal px-3 py-1.5 text-xs font-semibold text-on-strong"
+        className="btn btn-main mt-3"
         onClick={() => {
           ackPhone()
           setClosed(true)

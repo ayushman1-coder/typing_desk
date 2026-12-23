@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useMemo, useState } from 'react'
 import { KeyDetail } from './KeyDetail'
 import { displayKey, KEYBOARD_ROWS } from '../lib/keyLayout'
@@ -111,11 +112,13 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
   const examNet = (() => {
     const en = langAvgs.english
     const hi = langAvgs.hindi
-    if (en.n && hi.n) return `${en.wpm} EN · ${hi.wpm} HI`
+    if (en.n && hi.n) return `${en.wpm} / ${hi.wpm}`
     if (en.n) return String(en.wpm)
     if (hi.n) return String(hi.wpm)
     return '—'
   })()
+
+  const empty = history.length === 0 && mockCount === 0 && Object.keys(merged).length === 0
 
   const refresh = () => {
     setVersion((v) => v + 1)
@@ -125,19 +128,36 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
   const selectedPerf = selectedKey ? (merged[selectedKey] ?? emptyPerf()) : null
 
   return (
-    <div className="rise-in mt-6 space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Metric label={copy.bestPractice} value={best ? String(best) : '—'} />
+    <div className="rise-in space-y-6 sm:space-y-8">
+      {empty ? (
+        <section className="sun-block rounded-[2rem] px-6 py-10 sm:px-10 sm:py-14">
+          <h2 className="title text-3xl sm:text-5xl">{copy.emptyTitle}</h2>
+          <p className="mt-3 max-w-lg text-xl font-medium">{copy.emptyBody}</p>
+          <Link href="/" className="btn btn-main mt-7 text-lg">
+            {copy.emptyCta}
+          </Link>
+        </section>
+      ) : (
+        <>
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <Metric first label={copy.bestPractice} value={best ? String(best) : '—'} />
         <Metric label={copy.avgPractice} value={avg ? String(avg) : '—'} />
         <Metric label={copy.avgAccuracy} value={avgAcc ? `${avgAcc}%` : '—'} />
-        <Metric label={copy.examNetOverview} value={examNet} />
+        <Metric
+          label={
+            langAvgs.english.n && langAvgs.hindi.n
+              ? `${copy.examNetOverview} (${copy.english} / ${copy.hindi})`
+              : copy.examNetOverview
+          }
+          value={examNet}
+        />
       </div>
 
-      <section className="desk-panel p-5 sm:p-6">
-        <h2 className="font-display text-xl font-bold text-ink">{copy.stillWeak}</h2>
-        <p className="mt-1 text-sm text-pending">{copy.weakKeysHint}</p>
+      <section className="desk-panel p-5 sm:p-8">
+        <h2 className="title text-2xl text-ink sm:text-3xl">{copy.stillWeak}</h2>
+        <p className="mt-1.5 text-ink-soft">{copy.weakKeysHint}</p>
         {stillWeak.length === 0 ? (
-          <p className="mt-3 text-sm text-pending">{copy.noWeakYet}</p>
+          <p className="mt-3 text-ink-soft">{copy.noWeakYet}</p>
         ) : (
           <ul className="mt-4 flex flex-wrap gap-2">
             {stillWeak.map((row) => (
@@ -145,12 +165,12 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                 <button
                   type="button"
                   onClick={() => setSelectedKey(row.key)}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-panel-muted px-3 py-2 text-sm transition hover:ring-1 hover:ring-coral/40"
+                  className="chip inline-flex items-center gap-2.5"
                 >
-                  <span className="font-mono font-semibold uppercase text-ink">
+                  <span className="text-xl font-bold uppercase text-ink">
                     {displayKey(row.key)}
                   </span>
-                  <span className="text-pending">{row.accuracy.toFixed(0)}%</span>
+                  <span className="tabular-nums text-ink-soft">{row.accuracy.toFixed(0)}%</span>
                 </button>
               </li>
             ))}
@@ -158,13 +178,13 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         )}
       </section>
 
-      <section className="desk-panel p-5 sm:p-6">
+      <section className="desk-panel p-5 sm:p-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-display text-xl font-bold text-ink">{copy.keyMap}</h2>
-            <p className="mt-1 text-sm text-pending">{copy.keyMapHint}</p>
+            <h2 className="title text-2xl text-ink sm:text-3xl">{copy.keyMap}</h2>
+            <p className="mt-1.5 text-ink-soft">{copy.keyMapHint}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] text-pending">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-ink-soft">
             <Legend swatch="more-weak" label={copy.moreWeak} />
             <Legend swatch="weak" label={copy.weak} />
             <Legend swatch="average" label={copy.lessStrong} />
@@ -173,13 +193,12 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
           </div>
         </div>
 
-        <div className="mt-6 flex w-full max-w-full flex-col items-center gap-1 sm:gap-1.5">
+        <div className="mx-auto mt-6 flex w-full max-w-[46rem] flex-col gap-1.5 sm:gap-2">
           {KEYBOARD_ROWS.map((row, ri) => (
             <div
               key={ri}
-              className={`flex w-full max-w-full justify-center gap-0.5 sm:w-auto sm:gap-1.5 ${
-                ri === 1 ? 'sm:ml-3.5' : ri === 2 ? 'sm:ml-7' : ''
-              }`}
+              className="flex w-full justify-center gap-1 sm:gap-2"
+              style={{ paddingLeft: ri === 1 ? '3%' : ri === 2 ? '9%' : 0 }}
             >
               {row.map((key) => {
                 const perf = merged[key]
@@ -201,9 +220,9 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                     type="button"
                     title={title}
                     onClick={() => setSelectedKey(key)}
-                    className={`flex h-9 min-w-0 flex-1 items-center justify-center rounded-md border font-mono text-[10px] font-semibold uppercase transition hover:scale-[1.04] focus:outline-none focus:ring-2 focus:ring-teal/50 sm:h-10 sm:flex-none sm:rounded-lg sm:text-xs ${
-                      key === ' ' ? 'max-w-40 sm:w-52 sm:max-w-none' : 'sm:w-9'
-                    } ${selectedKey === key ? 'ring-2 ring-amber' : ''}`}
+                    className={`flex h-10 min-w-0 items-center justify-center rounded-[0.6rem] text-base font-bold transition hover:scale-105 sm:h-12 sm:text-lg ${
+                      key === ' ' ? 'w-1/2 font-semibold' : 'flex-1 uppercase'
+                    } ${selectedKey === key ? 'outline outline-3 outline-offset-2 outline-ink' : ''}`}
                     style={style}
                   >
                     {displayKey(key)}
@@ -215,22 +234,25 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         </div>
       </section>
 
+        </>
+      )}
+
       {mockCount > 0 && <MockAnalysis uiLang={uiLang} />}
 
-      <section className="desk-panel p-5">
+      <section className="desk-panel p-5 sm:p-8">
         <div className="flex items-center justify-between gap-3">
-          <h3 className="font-display text-lg font-bold text-ink">{copy.recentSessions}</h3>
+          <h2 className="title text-2xl text-ink sm:text-3xl">{copy.recentSessions}</h2>
           <button
             type="button"
             onClick={() => setConfirmClear(true)}
-            className="min-h-10 px-2 text-sm font-medium text-pending underline-offset-2 hover:text-coral hover:underline"
+            className="min-h-11 px-2 font-semibold text-ink-soft underline decoration-2 underline-offset-4 hover:text-coral"
           >
             {copy.clearAll}
           </button>
         </div>
         {confirmClear && (
-          <div role="alert" className="mt-3 rounded-xl border border-coral/50 bg-coral/10 px-4 py-3">
-            <p className="text-sm font-medium text-ink">{copy.clearConfirm}</p>
+          <div role="alert" className="sun-block mt-4 rounded-2xl px-5 py-4">
+            <p className="text-lg font-semibold">{copy.clearConfirm}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
@@ -240,7 +262,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                   setConfirmClear(false)
                   onCleared?.()
                 }}
-                className="min-h-11 rounded-xl border border-coral px-4 py-2 text-sm font-semibold text-coral"
+                className="btn btn-danger"
               >
                 {copy.clearYes}
               </button>
@@ -248,7 +270,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                 type="button"
                 autoFocus
                 onClick={() => setConfirmClear(false)}
-                className="min-h-11 rounded-xl border border-edge bg-panel px-4 py-2 text-sm font-semibold text-ink"
+                className="btn btn-main"
               >
                 {copy.cancel}
               </button>
@@ -256,7 +278,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
           </div>
         )}
         {history.length === 0 ? (
-          <p className="mt-3 text-sm text-pending">
+          <p className="mt-3 text-ink-soft">
             {mockCount > 0
               ? uiLang === 'hi'
                 ? 'मॉक सहेजा गया है। अभ्यास रन सीखें या अभ्यास पूरा करने के बाद यहाँ दिखेंगे।'
@@ -264,19 +286,20 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
               : copy.finishAnalysis}
           </p>
         ) : (
-          <ul className="mt-3 max-h-64 space-y-2 overflow-auto">
+          <ul className="mt-5 space-y-2">
             {history.slice(0, 12).map((h) => (
               <li
                 key={h.id}
-                className="grid grid-cols-[auto_auto_1fr_auto] items-center gap-3 rounded-xl bg-panel-muted px-3 py-2 text-sm"
+                className="grid grid-cols-[5.5rem_1fr_auto] items-baseline gap-x-3 rounded-2xl bg-panel-muted px-4 py-3 sm:grid-cols-[5.5rem_4rem_minmax(0,1fr)_auto]"
               >
-                <span className="font-semibold text-ink">{h.netWpm} net</span>
-                <span className="text-pending">{h.accuracy}%</span>
-                <span className="truncate text-xs text-pending">
-                  {formatModeLabel(h.mode, uiLang)}
-                  <span className="ml-2 text-pending/80">{h.rawWpm} raw</span>
+                <span className="text-lg font-bold tabular-nums text-ink">
+                  {h.netWpm} {copy.wpmShort}
                 </span>
-                <span className="text-xs text-pending">
+                <span className="font-semibold tabular-nums text-ink-soft">{h.accuracy}%</span>
+                <span className="order-last col-span-full text-ink-soft sm:order-none sm:col-span-1 sm:truncate">
+                  {formatModeLabel(h.mode, uiLang)}
+                </span>
+                <span className="tabular-nums text-ink-soft">
                   {h.durationSec >= 60
                     ? `${Math.floor(h.durationSec / 60)}m`
                     : `${h.durationSec}s`}
@@ -303,11 +326,15 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
   )
 }
 
-function Metric({ label, value }: { label: string; value: string }) {
+function Metric({ label, value, first }: { label: string; value: string; first?: boolean }) {
   return (
-    <div className="desk-panel px-4 py-3">
-      <p className="text-[11px] uppercase tracking-wider text-pending">{label}</p>
-      <p className="mt-1 font-display text-2xl font-bold text-ink">{value}</p>
+    <div
+      className={`flex flex-col justify-between gap-5 rounded-3xl px-5 py-5 ${
+        first ? 'sun-block' : 'bg-panel'
+      }`}
+    >
+      <p className={`leading-snug ${first ? 'font-semibold' : 'text-ink-soft'}`}>{label}</p>
+      <p className="big-number text-5xl text-ink">{value}</p>
     </div>
   )
 }
@@ -321,8 +348,8 @@ function Legend({
 }) {
   const style = tierFill(swatch)
   return (
-    <span className="inline-flex items-center gap-1">
-      <span className="h-3 w-3 rounded-sm border" style={style} /> {label}
+    <span className="inline-flex items-center gap-1.5">
+      <span className="h-4 w-4 rounded-md" style={style} /> {label}
     </span>
   )
 }

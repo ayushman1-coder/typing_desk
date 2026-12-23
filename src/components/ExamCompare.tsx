@@ -13,10 +13,10 @@ const TONE: Record<string, string> = {
   spelling: 'bg-coral/20 ring-1 ring-coral/40',
   incomplete: 'bg-coral/20 ring-1 ring-coral/40',
   repeated: 'bg-amber/25 ring-1 ring-amber/40',
-  capital: 'bg-teal/20 ring-1 ring-teal/40',
-  spacing: 'bg-teal/15 ring-1 ring-teal/30',
-  punctuation: 'bg-teal/15 ring-1 ring-teal/30',
-  paragraph: 'bg-teal/15 ring-1 ring-teal/30',
+  capital: 'bg-brand/20 ring-1 ring-brand/40',
+  spacing: 'bg-brand/15 ring-1 ring-brand/30',
+  punctuation: 'bg-brand/15 ring-1 ring-brand/30',
+  paragraph: 'bg-brand/15 ring-1 ring-brand/30',
 }
 
 type Props = {
@@ -29,10 +29,10 @@ export function ExamCompare({ comparison, lang }: Props) {
   const [open, setOpen] = useState<number | null>(null)
   return (
     <section className="desk-panel p-5 sm:p-6">
-      <p className="font-display text-lg font-bold text-ink">{copy.comparison}</p>
-      <p className="mt-1 text-xs text-pending">{copy.tapMistake}</p>
+      <h2 className="title text-2xl text-ink">{copy.comparison}</h2>
+      <p className="mt-1 text-ink-soft">{copy.tapMistake}</p>
       <p
-        className="mt-4 font-['Noto_Sans_Devanagari',sans-serif] text-[15px] leading-8 text-ink sm:text-base"
+        className="mt-4 text-[1.0625rem] leading-9 text-ink"
       >
         {comparison.expectedAlign.map((row, i) => {
           const kinds = row.kinds
@@ -45,10 +45,10 @@ export function ExamCompare({ comparison, lang }: Props) {
                   key={`x-${i}-${xi}`}
                   type="button"
                   onClick={() => setOpen(10000 + i * 20 + xi)}
-                  className={`mx-0.5 rounded px-0.5 ${TONE.extra}`}
+                  className={`mr-1 rounded-md px-1 ${TONE.extra}`}
                 >
                   {displayToken(ex.token)}
-                  <span className="ml-1 text-[10px] font-semibold uppercase">
+                  <span className="ml-1 text-[13px] font-semibold">
                     {lang === 'hi' ? EXAM_MISTAKE_RULES.extra.labelHi : 'Extra'}
                   </span>
                 </button>
@@ -57,11 +57,11 @@ export function ExamCompare({ comparison, lang }: Props) {
                 type="button"
                 disabled={kinds.length === 0}
                 onClick={() => setOpen(i)}
-                className={`mx-0.5 rounded px-0.5 ${tone} ${kinds.length ? 'cursor-pointer' : ''}`}
+                className={kinds.length ? `rounded-md px-1 ${tone}` : 'cursor-text'}
               >
                 {displayToken(row.expected)}
                 {kinds[0] && (
-                  <span className="ml-1 text-[10px] font-semibold uppercase tracking-wide">
+                  <span className="ml-1 text-[13px] font-semibold">
                     {lang === 'hi'
                       ? EXAM_MISTAKE_RULES[kinds[0]].labelHi
                       : EXAM_MISTAKE_RULES[kinds[0]].label}
@@ -78,10 +78,10 @@ export function ExamCompare({ comparison, lang }: Props) {
               key={`tail-${xi}`}
               type="button"
               onClick={() => setOpen(20000 + xi)}
-              className={`mx-0.5 rounded px-0.5 ${TONE.extra}`}
+              className={`mr-1 rounded-md px-1 ${TONE.extra}`}
             >
               {displayToken(ex.token)}
-              <span className="ml-1 text-[10px] font-semibold uppercase">
+              <span className="ml-1 text-[13px] font-semibold">
                 {lang === 'hi' ? EXAM_MISTAKE_RULES.extra.labelHi : 'Extra'}
               </span>
             </button>
@@ -115,12 +115,17 @@ function RuleCard({
   if (!kind) return null
   const rule = EXAM_MISTAKE_RULES[kind]
   return (
-    <div className="mt-4 rounded-xl border border-edge bg-panel-muted px-4 py-3 text-sm text-ink">
+    <div className="mt-4 rounded-2xl bg-panel-muted px-5 py-4 text-ink">
       <div className="flex items-start justify-between gap-3">
         <p className="font-semibold">
-          {lang === 'hi' ? rule.labelHi : rule.label} · {rule.severity === 'full' ? '1.0' : '0.5'}
+          {lang === 'hi' ? rule.labelHi : rule.label} ({rule.severity === 'full' ? '1.0' : '0.5'})
         </p>
-        <button type="button" className="text-xs text-pending" onClick={onClose}>
+        <button
+          type="button"
+          aria-label={t(lang).close}
+          className="-m-2 h-11 w-11 text-2xl leading-none text-ink"
+          onClick={onClose}
+        >
           ×
         </button>
       </div>

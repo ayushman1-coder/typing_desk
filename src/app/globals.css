@@ -1,19 +1,22 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+/* Set before paint by public/theme-boot.js when this browser has saved runs. */
+@custom-variant returning (&:where(.returning, .returning *));
 
-@theme {
-  --font-display: var(--font-ibm-sans), var(--font-ibm-deva), sans-serif;
-  --font-sans: var(--font-ibm-sans), var(--font-ibm-deva), sans-serif;
-  --font-mono: var(--font-ibm-mono), ui-monospace, monospace;
-  --font-deva: var(--font-ibm-deva), var(--font-ibm-sans), sans-serif;
+/* inline: a block such as .sun-block can swap the colours for everything inside it. */
+@theme inline {
+  --font-display: var(--font-anek), var(--font-anek-deva), system-ui, sans-serif;
+  --font-sans: var(--font-anek), var(--font-anek-deva), system-ui, sans-serif;
+  --font-mono: var(--font-spline-mono), ui-monospace, monospace;
+  --font-deva: var(--font-anek-deva), var(--font-anek), sans-serif;
 
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-mist: var(--mist);
   --color-fog: var(--fog);
-  --color-teal: var(--teal);
-  --color-teal-bright: var(--teal-bright);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
   --color-amber: var(--amber);
   --color-coral: var(--coral);
   --color-correct: var(--correct);
@@ -23,57 +26,114 @@
   --color-panel: var(--panel);
   --color-panel-muted: var(--panel-muted);
   --color-on-strong: var(--on-strong);
+  --color-desk: var(--desk);
+  --color-sun: var(--sun);
+  --color-train: var(--train);
+  --color-night: #10123a;
 }
 
+/* Day: white page, sky-blue panels, a yellow sign and an orange train. */
 :root {
-  --ink: #222a25;
-  --ink-soft: #5f6760;
-  --mist: #f5f5f0;
-  --fog: #e1e5df;
-  --teal: #39795c;
-  --teal-bright: #2f684e;
-  --amber: #9a5b12;
-  --coral: #b42318;
-  --correct: #2f6b45;
-  --wrong: #b42318;
-  --pending: #5f6760;
-  --edge: #e1e5df;
-  --panel: #ffffff;
-  --panel-muted: #f3f4ef;
+  --ink: #10123a;
+  --ink-soft: #4d5275;
+  --mist: #ffffff;
+  --fog: #cdd6ff;
+  --brand: #1f3bff;
+  --brand-strong: #1429c9;
+  --brand-deep: #1023a3;
+  --amber: #8f5300;
+  --coral: #cf1330;
+  --correct: #067647;
+  --wrong: #cf1330;
+  --pending: #5a5f82;
+  --edge: #bfdcf4;
+  --panel: #e8f5ff;
+  --panel-muted: #ffffff;
   --on-strong: #ffffff;
-  --desk: #f5f5f0;
-  --rule: rgba(34, 42, 37, 0.06);
-  --stamp: #9f1239;
+  --desk: #ffffff;
+  --sun: #ffd02e;
+  --sun-deep: #e0a800;
+  --train: #ff5a1f;
+  --train-deep: #d63f08;
   --key-face: #ffffff;
-  --key-edge: #d5dbd4;
-  --key-shadow: rgba(34, 42, 37, 0.16);
-  --space-page: 1.25rem;
-  --radius-panel: 0.75rem;
-  --radius-control: 0.5rem;
+  --key-edge: #cbe3f6;
+  --key-shadow: #b3d4ee;
+  --radius-panel: 1.5rem;
+  --radius-control: 0.875rem;
+
+  --sky-top: #4fbdff;
+  --sky-low: #d3f0ff;
+  --orb: #fff3b0;
+  --cloud: #ffffff;
+  --city-far: #a7dbfa;
+  --city-near: #74bcec;
+  --city-window: #d9f2ff;
+  --hill: #35b37e;
+  --ground: #1f9a69;
+  --deck: #f2f6fb;
+  --deck-shade: #c3d0e2;
+  --rail: #6d7a99;
+  --stars: 0;
+  --beam: 0;
+  color-scheme: light;
 }
 
+/* Night: the same line after dark, with the city lights on. */
 .dark {
-  --ink: #e7ece8;
-  --ink-soft: #b7c0b8;
-  --mist: #121614;
-  --fog: #2a332e;
-  --teal: #6fbf96;
-  --teal-bright: #8fd4ae;
-  --amber: #e0b15a;
-  --coral: #f0a39a;
-  --correct: #7dcea0;
-  --wrong: #f0a39a;
-  --pending: #b7c0b8;
-  --edge: #2c3631;
-  --panel: #1a211d;
-  --panel-muted: #222b26;
-  --on-strong: #102018;
-  --desk: #101412;
-  --rule: rgba(231, 236, 232, 0.06);
-  --stamp: #fda4af;
-  --key-face: #24302a;
-  --key-edge: #3a4740;
-  --key-shadow: rgba(0, 0, 0, 0.35);
+  --ink: #f3f5ff;
+  --ink-soft: #b9bfe8;
+  --mist: #f3f5ff;
+  --fog: #b9bfe8;
+  --brand: #8fb6ff;
+  --brand-strong: #bcd3ff;
+  --brand-deep: #4a6fc4;
+  --amber: #ffc861;
+  --coral: #ff9d9d;
+  --correct: #6fe3aa;
+  --wrong: #ff9d9d;
+  --pending: #a9b0de;
+  --edge: #353b82;
+  --panel: #171a48;
+  --panel-muted: #232865;
+  --on-strong: #0c0e2e;
+  --desk: #0c0e2e;
+  --key-face: #262b6c;
+  --key-edge: #3a4192;
+  --key-shadow: #05061c;
+
+  --sky-top: #0b0d33;
+  --sky-low: #30358c;
+  --orb: #f5f2e4;
+  --cloud: #272c72;
+  --city-far: #23286f;
+  --city-near: #171a52;
+  --city-window: #ffd02e;
+  --hill: #12323f;
+  --ground: #0b2431;
+  --deck: #4c5499;
+  --deck-shade: #30367a;
+  --rail: #8d96d8;
+  --stars: 1;
+  --beam: 1;
+  color-scheme: dark;
+}
+
+/* A solid yellow block. Its colours stay the same day and night. */
+.sun-block {
+  --ink: #10123a;
+  --ink-soft: #3d3a2a;
+  --pending: #3d3a2a;
+  --brand: #10123a;
+  --brand-strong: #2a2e6b;
+  --brand-deep: #000000;
+  --on-strong: #ffffff;
+  --edge: #10123a;
+  --panel: #ffd02e;
+  --panel-muted: #ffe58a;
+  --coral: #a30d22;
+  --correct: #10123a;
+  background: var(--sun);
+  color: var(--ink);
 }
 
 @layer base {
@@ -89,6 +149,7 @@
     margin: 0;
     min-height: 100dvh;
     font-family: var(--font-sans);
+    font-size: 1.0625rem;
     color: var(--ink);
     background-color: var(--desk);
     line-height: 1.5;
@@ -98,30 +159,171 @@
     font-family: var(--font-deva);
   }
 
-  #root {
-    min-height: 100dvh;
-  }
-
   button,
   input,
   textarea {
     font-family: inherit;
   }
 
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
   :focus-visible {
-    outline: 2px solid var(--teal);
-    outline-offset: 2px;
+    outline: 3px solid var(--brand);
+    outline-offset: 3px;
   }
 }
 
-@keyframes caret-blink {
-  0%,
-  48% {
-    opacity: 1;
+@layer components {
+  /* Headlines: wide and heavy. Hindi has no wide cut, so it only gets the weight. */
+  .title {
+    font-weight: 800;
+    font-stretch: 118%;
+    letter-spacing: -0.02em;
+    line-height: 1.02;
+    text-wrap: balance;
   }
-  52%,
-  100% {
-    opacity: 0;
+
+  html[lang='hi'] .title {
+    letter-spacing: 0;
+    line-height: 1.2;
+  }
+
+  .big-number {
+    font-weight: 800;
+    font-stretch: 112%;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .desk-panel {
+    background: var(--panel);
+    border-radius: var(--radius-panel);
+  }
+
+  /* Buttons press down like keys. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.875rem;
+    padding: 0.35rem 1.25rem;
+    border-radius: 0.9rem;
+    font-size: 1rem;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+    transition:
+      transform 0.08s ease,
+      box-shadow 0.08s ease,
+      background-color 0.12s ease;
+  }
+
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  .btn-main {
+    background: var(--brand);
+    color: var(--on-strong);
+    box-shadow: 0 4px 0 var(--brand-deep);
+  }
+
+  .btn-main:hover:not(:disabled) {
+    background: var(--brand-strong);
+  }
+
+  .btn-plain {
+    background: var(--panel-muted);
+    color: var(--ink);
+    box-shadow:
+      inset 0 0 0 2px var(--edge),
+      0 4px 0 var(--edge);
+  }
+
+  .btn-plain:hover:not(:disabled) {
+    background: var(--panel);
+  }
+
+  .btn-main:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 0 0 var(--brand-deep);
+  }
+
+  .btn-plain:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: inset 0 0 0 2px var(--edge);
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--coral);
+    box-shadow: inset 0 0 0 2px var(--coral);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--coral) 12%, transparent);
+  }
+
+  /* One choice out of a few. */
+  .chip {
+    min-height: 2.75rem;
+    padding: 0.4rem 1rem;
+    border-radius: 0.85rem;
+    background: var(--panel);
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: left;
+    transition: background-color 0.12s ease;
+  }
+
+  .desk-panel .chip {
+    background: var(--panel-muted);
+  }
+
+  .chip:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 2px var(--brand);
+  }
+
+  .chip:disabled {
+    cursor: not-allowed;
+    color: var(--pending);
+    opacity: 0.65;
+  }
+
+  .chip[aria-pressed='true'],
+  .desk-panel .chip[aria-pressed='true'] {
+    background: var(--brand);
+    color: var(--on-strong);
+  }
+
+  .field {
+    min-height: 2.875rem;
+    padding: 0.35rem 0.9rem;
+    border: 2px solid var(--edge);
+    border-radius: 0.9rem;
+    background: var(--panel-muted);
+    color: var(--ink);
+    font-size: 1rem;
+  }
+
+  .link {
+    color: var(--brand);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+
+  .link:hover {
+    color: var(--brand-strong);
   }
 }
 
@@ -130,29 +332,132 @@
     opacity: 0;
     transform: translateY(6px);
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+}
+
+@keyframes train-in {
+  from {
+    translate: -18rem 0;
   }
 }
 
-@keyframes stamp-in {
-  0% {
-    opacity: 0;
-    transform: rotate(-14deg) scale(1.35);
-  }
-  60% {
-    opacity: 1;
-    transform: rotate(-6deg) scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: rotate(-8deg) scale(1);
+@keyframes sign-in {
+  from {
+    transform: translateY(35%) scale(0.85);
   }
 }
 
-html.dark {
-  color-scheme: dark;
+@keyframes caret-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.rise-in {
+  animation: rise-in 0.28s ease-out both;
+}
+
+.train-in {
+  animation: train-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sign-in {
+  animation: sign-in 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+
+/* The yellow block glides from letter to letter. */
+.type-cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 0.4rem;
+  background: var(--sun);
+  transition:
+    transform 0.09s ease-out,
+    width 0.09s ease-out;
+}
+
+.type-cursor[data-waiting] {
+  animation: caret-breathe 1.4s ease-in-out infinite;
+}
+
+.typed-ok {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.typed-bad {
+  border-radius: 0.25rem;
+  background: color-mix(in srgb, var(--wrong) 20%, transparent);
+  color: var(--wrong);
+  box-shadow: inset 0 -3px 0 var(--wrong);
+}
+
+/* Three lines of text, so the keys stay in view. */
+.type-window {
+  height: 5.25em;
+}
+
+.band {
+  height: 11.5rem;
+}
+
+.band-text {
+  padding-top: 1.5rem;
+}
+
+.train-size {
+  width: 32rem;
+}
+
+.band-hero {
+  height: calc(17.5rem + var(--taller, 0rem));
+}
+
+/* Hindi letters need more room above and below. */
+html[lang='hi'] {
+  --taller: 1.5rem;
+}
+
+.returning .band-hero {
+  height: 11.5rem;
+}
+
+@media (max-height: 780px) {
+  .band,
+  .returning .band-hero {
+    height: 8.75rem;
+  }
+
+  .band-hero {
+    height: calc(15rem + var(--taller, 0rem));
+  }
+
+  .band-text {
+    padding-top: 0.9rem;
+  }
+
+  .train-size {
+    width: 24rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .band,
+  .returning .band-hero {
+    height: 9.5rem;
+  }
+
+  .band-hero {
+    height: calc(18rem + var(--taller, 0rem));
+  }
+
+  .band-text {
+    padding-top: 1rem;
+  }
+
+  .train-size {
+    width: 20rem;
+  }
 }
 
 .plan-details > summary {
@@ -165,12 +470,12 @@ html.dark {
 
 .plan-details > summary::after {
   content: '';
-  width: 0.55rem;
-  height: 0.55rem;
+  width: 0.6rem;
+  height: 0.6rem;
   margin-right: 0.35rem;
   flex-shrink: 0;
-  border-right: 2px solid var(--ink-soft);
-  border-bottom: 2px solid var(--ink-soft);
+  border-right: 3px solid var(--ink);
+  border-bottom: 3px solid var(--ink);
   transform: rotate(45deg);
   transition: transform 0.15s ease;
 }
@@ -179,92 +484,49 @@ html.dark {
   transform: rotate(225deg);
 }
 
-.caret-blink {
-  animation: caret-blink 1s ease-in-out infinite;
-  will-change: opacity;
-}
-
-.rise-in {
-  animation: rise-in 0.28s ease-out both;
-}
-
-.rise-in-delay-1 {
-  animation: rise-in 0.32s ease-out 0.04s both;
-}
-
-.rise-in-delay-2 {
-  animation: rise-in 0.32s ease-out 0.08s both;
-}
-
-.exam-stamp {
-  display: inline-block;
-  border: 3px solid currentColor;
-  border-radius: 4px;
-  padding: 0.2em 0.55em;
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  transform: rotate(-8deg);
-  animation: stamp-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.desk-panel {
-  background: var(--panel);
-  border: 1px solid var(--edge);
-  border-radius: var(--radius-panel);
-}
-
 .keycap {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 0;
-  height: 2.15rem;
-  border: 1px solid var(--key-edge);
-  border-radius: 0.4rem;
+  height: 2.75rem;
+  border-radius: 0.7rem;
   background: var(--key-face);
   color: var(--ink);
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
+  font-size: 1.125rem;
+  font-weight: 700;
   text-transform: uppercase;
   box-shadow:
-    0 2px 0 var(--key-shadow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+    inset 0 0 0 2px var(--key-edge),
+    0 4px 0 var(--key-shadow);
   transition:
-    transform 0.08s ease,
-    box-shadow 0.08s ease,
-    background-color 0.12s ease,
-    border-color 0.12s ease;
+    transform 0.06s ease,
+    box-shadow 0.06s ease,
+    background-color 0.1s ease;
 }
 
 .keycap-locked {
-  opacity: 0.42;
-  box-shadow: none;
-  background: var(--panel-muted);
-  color: var(--ink-soft);
+  background: transparent;
+  color: var(--pending);
+  box-shadow: inset 0 0 0 2px var(--edge);
 }
 
 .keycap-soon {
-  opacity: 0.85;
-  border-style: dashed;
-  border-color: var(--amber);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--train);
 }
 
 .keycap-next {
-  border-color: var(--teal);
-  background: color-mix(in srgb, var(--teal) 16%, var(--key-face));
-  box-shadow:
-    0 3px 0 color-mix(in srgb, var(--teal) 45%, var(--key-shadow)),
-    inset 0 1px 0 rgba(255, 255, 255, 0.55);
-  transform: translateY(-1px);
+  background: var(--sun);
+  color: #10123a;
+  box-shadow: 0 4px 0 var(--sun-deep);
 }
 
 .keycap-pressed {
-  transform: translateY(1px);
+  transform: translateY(4px);
+  background: var(--brand);
+  color: var(--on-strong);
   box-shadow: none;
 }
 
@@ -277,11 +539,18 @@ html.dark {
   line-height: 1.85;
 }
 
+@media (max-height: 780px) {
+  .keycap {
+    height: 2.35rem;
+    border-radius: 0.6rem;
+  }
+}
+
 @media (max-width: 640px) {
   .keycap {
-    height: 1.85rem;
-    font-size: 0.62rem;
-    border-radius: 0.32rem;
+    height: 2.35rem;
+    font-size: 0.95rem;
+    border-radius: 0.5rem;
   }
 }
 

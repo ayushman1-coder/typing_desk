@@ -61,7 +61,7 @@ export function KeyDetail({ keyId, perf, tier = 'insufficient', onClose }: Props
 
   const dialog = (
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/40 p-4 backdrop-blur-sm sm:items-center"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-night/60 p-4 sm:items-center"
       role="dialog"
       aria-modal="true"
       aria-label={`Analysis for ${displayKey(keyId)}`}
@@ -69,24 +69,21 @@ export function KeyDetail({ keyId, perf, tier = 'insufficient', onClose }: Props
       onKeyDown={(e) => e.stopPropagation()}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-lg overflow-auto desk-panel p-5 shadow-2xl sm:p-6"
+        className="max-h-[90dvh] w-full max-w-xl overflow-auto rounded-[2rem] bg-desk p-6 sm:p-8"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-pending">
-              Key detail
-            </p>
-            <h2 className="mt-1 font-display text-3xl font-bold uppercase text-ink">
+            <h2 className="keycap keycap-next h-16 w-16 text-3xl">
               {displayKey(keyId)}
             </h2>
-            <p className="mt-1 text-sm text-pending">
+            <p className="mt-3 text-ink-soft">
               {total === 0
-                ? 'No hits recorded yet — type more to unlock trends.'
-                : `${total} hits · ${perf.correct} correct · ${perf.incorrect} miss · ${strengthTierLabel(tier)}`}
+                ? 'No hits yet. Type more to see how this key is going.'
+                : `${total} hits, ${perf.correct} right, ${perf.incorrect} wrong. ${strengthTierLabel(tier)}.`}
             </p>
             {total > 0 && total < MIN_KEY_HITS && (
-              <p className="mt-2 text-sm text-amber">
+              <p className="mt-2 font-semibold text-ink">
                 Need {MIN_KEY_HITS - total} more hit{MIN_KEY_HITS - total === 1 ? '' : 's'} before this
                 key joins the ranked tiers.
               </p>
@@ -95,7 +92,7 @@ export function KeyDetail({ keyId, perf, tier = 'insufficient', onClose }: Props
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-edge px-3 py-1.5 text-sm font-medium text-ink-soft hover:bg-panel-muted"
+            className="btn btn-plain"
           >
             Close
           </button>
@@ -112,39 +109,39 @@ export function KeyDetail({ keyId, perf, tier = 'insufficient', onClose }: Props
         </div>
 
         <section className="mt-6">
-          <h3 className="font-display text-lg font-bold text-ink">Speed fluctuation (WPM)</h3>
-          <p className="mt-1 text-sm text-pending">
+          <h3 className="title text-2xl text-ink">Speed fluctuation (WPM)</h3>
+          <p className="mt-1 text-ink-soft">
             Each bar is a recent correct hit on this key from your real typing. Taller = faster.
           </p>
           {wpms.length === 0 ? (
-            <p className="mt-4 text-sm text-pending">Need a few correct hits on this key first.</p>
+            <p className="mt-4 text-ink-soft">Need a few correct hits on this key first.</p>
           ) : (
             <>
-              <SparkBars values={wpms} accent="teal" />
-              <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs text-pending">
+              <SparkBars values={wpms} accent="brand" />
+              <div className="mt-3 grid grid-cols-3 gap-2 text-center text-ink-soft">
                 <div>
-                  <p className="uppercase tracking-wider">Min</p>
-                  <p className="mt-0.5 font-semibold text-ink">{minWpm.toFixed(1)}</p>
+                  <p>Min</p>
+                  <p className="mt-0.5 text-lg font-bold text-ink">{minWpm.toFixed(1)}</p>
                 </div>
                 <div>
-                  <p className="uppercase tracking-wider">Avg</p>
-                  <p className="mt-0.5 font-semibold text-ink">
+                  <p>Avg</p>
+                  <p className="mt-0.5 text-lg font-bold text-ink">
                     {(avgSample || avgWpm).toFixed(1)}
                   </p>
                 </div>
                 <div>
-                  <p className="uppercase tracking-wider">Max</p>
-                  <p className="mt-0.5 font-semibold text-ink">{maxWpm.toFixed(1)}</p>
+                  <p>Max</p>
+                  <p className="mt-0.5 text-lg font-bold text-ink">{maxWpm.toFixed(1)}</p>
                 </div>
               </div>
               {wpms.length > 1 && (
-                <p className="mt-3 text-sm text-ink-soft">
+                <p className="mt-3 text-ink-soft">
                   Std deviation {sd.toFixed(1)} wpm
                   {fluct > 35
-                    ? ' — this key is jumpy; slow down slightly when it appears.'
+                    ? '. This key is jumpy, so slow down slightly when it appears.'
                     : fluct > 18
-                      ? ' — moderate swing; keep rhythm on home row before the reach.'
-                      : ' — solid rhythm on this key.'}
+                      ? '. A moderate swing. Keep your rhythm before the reach.'
+                      : '. Solid rhythm on this key.'}
                 </p>
               )}
             </>
@@ -152,10 +149,10 @@ export function KeyDetail({ keyId, perf, tier = 'insufficient', onClose }: Props
         </section>
 
         <section className="mt-6">
-          <h3 className="font-display text-lg font-bold text-ink">Accuracy trend</h3>
-          <p className="mt-1 text-sm text-pending">Rolling accuracy over your last hits on this key.</p>
+          <h3 className="title text-2xl text-ink">Accuracy trend</h3>
+          <p className="mt-1 text-ink-soft">Rolling accuracy over your last hits on this key.</p>
           {recentAcc.length === 0 ? (
-            <p className="mt-4 text-sm text-pending">No outcome history yet.</p>
+            <p className="mt-4 text-ink-soft">No outcome history yet.</p>
           ) : (
             <SparkBars values={recentAcc} accent="amber" maxHint={100} />
           )}
@@ -170,9 +167,9 @@ export function KeyDetail({ keyId, perf, tier = 'insufficient', onClose }: Props
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-xl bg-panel-muted px-3 py-2">
-      <p className="text-[10px] uppercase tracking-wider text-pending">{label}</p>
-      <p className="mt-0.5 font-display text-lg font-bold text-ink">{value}</p>
+    <div className="rounded-2xl bg-panel px-4 py-3">
+      <p className="text-base text-ink-soft">{label}</p>
+      <p className="big-number mt-1.5 text-2xl text-ink">{value}</p>
     </div>
   )
 }
@@ -183,15 +180,15 @@ function SparkBars({
   maxHint,
 }: {
   values: number[]
-  accent: 'teal' | 'amber'
+  accent: 'brand' | 'amber'
   maxHint?: number
 }) {
   const max = Math.max(maxHint ?? 0, ...values, 1)
   const shown = values.slice(-40)
-  const color = accent === 'teal' ? 'bg-teal' : 'bg-amber'
+  const color = accent === 'brand' ? 'bg-brand' : 'bg-train'
 
   return (
-    <div className="mt-4 flex h-28 items-end gap-[3px] rounded-xl border border-edge bg-panel-muted/70 px-2 py-2">
+    <div className="mt-4 flex h-28 items-end gap-[3px] rounded-2xl bg-panel px-3 py-3">
       {shown.map((v, i) => (
         <div
           key={i}

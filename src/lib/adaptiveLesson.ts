@@ -13,7 +13,7 @@ import {
   type KeyPerf,
   type KeyPerfMap,
 } from './keyStats'
-import { allowedLetters, loadKeyStage } from './keyProgress'
+import { allowedLetters, loadKeyStage, starterSet } from './keyProgress'
 
 export type AdaptivePlan = {
   focusKeys: string[]
@@ -123,8 +123,8 @@ function makeFallbackStem(focus: string[], allowed: string[]): string {
 export function buildAdaptivePlan(
   stats: KeyPerfMap = loadKeyStats(),
   stageId = loadKeyStage(),
+  allowed = allowedLetters(),
 ): AdaptivePlan {
-  const allowed = allowedLetters()
   const focusKeys = rankFocusKeys(stats, allowed, 4)
   const unlocked = [...allowed].filter((c) => /[a-z]/.test(c)).length
   const label = focusKeys.length
@@ -183,7 +183,8 @@ export function buildAdaptiveText(
 ): { text: string; source: string; focusKeys: string[]; wordCount: number } {
   const plan = random
     ? buildAdaptivePlan(stats ?? loadKeyStats())
-    : buildAdaptivePlan({}, 0)
+    : // The server cannot see this browser's unlocked keys, so both start from the same six.
+      buildAdaptivePlan({}, 0, starterSet())
   const words = generateAdaptiveWords(count, plan, random)
   return {
     text: words.join(' '),

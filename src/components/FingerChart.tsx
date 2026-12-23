@@ -55,9 +55,9 @@ export function FingerChart({ uiLang, layout }: Props) {
               return (
                 <span
                   key={key}
-                  className={`flex min-w-0 flex-col items-center justify-center rounded-md border-b-[3px] text-ink ${
+                  className={`flex min-w-0 flex-col items-center justify-center rounded-[0.6rem] border-b-4 text-ink ${
                     key === ' ' ? 'h-9 w-1/2' : 'max-w-11 flex-1'
-                  } ${layout === 'english' ? 'h-9 font-mono text-sm uppercase sm:h-11' : 'h-12 text-xs sm:h-14 sm:text-sm'}`}
+                  } ${layout === 'english' ? 'h-9 text-base font-bold uppercase sm:h-12 sm:text-lg' : 'h-12 text-xs sm:h-14 sm:text-sm'}`}
                   style={{ backgroundColor: finger?.soft, borderColor: finger?.color }}
                 >
                   {labels.map((label, i) => (
@@ -72,20 +72,20 @@ export function FingerChart({ uiLang, layout }: Props) {
           </div>
         ))}
       </div>
-      <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-ink-soft sm:grid-cols-3">
+      <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 text-base text-ink-soft sm:grid-cols-3">
         {FINGER_LEGEND_ORDER.map((id) => {
           const finger = FINGERS.find((f) => f.id === id)!
           const letters = finger.keys.filter((k) => /[a-z;,./]/.test(k)).join(' ').toUpperCase()
           return (
             <li key={id} className="flex items-start gap-2">
               <span
-                className="mt-1 h-3 w-3 shrink-0 rounded-sm"
+                className="mt-1 h-4 w-4 shrink-0 rounded-md"
                 style={{ backgroundColor: finger.color }}
                 aria-hidden="true"
               />
               <span>
-                <span className="text-ink">{names[id]}</span>
-                {letters && <span className="block font-mono text-xs">{letters}</span>}
+                <span className="font-semibold text-ink">{names[id]}</span>
+                {letters && <span className="block text-base">{letters}</span>}
               </span>
             </li>
           )

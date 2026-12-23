@@ -74,6 +74,7 @@ export const STORAGE = {
   syncBaseline: 'typing-desk-sync-baseline-v1',
   phoneAck: 'typing-desk-phone-ack',
   phoneAckLegacy: 'meridian-phone-ack',
+  keySound: 'typing-desk-key-sound',
   theme: 'typing-desk-theme',
   themeLegacy: 'meridian-theme',
 } as const

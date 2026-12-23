@@ -88,7 +88,7 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
   if (account.loading && !account.signedIn && !account.configured) {
     if (hideNote) return null
     return (
-      <div className="desk-panel px-3.5 py-2 text-sm text-pending">
+      <div className="px-2 text-ink-soft">
         {copy.accountLoading}
       </div>
     )
@@ -98,7 +98,7 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
     const label =
       account.profileName || account.viewer.name || account.viewer.email
     return (
-      <div className="desk-panel flex max-w-full flex-wrap items-center gap-2 px-3 py-2">
+      <div className="flex max-w-full flex-wrap items-center gap-2 rounded-2xl bg-panel px-3 py-1.5">
         {account.viewer.picture ? (
           // A 28px Google avatar gains nothing from the image optimiser.
           // eslint-disable-next-line @next/next/no-img-element
@@ -112,8 +112,8 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
           />
         ) : null}
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold text-ink">{label}</p>
-          <p className="truncate text-[11px] text-pending">
+          <p className="truncate text-base font-semibold leading-tight text-ink">{label}</p>
+          <p className="truncate text-[13px] leading-tight text-ink-soft">
             {account.syncing
               ? copy.accountSyncing
               : account.lastSync
@@ -125,19 +125,19 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
           type="button"
           onClick={() => void account.syncLocalProgress()}
           disabled={account.syncing}
-          className="rounded-lg bg-teal/15 px-2.5 py-1.5 text-xs font-semibold text-teal hover:bg-teal/25 disabled:opacity-50"
+          className="min-h-11 rounded-xl px-2.5 font-semibold text-brand hover:bg-panel-muted disabled:opacity-50"
         >
           {copy.accountSync}
         </button>
         <button
           type="button"
           onClick={() => void account.signOut()}
-          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-pending hover:bg-panel-muted hover:text-ink"
+          className="min-h-11 rounded-xl px-2.5 font-semibold text-ink-soft hover:bg-panel-muted hover:text-ink"
         >
           {copy.accountSignOut}
         </button>
         {account.error ? (
-          <p className="basis-full text-xs text-coral" role="status">
+          <p className="basis-full text-base text-coral" role="status">
             {account.error}
           </p>
         ) : null}
@@ -150,12 +150,12 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
       {account.configured ? (
         <div ref={buttonHost} className="min-h-10 min-w-[220px]" />
       ) : !hideNote ? (
-        <p className="max-w-[16rem] text-[11px] leading-snug text-ink-soft">
+        <p className="max-w-[18rem] text-base leading-snug text-ink-soft">
           {copy.accountNotConfigured}
         </p>
       ) : null}
       {account.error ? (
-        <p className="text-xs text-coral" role="status">
+        <p className="text-base text-coral" role="status">
           {account.error}
         </p>
       ) : null}

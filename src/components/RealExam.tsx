@@ -27,10 +27,12 @@ import {
 import { buildBankText, trimPassage } from '../data/examPassages'
 import { pickSamplePaper } from '../data/examSamplePapers'
 import { useStored } from '../hooks/useStored'
+import { Confetti } from './Confetti'
 import { ExamCompare } from './ExamCompare'
 import { ExamPicker } from './ExamPicker'
 import { MinuteChart, detectFatigue } from './ProgressCharts'
 import { ScorecardShare } from './ScorecardShare'
+import { Sign, TrainScene } from './TrainScene'
 import {
   clearDraft,
   draftSnapshot,
@@ -61,9 +63,11 @@ type Props = {
   uiLang: UiLang
   onPhase?: (phase: Phase) => void
   initial?: { presetId: ExamPresetId; language: ExamLangCode }
+  /** Called once when a mock is passed. */
+  onCheer?: () => void
 }
 
-export function RealExam({ uiLang, onPhase, initial }: Props) {
+export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
   const copy = t(uiLang)
   const [presetId, setPresetId] = useState<ExamPresetId>(initial?.presetId ?? 'ssc-cgl-dest')
   const [chosenLanguage, setChosenLanguage] = useState<ExamLangCode>(initial?.language ?? 'english')
@@ -92,6 +96,7 @@ export function RealExam({ uiLang, onPhase, initial }: Props) {
   const boxRef = useRef<HTMLTextAreaElement>(null)
   const finishingRef = useRef(false)
   const passageRef = useRef<HTMLDivElement>(null)
+  const cardRef = useRef<HTMLElement>(null)
   const [passageOverflow, setPassageOverflow] = useState(false)
   const [confirmSubmit, setConfirmSubmit] = useState(false)
 
@@ -369,7 +374,12 @@ export function RealExam({ uiLang, onPhase, initial }: Props) {
 
   if (phase === 'done' && mock) {
     return (
-      <ExamDone mock={mock} uiLang={uiLang} onAgain={() => setPhase('setup')} />
+      <ExamDone
+        mock={mock}
+        uiLang={uiLang}
+        onAgain={() => setPhase('setup')}
+        onCheer={onCheer}
+      />
     )
   }
 
@@ -393,32 +403,30 @@ export function RealExam({ uiLang, onPhase, initial }: Props) {
         : stored
     return createPortal(
       <div
-        className="fixed inset-0 z-[80] flex h-[100dvh] flex-col bg-[var(--desk)] text-ink"
+        className="fixed inset-0 z-[80] flex h-[100dvh] flex-col bg-desk text-ink"
         role="dialog"
         aria-modal="true"
         aria-labelledby="exam-brief-title"
       >
         <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-4 py-5 sm:px-6 sm:py-8">
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <p className="text-[11px] uppercase tracking-wider text-pending">
+            <p className="text-lg font-semibold text-ink-soft">
               {uiLang === 'hi' ? preset.nameHi : preset.name}
             </p>
-            <h2 id="exam-brief-title" className="mt-1 font-display text-2xl font-bold text-ink">
+            <h2 id="exam-brief-title" className="title mt-1 text-4xl text-ink">
               {copy.examBriefTitle}
             </h2>
-            <p className="mt-2 text-sm leading-6 text-ink-soft">{copy.examBriefLead}</p>
-            <div className="mt-4 rounded-xl border border-edge bg-panel px-4 py-4">
-              <p className="text-[11px] uppercase tracking-wider text-pending">
-                {copy.markingScheme}
-              </p>
-              <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-ink">
+            <p className="mt-3 text-lg text-ink-soft">{copy.examBriefLead}</p>
+            <div className="desk-panel mt-6 px-5 py-5 sm:px-7">
+              <h3 className="text-xl font-bold text-ink">{copy.markingScheme}</h3>
+              <ul className="mt-3 list-disc space-y-2.5 pl-5 text-lg text-ink marker:text-brand">
                 {lines.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
             </div>
             {hindiExam && (
-              <p className="mt-4 text-sm leading-6 text-ink-soft">
+              <p className="mt-5 text-ink-soft">
                 {copy.layout}:{' '}
                 <span className="font-semibold text-ink">
                   {layout === 'remington' ? copy.remington : copy.inscript}
@@ -427,18 +435,18 @@ export function RealExam({ uiLang, onPhase, initial }: Props) {
               </p>
             )}
           </div>
-          <div className="mt-4 flex shrink-0 flex-wrap gap-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div className="flex shrink-0 flex-wrap gap-3 pt-5 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
               type="button"
               onClick={() => setPhase('setup')}
-              className="min-h-11 rounded-xl border border-edge px-5 py-2.5 text-sm font-semibold text-ink"
+              className="btn btn-plain"
             >
               {copy.examBriefBack}
             </button>
             <button
               type="button"
               onClick={start}
-              className="min-h-11 rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong"
+              className="btn btn-main"
             >
               {copy.examBriefConfirm}
             </button>
@@ -454,30 +462,21 @@ export function RealExam({ uiLang, onPhase, initial }: Props) {
       ? 'var(--font-deva)'
       : 'var(--font-mono)'
     return createPortal(
-      <div className="fixed inset-0 z-[80] flex h-[100dvh] flex-col bg-[var(--desk)] text-ink">
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-edge bg-panel px-4 py-3 sm:px-6">
-          <div>
-            <p className="text-[11px] uppercase tracking-wider text-pending">
-              {uiLang === 'hi' ? preset.nameHi : preset.name}
-            </p>
-            <p className="font-display text-3xl font-bold tabular-nums text-teal">
-              {formatClock(left)}
-            </p>
-          </div>
-          <p className="max-w-[14rem] text-right text-xs text-pending sm:max-w-md">
-            {uiLang === 'hi' ? 'नमूना प्रश्नपत्र' : 'Sample paper'}
+      <div className="fixed inset-0 z-[80] flex h-[100dvh] flex-col bg-desk text-ink">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-panel px-4 py-3 sm:px-6">
+          <p data-exam-clock className="big-number text-4xl text-ink">
+            {formatClock(left)}
           </p>
-          <button
-            type="button"
-            onClick={() => setConfirmSubmit(true)}
-            className="min-h-11 rounded-xl bg-teal px-5 py-2 text-sm font-semibold text-on-strong"
-          >
+          <p className="order-last w-full truncate font-semibold text-ink-soft sm:order-none sm:w-auto">
+            {uiLang === 'hi' ? preset.nameHi : preset.name}
+          </p>
+          <button type="button" onClick={() => setConfirmSubmit(true)} className="btn btn-main">
             {copy.submit}
           </button>
         </div>
         {confirmSubmit && (
-          <div className="border-b border-edge bg-panel px-4 py-3 sm:px-6" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title">
-            <p id="submit-confirm-title" className="text-sm font-medium text-ink">
+          <div className="sun-block px-4 py-4 sm:px-6" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title">
+            <p id="submit-confirm-title" className="text-lg font-semibold">
               {copy.submitConfirm}{' '}
               {!finishedPassage(passage, typed) &&
                 copy.submitUnfinished.replace('{min}', String(durationMin))}
@@ -486,7 +485,7 @@ export function RealExam({ uiLang, onPhase, initial }: Props) {
               <button
                 type="button"
                 onClick={finish}
-                className="min-h-11 rounded-xl bg-teal px-4 py-2 text-sm font-semibold text-on-strong"
+                className="btn btn-main"
               >
                 {copy.submitConfirmYes}
               </button>
@@ -496,7 +495,7 @@ export function RealExam({ uiLang, onPhase, initial }: Props) {
                   setConfirmSubmit(false)
                   boxRef.current?.focus({ preventScroll: true })
                 }}
-                className="min-h-11 rounded-xl border border-edge px-4 py-2 text-sm font-semibold text-ink"
+                className="btn btn-plain"
               >
                 {copy.submitConfirmNo}
               </button>
@@ -505,20 +504,21 @@ export function RealExam({ uiLang, onPhase, initial }: Props) {
         )}
         <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 pt-3 sm:px-6">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <p className="mb-1 shrink-0 text-[11px] uppercase tracking-wider text-pending">{copy.passage}</p>
+            <p className="mb-1 shrink-0 text-base font-semibold text-ink">{copy.passage}</p>
             <div
               ref={passageRef}
-              className="min-h-0 flex-1 overflow-auto rounded border border-edge bg-panel p-4 text-[15px] leading-7 text-ink sm:text-base"
+              data-exam-passage
+              className="min-h-0 flex-1 overflow-auto rounded-2xl bg-panel p-4 text-base leading-7 text-ink sm:text-[1.0625rem]"
               style={{ fontFamily: examFont }}
             >
               {passage}
             </div>
             {passageOverflow && (
-              <p className="mt-1 shrink-0 text-sm font-medium text-teal">{copy.passageScroll}</p>
+              <p className="mt-1 shrink-0 text-base font-semibold text-brand">{copy.passageScroll}</p>
             )}
           </div>
           <div className="flex min-h-[38vh] flex-1 flex-col overflow-hidden">
-            <p className="mb-1 shrink-0 text-[11px] uppercase tracking-wider text-pending">{copy.typeHere}</p>
+            <p className="mb-1 shrink-0 text-base font-semibold text-ink">{copy.typeHere}</p>
             <textarea
               ref={boxRef}
               value={typed}
@@ -539,12 +539,12 @@ export function RealExam({ uiLang, onPhase, initial }: Props) {
               onChange={(e) =>
                 onBoxChange(e.target.value, (e.nativeEvent as InputEvent).inputType ?? '')
               }
-              className="min-h-0 w-full flex-1 resize-none rounded border border-edge bg-panel p-4 text-[15px] leading-7 text-ink outline-none focus:border-teal sm:text-base"
+              className="min-h-0 w-full flex-1 resize-none rounded-2xl border-2 border-edge bg-desk p-4 text-base leading-7 text-ink outline-none focus:border-brand sm:text-[1.0625rem]"
               style={{ fontFamily: examFont }}
             />
             {hindiExam && (
               <div className="mt-2 flex shrink-0 flex-wrap items-center gap-1.5">
-                <span className="mr-1 text-xs text-ink-soft">{copy.extraMarks}</span>
+                <span className="mr-1 text-base text-ink-soft">{copy.extraMarks}</span>
                 {EXTRA_MARKS[layout].map((mark) => (
                   <button
                     key={mark}
@@ -559,7 +559,7 @@ export function RealExam({ uiLang, onPhase, initial }: Props) {
                       }))
                       boxRef.current?.focus({ preventScroll: true })
                     }}
-                    className="min-h-9 min-w-9 rounded-md border border-edge bg-panel px-2 text-base text-ink hover:bg-panel-muted"
+                    className="min-h-10 min-w-10 rounded-xl bg-panel px-2 text-lg font-semibold text-ink hover:bg-sun hover:text-night"
                     style={{ fontFamily: examFont }}
                   >
                     {/^[\u093C\u0901]$/.test(mark) ? `\u25CC${mark}` : mark}
@@ -574,163 +574,168 @@ export function RealExam({ uiLang, onPhase, initial }: Props) {
     )
   }
 
+  const marking = markingOf(preset)
   return (
-    <div className="space-y-5">
+    <div className="space-y-8">
       {draft && (
-        <div role="status" className="rounded-xl border border-amber/50 bg-amber/10 px-4 py-3">
-          <p className="text-sm font-medium text-ink">
+        <div role="status" className="sun-block rounded-3xl px-5 py-4 sm:px-7">
+          <p className="text-lg font-semibold">
             {copy.draftFound.replace(
               '{exam}',
               uiLang === 'hi' ? getPreset(draft.presetId).nameHi : getPreset(draft.presetId).name,
             )}
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => resumeDraft(draft)}
-              className="min-h-11 rounded-xl bg-teal px-4 py-2 text-sm font-semibold text-on-strong"
-            >
+          <div className="mt-3 flex flex-wrap gap-3">
+            <button type="button" onClick={() => resumeDraft(draft)} className="btn btn-main">
               {copy.draftResume}
             </button>
-            <button
-              type="button"
-              onClick={dropDraft}
-              className="min-h-11 rounded-xl border border-edge bg-panel px-4 py-2 text-sm font-semibold text-ink"
-            >
+            <button type="button" onClick={dropDraft} className="btn btn-plain">
               {copy.draftDrop}
             </button>
           </div>
         </div>
       )}
-      <ExamPicker value={presetId} onChange={setPresetId} uiLang={uiLang} />
-      <div className="border-t border-edge pt-5">
-        <h2 className="text-lg font-semibold text-ink">
-          {uiLang === 'hi' ? preset.nameHi : preset.name}
-        </h2>
-        <p className="mt-2 text-sm text-ink-soft">
-          {uiLang === 'hi' ? preset.bodyHi : preset.body}{' '}
-          <a
-            href={preset.noticeUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium text-teal hover:underline"
+      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        <ExamPicker
+          value={presetId}
+          onChange={(id) => {
+            setPresetId(id)
+            // On a phone the card with the Start button is above the list.
+            if (window.innerWidth < 1024) {
+              cardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }
+          }}
+          uiLang={uiLang}
+        />
+
+        <section
+          ref={cardRef}
+          className="sun-block order-first scroll-mt-4 rounded-[2rem] p-6 sm:p-8 lg:sticky lg:top-6 lg:order-none"
+        >
+          <h2 className="title text-3xl">{uiLang === 'hi' ? preset.nameHi : preset.name}</h2>
+          <p className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-1">
+            <span className="flex items-baseline gap-1.5">
+              <span className="big-number text-6xl">{durationMin}</span>
+              <span className="font-semibold">{copy.minutes.toLowerCase()}</span>
+            </span>
+            {(marking === 'ssc-net' || presetId === 'custom') && (
+              <span className="flex items-baseline gap-1.5">
+                <span className="big-number text-6xl">
+                  {presetId === 'custom' ? custom.maxErrorPct : maxErrorFor(preset, SCORE_CATEGORY)}%
+                </span>
+                <span className="font-semibold">
+                  {copy.errorLimitField.replace(' %', '').toLowerCase()}
+                </span>
+              </span>
+            )}
+          </p>
+
+          {preset.language === 'either' && (
+            <div className="mt-5 flex flex-wrap gap-2">
+              {(['english', 'hindi'] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  aria-pressed={language === l}
+                  onClick={() => setChosenLanguage(l)}
+                  className="chip"
+                >
+                  {l === 'english' ? copy.english : copy.hindi}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {language === 'hindi' && (
+            <div className="mt-5">
+              <p className="font-semibold">{copy.layout}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  aria-pressed={layout === 'inscript'}
+                  onClick={() => pickLayout('inscript')}
+                  className="chip"
+                >
+                  {copy.inscript}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={layout === 'remington'}
+                  onClick={() => pickLayout('remington')}
+                  className="chip"
+                >
+                  {copy.remington}
+                </button>
+              </div>
+              <p className="mt-2 text-base">{copy.hindiKeyboardHint}</p>
+            </div>
+          )}
+
+          {presetId === 'custom' && (
+            <div className="mt-5 grid gap-2.5">
+              <NumField
+                label={copy.minutes}
+                value={custom.durationMin}
+                min={1}
+                max={60}
+                onChange={(n) => setCustom((c) => ({ ...c, durationMin: n }))}
+              />
+              <NumField
+                label={copy.speedTargetField}
+                value={custom.wpmTarget}
+                min={10}
+                max={80}
+                onChange={(n) => setCustom((c) => ({ ...c, wpmTarget: n }))}
+              />
+              <NumField
+                label={copy.errorLimitField}
+                value={custom.maxErrorPct}
+                min={1}
+                max={40}
+                onChange={(n) => setCustom((c) => ({ ...c, maxErrorPct: n }))}
+              />
+              <NumField
+                label={copy.words}
+                value={custom.targetWords}
+                min={40}
+                max={800}
+                onChange={(n) => setCustom((c) => ({ ...c, targetWords: n }))}
+              />
+            </div>
+          )}
+
+          <p className="mt-5 font-semibold">
+            {preset.backspaceCurrentWord
+              ? uiLang === 'hi'
+                ? 'बैकस्पेस केवल उसी शब्द में चलता है जिसे अभी टाइप किया जा रहा है। स्पेस के बाद वह शब्द अंतिम है।'
+                : 'Backspace works only inside the word being typed. After Space, that word is final.'
+              : backspaceAllowed
+                ? copy.backspace
+                : copy.noBackspaceFinal}
+          </p>
+          <button
+            type="button"
+            onClick={() => setPhase('brief')}
+            className="btn btn-main mt-5 w-full text-lg"
           >
+            {copy.startExam}
+          </button>
+        </section>
+      </div>
+
+      <div className="max-w-3xl space-y-2 text-base text-ink-soft">
+        <p>
+          {uiLang === 'hi' ? preset.bodyHi : preset.body}{' '}
+          <a href={preset.noticeUrl} target="_blank" rel="noreferrer" className="link">
             {copy.checkNotice}
           </a>
         </p>
-        <p className="mt-2 text-xs text-pending">
+        <p>
           {uiLang === 'hi'
             ? 'ये नमूना अभ्यास पत्र हैं। इन्हें सूचना या कोचिंग अनुच्छेद से नहीं लिया गया है। असली अनुच्छेद परीक्षा के दिन दिए जाते हैं।'
             : 'These are original sample papers for practice. They are not copied from a notice or a coaching passage. The real passage is given on the exam day.'}
         </p>
       </div>
-
-      {preset.language === 'either' && (
-        <div className="flex flex-wrap gap-2">
-          {(['english', 'hindi'] as const).map((l) => (
-            <button
-              key={l}
-              type="button"
-              onClick={() => {
-                setChosenLanguage(l)
-              }}
-              className={`rounded px-3 py-1.5 text-sm font-medium ${
-                language === l
-                  ? 'bg-teal text-on-strong'
-                  : 'desk-panel text-ink-soft'
-              }`}
-            >
-              {l === 'english' ? copy.english : copy.hindi}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {language === 'hindi' && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-pending">{copy.layout}</span>
-          <button
-            type="button"
-            aria-pressed={layout === 'inscript'}
-            onClick={() => pickLayout('inscript')}
-            className={`rounded px-3 py-1.5 text-sm ${
-              layout === 'inscript' ? 'bg-teal text-on-strong' : 'desk-panel'
-            }`}
-          >
-            {copy.inscript}
-          </button>
-          <button
-            type="button"
-            aria-pressed={layout === 'remington'}
-            onClick={() => pickLayout('remington')}
-            className={`rounded px-3 py-1.5 text-sm ${
-              layout === 'remington' ? 'bg-teal text-on-strong' : 'desk-panel'
-            }`}
-          >
-            {copy.remington}
-          </button>
-          <p className="basis-full text-sm text-ink-soft">{copy.hindiKeyboardHint}</p>
-        </div>
-      )}
-
-      <p className="text-sm text-ink-soft">
-        {preset.backspaceCurrentWord
-          ? uiLang === 'hi'
-            ? 'बैकस्पेस केवल उसी शब्द में चलता है जिसे अभी टाइप किया जा रहा है। स्पेस के बाद वह शब्द अंतिम है।'
-            : 'Backspace works only inside the word being typed. After Space, that word is final.'
-          : backspaceAllowed
-            ? copy.backspace
-            : copy.noBackspaceFinal}
-      </p>
-
-      {presetId === 'custom' && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <NumField
-            label={copy.minutes}
-            value={custom.durationMin}
-            min={1}
-            max={60}
-            onChange={(n) => setCustom((c) => ({ ...c, durationMin: n }))}
-          />
-          <NumField
-            label={copy.speedTargetField}
-            value={custom.wpmTarget}
-            min={10}
-            max={80}
-            onChange={(n) => setCustom((c) => ({ ...c, wpmTarget: n }))}
-          />
-          <NumField
-            label={copy.errorLimitField}
-            value={custom.maxErrorPct}
-            min={1}
-            max={40}
-            onChange={(n) => setCustom((c) => ({ ...c, maxErrorPct: n }))}
-          />
-          <NumField
-            label={copy.words}
-            value={custom.targetWords}
-            min={40}
-            max={800}
-            onChange={(n) => setCustom((c) => ({ ...c, targetWords: n }))}
-          />
-        </div>
-      )}
-
-      <p className="text-xs text-pending">
-        {durationMin} {copy.minutes.toLowerCase()} · {hindiExam ? copy.hindi : copy.english}
-        {markingOf(preset) === 'ssc-net' || presetId === 'custom'
-          ? ` · ${copy.errorLimitField.replace(' %', '')} ${presetId === 'custom' ? custom.maxErrorPct : maxErrorFor(preset, SCORE_CATEGORY)}%`
-          : ''}
-        {device === 'phone' ? ` · ${copy.phoneTag}` : ''}
-      </p>
-
-      <button
-        type="button"
-        onClick={() => setPhase('brief')}
-        className="min-h-11 rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong"
-      >
-        {copy.startExam}
-      </button>
     </div>
   )
 }
@@ -739,64 +744,92 @@ function ExamDone({
   mock,
   uiLang,
   onAgain,
+  onCheer,
 }: {
   mock: ExamMock
   uiLang: UiLang
   onAgain: () => void
+  onCheer?: () => void
 }) {
   const copy = t(uiLang)
   const s = mock.score
+  const preset = getPreset(mock.presetId)
+  useEffect(() => {
+    if (s.qualified) onCheer?.()
+  }, [s.qualified, onCheer])
   return (
-    <div className="space-y-5">
-      <div className="desk-panel p-5 sm:p-8">
-        <p
-          className={`exam-stamp mb-3 text-sm ${
-            s.qualified ? 'text-correct' : 'text-coral'
-          }`}
+    <div className="space-y-10">
+      {s.qualified && <Confetti />}
+      <div>
+        <TrainScene
+          progress={s.qualified ? 0.86 : 0.35}
+          height="h-[20rem]"
+          className="rounded-[2rem]"
+          sign={
+            <Sign big stamp>
+              {s.qualified ? copy.qualified : copy.notQualified}
+            </Sign>
+          }
         >
-          {s.qualified ? copy.qualified : copy.notQualified}
-        </p>
-        <h2 className="mt-1 font-display text-2xl font-bold text-ink">
-          {mock.presetName}
-        </h2>
-        {!s.qualified && (
-          <p className="mt-2 text-base font-medium leading-relaxed text-ink">
-            {s.failReasons.join('. ')}
-          </p>
-        )}
-        {!finishedPassage(mock.passage, mock.typed) && (
-          <p className="mt-2 text-sm leading-relaxed text-ink">
-            {(s.untypedCounted ? copy.untypedCounted : copy.untypedNotCounted).replace(
-              '{min}',
-              String(Math.round((s.speedSec ?? mock.durationSec) / 60)),
+          <h1 className="title relative z-20 max-w-[14em] px-6 pt-6 text-2xl text-ink sm:px-9 sm:pt-8 sm:text-4xl">
+            {uiLang === 'hi' ? preset.nameHi : mock.presetName}
+          </h1>
+        </TrainScene>
+        <div className="mt-6 grid items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
+          <div>
+            <p className="flex items-end gap-3 text-ink">
+              <span className="big-number text-[6rem] sm:text-[8rem]">{s.netWpm}</span>
+              <span className="pb-2 text-xl font-bold leading-tight sm:pb-4">{copy.netWpm}</span>
+            </p>
+            {!s.qualified && s.failReasons.length > 0 && (
+              <p className="mt-3 text-xl font-semibold leading-snug text-ink">
+                {s.failReasons.join('. ')}
+              </p>
             )}
-          </p>
-        )}
-        <p className="mt-2 text-xs text-pending">{s.formulaNote || copy.formulaExam}</p>
-        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label={copy.grossWpm} value={String(s.grossWpm)} />
-          <Stat label={copy.netWpm} value={String(s.netWpm)} />
-          <Stat label={copy.keyDep} value={String(s.keyDepressions)} />
-          <Stat label={copy.kdHour} value={String(s.keyDepressionsPerHour)} />
-          <Stat label={copy.fullMistakes} value={String(s.fullMistakes)} />
-          <Stat label={copy.halfMistakes} value={String(s.halfMistakes)} />
-          <Stat label={copy.errorPct} value={`${Math.min(100, s.errorPercent)}%`} />
-          {s.marks != null && s.marksOutOf != null ? (
-            <Stat label={uiLang === 'hi' ? 'अंक' : 'Marks'} value={`${s.marks} / ${s.marksOutOf}`} />
-          ) : null}
-          {s.correctWords != null ? (
-            <Stat label={uiLang === 'hi' ? 'सही शब्द' : 'Correct words'} value={String(s.correctWords)} />
-          ) : null}
-        </div>
-        <div className="mt-5 flex flex-wrap gap-3">
-          <button
-            type="button"
-            onClick={onAgain}
-            className="min-h-11 rounded-xl border border-edge px-4 py-2 text-sm font-semibold"
-          >
-            {copy.again}
-          </button>
-          {s.qualified && <ScorecardShare mock={mock} lang={uiLang} />}
+            {!finishedPassage(mock.passage, mock.typed) && (
+              <p className="mt-3 text-ink">
+                {(s.untypedCounted ? copy.untypedCounted : copy.untypedNotCounted).replace(
+                  '{min}',
+                  String(Math.round((s.speedSec ?? mock.durationSec) / 60)),
+                )}
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <button
+                type="button"
+                onClick={onAgain}
+                className={`btn ${s.qualified ? 'btn-plain' : 'btn-main'}`}
+              >
+                {copy.again}
+              </button>
+              {s.qualified && <ScorecardShare mock={mock} lang={uiLang} />}
+            </div>
+          </div>
+          <div className="desk-panel p-5 sm:p-7">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
+              <Stat label={copy.grossWpm} value={String(s.grossWpm)} />
+              <Stat label={copy.errorPct} value={`${Math.min(100, s.errorPercent)}%`} />
+              <Stat label={copy.fullMistakes} value={String(s.fullMistakes)} />
+              <Stat label={copy.halfMistakes} value={String(s.halfMistakes)} />
+              <Stat label={copy.keyDep} value={String(s.keyDepressions)} />
+              <Stat label={copy.kdHour} value={String(s.keyDepressionsPerHour)} />
+              {s.marks != null && s.marksOutOf != null ? (
+                <Stat
+                  label={uiLang === 'hi' ? 'अंक' : 'Marks'}
+                  value={`${s.marks} / ${s.marksOutOf}`}
+                />
+              ) : null}
+              {s.correctWords != null ? (
+                <Stat
+                  label={uiLang === 'hi' ? 'सही शब्द' : 'Correct words'}
+                  value={String(s.correctWords)}
+                />
+              ) : null}
+            </dl>
+            <p className="mt-5 border-t-2 border-edge pt-4 text-base text-ink-soft">
+              {s.formulaNote || copy.formulaExam}
+            </p>
+          </div>
         </div>
       </div>
       <ExamCompare comparison={s.comparison} lang={uiLang} />
@@ -808,8 +841,8 @@ function ExamDone({
 function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-[11px] uppercase tracking-wider text-pending">{label}</p>
-      <p className="font-display text-xl font-bold tabular-nums text-ink">{value}</p>
+      <dt className="text-base text-ink-soft">{label}</dt>
+      <dd className="big-number mt-1 text-3xl text-ink">{value}</dd>
     </div>
   )
 }
@@ -836,10 +869,10 @@ function NumField({
     setDraft(null)
   }
   return (
-    <label className="flex items-center justify-between gap-2 rounded-xl border border-edge bg-panel px-3 py-2 text-sm">
-      <span className="text-ink-soft">
+    <label className="flex items-center justify-between gap-2 rounded-2xl bg-panel-muted px-4 py-2">
+      <span className="font-semibold">
         {label}{' '}
-        <span className="text-xs">
+        <span className="font-medium">
           ({min}–{max})
         </span>
       </span>
@@ -854,7 +887,7 @@ function NumField({
         onKeyDown={(e) => {
           if (e.key === 'Enter') commit()
         }}
-        className="w-20 rounded-md border border-edge bg-panel-muted px-2 py-1 text-right font-semibold outline-none"
+        className="w-20 rounded-xl bg-white px-2.5 py-1.5 text-right text-lg font-bold"
       />
     </label>
   )

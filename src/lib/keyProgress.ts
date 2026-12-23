@@ -49,7 +49,7 @@ export type UnlockRequirements = {
   minHits: number
 }
 
-function starterSet(): Set<string> {
+export function starterSet(): Set<string> {
   return new Set<string>(STARTER_KEYS)
 }
 

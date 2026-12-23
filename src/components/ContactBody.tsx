@@ -5,7 +5,7 @@ import { useStored } from '../hooks/useStored'
 import { loadUiLang } from '../lib/examStorage'
 import { t, type UiLang } from '../lib/i18n'
 import { SITE } from '../lib/site'
-import { SiteLinks } from './SiteLinks'
+import { TopBar } from './TopBar'
 
 const TEXT = {
   en: {
@@ -50,12 +50,14 @@ export function ContactBody() {
   const uiLang = useStored<UiLang>(loadUiLang, 'en')
   const c = TEXT[uiLang]
   const email = SITE.contactEmail.trim()
-  const heading = 'font-display text-lg font-bold text-ink'
-  const body = 'text-sm leading-relaxed text-ink-soft'
+  const heading = 'title text-2xl text-ink'
+  const body = 'leading-relaxed text-ink-soft'
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl px-4 py-10 sm:px-6" lang={uiLang}>
-      <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink">{c.title}</h1>
-      <p className="mt-2 text-ink-soft">{c.lead}</p>
+    <div className="pb-24 md:pb-10">
+      <TopBar uiLang={uiLang} />
+      <main className="mx-auto max-w-3xl px-4 pt-6 text-[1.0625rem] sm:px-6 sm:pt-10" lang={uiLang}>
+      <h1 className="title text-4xl text-ink sm:text-5xl">{c.title}</h1>
+      <p className="mt-4 max-w-2xl text-xl text-ink-soft">{c.lead}</p>
 
       <section className="mt-10 space-y-3">
         <h2 className={heading}>{c.source}</h2>
@@ -65,7 +67,7 @@ export function ContactBody() {
             href={SITE.repoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center rounded-xl bg-teal px-4 text-sm font-semibold text-on-strong hover:opacity-95"
+            className="btn btn-main"
           >
             {c.view}
           </a>
@@ -73,7 +75,7 @@ export function ContactBody() {
             href={SITE.issuesUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center rounded-xl border border-edge bg-panel px-4 text-sm font-semibold text-ink hover:bg-panel-muted"
+            className="btn btn-plain"
           >
             {c.report}
           </a>
@@ -86,7 +88,7 @@ export function ContactBody() {
         {email && (
           <a
             href={`mailto:${email}`}
-            className="inline-flex min-h-11 items-center rounded-xl border border-edge bg-panel px-4 text-sm font-semibold text-teal hover:bg-panel-muted"
+            className="btn btn-plain"
           >
             {email}
           </a>
@@ -101,13 +103,12 @@ export function ContactBody() {
           ))}
         </ol>
       </section>
-
-      <SiteLinks uiLang={uiLang} />
-      <p className="mt-6 text-sm">
-        <Link href="/privacy" className="font-semibold text-teal hover:underline">
+      <p className="mt-8">
+        <Link href="/privacy" className="link">
           {t(uiLang).privacy}
         </Link>
       </p>
-    </main>
+      </main>
+    </div>
   )
 }

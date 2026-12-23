@@ -26,15 +26,10 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
   const [late, setLate] = useState(false)
   const preset = presetId ? getPreset(presetId) : null
 
-  const choice = (on: boolean) =>
-    `min-h-11 rounded-xl border px-4 py-2 text-left text-sm font-medium ${
-      on ? 'border-teal bg-teal text-on-strong' : 'border-edge bg-panel text-ink hover:bg-panel-muted'
-    }`
-
   return (
     <form
       noValidate
-      className="desk-panel p-4 sm:p-6"
+      className="max-w-4xl"
       onSubmit={(e) => {
         e.preventDefault()
         if (!preset) return
@@ -53,19 +48,19 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
         onSaved()
       }}
     >
-      {!current && <p className="mb-5 max-w-2xl text-base leading-relaxed text-ink">{text.intro}</p>}
+      {!current && <p className="mb-7 max-w-2xl text-xl leading-relaxed text-ink">{text.intro}</p>}
       <ExamPicker value={presetId} onChange={setPresetId} uiLang={uiLang} />
 
       {!preset ? (
-        <p className="mt-6 border-t border-edge pt-5 text-sm text-ink-soft">{text.pickFirst}</p>
+        <p className="mt-8 text-lg font-semibold text-ink-soft">{text.pickFirst}</p>
       ) : (
-        <div className="mt-6 space-y-6 border-t border-edge pt-6">
-          <h2 className="text-xl font-semibold text-ink">
+        <div className="sun-block mt-10 space-y-7 rounded-[2rem] p-6 sm:p-9">
+          <h2 className="title text-3xl text-ink">
             {uiLang === 'hi' ? preset.nameHi : preset.name}
           </h2>
           {preset.language === 'either' && (
             <fieldset>
-              <legend className="text-sm font-medium text-ink">{text.language}</legend>
+              <legend className="text-lg font-bold text-ink">{text.language}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {(['english', 'hindi'] as const).map((l) => (
                   <button
@@ -73,7 +68,7 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
                     type="button"
                     aria-pressed={language === l}
                     onClick={() => setLanguage(l)}
-                    className={choice(language === l)}
+                    className="chip"
                   >
                     {l === 'english' ? copy.english : copy.hindi}
                   </button>
@@ -82,7 +77,7 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
             </fieldset>
           )}
           <fieldset>
-            <legend className="text-sm font-medium text-ink">{text.level}</legend>
+            <legend className="text-lg font-bold text-ink">{text.level}</legend>
             <div className="mt-2 grid gap-2 sm:max-w-xl sm:grid-cols-2">
               {(
                 [
@@ -95,16 +90,16 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
                   type="button"
                   aria-pressed={level === id}
                   onClick={() => setLevel(id)}
-                  className={choice(level === id)}
+                  className="chip"
                 >
-                  <span className="block font-semibold">{title}</span>
-                  <span className={level === id ? '' : 'text-ink-soft'}>{note}</span>
+                  <span className="block text-lg font-bold">{title}</span>
+                  <span className="font-medium">{note}</span>
                 </button>
               ))}
             </div>
           </fieldset>
           <div>
-            <label htmlFor="plan-date" className="block text-sm font-medium text-ink">
+            <label htmlFor="plan-date" className="block text-lg font-bold text-ink">
               {text.date}
             </label>
             <input
@@ -117,16 +112,16 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
                 setDate(e.target.value)
                 setLate(false)
               }}
-              className="mt-2 min-h-11 w-full rounded-lg border border-edge bg-panel-muted px-3 text-base text-ink sm:w-56"
+              className="field mt-2 w-full sm:w-60"
             />
             {late ? (
-              <p id="plan-date-error" role="alert" className="mt-2 text-sm font-medium text-coral">
+              <p id="plan-date-error" role="alert" className="mt-2 font-bold text-coral">
                 {text.datePast}
               </p>
             ) : (
               // The field follows the browser's own date order, so spell the month out.
               date && (
-                <p className="mt-2 text-sm text-ink-soft">
+                <p className="mt-2 font-medium text-ink">
                   {new Date(`${date}T00:00:00`).toLocaleDateString(uiLang === 'hi' ? 'hi-IN' : 'en-IN', {
                     day: 'numeric',
                     month: 'long',
@@ -139,7 +134,7 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
           <div className="flex flex-wrap gap-3">
             <button
               type="submit"
-              className="min-h-11 rounded-xl bg-teal px-6 text-base font-semibold text-on-strong hover:opacity-90"
+              className="btn btn-main text-lg"
             >
               {current ? text.save : text.make}
             </button>
@@ -147,7 +142,7 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
               <button
                 type="button"
                 onClick={onCancel}
-                className="min-h-11 rounded-xl border border-edge px-5 text-sm font-semibold text-ink"
+                className="btn btn-plain"
               >
                 {text.cancel}
               </button>

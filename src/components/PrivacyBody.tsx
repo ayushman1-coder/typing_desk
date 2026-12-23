@@ -6,7 +6,7 @@ import { useStored } from '../hooks/useStored'
 import { loadUiLang } from '../lib/examStorage'
 import { t, type UiLang } from '../lib/i18n'
 import { removeStorage, STORAGE } from '../lib/storageKeys'
-import { SiteLinks } from './SiteLinks'
+import { TopBar } from './TopBar'
 
 const TEXT = {
   en: {
@@ -126,13 +126,15 @@ export function PrivacyBody() {
     }
   }
 
-  const heading = 'font-display text-lg font-bold text-ink'
+  const heading = 'title text-2xl text-ink'
   return (
-    <main className="mx-auto min-h-dvh max-w-2xl px-4 py-10 sm:px-6" lang={uiLang}>
-      <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink">{c.title}</h1>
-      <p className="mt-2 text-ink-soft">{c.lead}</p>
+    <div className="pb-24 md:pb-10">
+      <TopBar uiLang={uiLang} />
+      <main className="mx-auto max-w-3xl px-4 pt-6 text-[1.0625rem] sm:px-6 sm:pt-10" lang={uiLang}>
+      <h1 className="title text-4xl text-ink sm:text-5xl">{c.title}</h1>
+      <p className="mt-4 max-w-2xl text-xl text-ink-soft">{c.lead}</p>
 
-      <section className="mt-8 space-y-4 text-sm leading-relaxed text-ink-soft">
+      <section className="mt-8 space-y-4 leading-relaxed text-ink-soft">
         <h2 className={heading}>{c.store}</h2>
         <ul className="list-disc space-y-2 pl-5">
           <li>
@@ -157,34 +159,33 @@ export function PrivacyBody() {
         <h2 className={heading}>{c.controls}</h2>
         <p>{c.controlsBody}</p>
         <p>
-          <Link href="/account" className="font-semibold text-teal hover:underline">
+          <Link href="/account" className="link">
             {t(uiLang).accountTitle}
           </Link>
         </p>
       </section>
 
-      <div className="mt-8 rounded-2xl border border-edge bg-panel p-5">
-        <h2 className="font-display text-base font-bold text-ink">{c.del}</h2>
-        <p className="mt-1 text-sm text-pending">{c.delBody}</p>
+      <div className="desk-panel mt-10 p-6 sm:p-8">
+        <h2 className="title text-2xl text-ink">{c.del}</h2>
+        <p className="mt-2 text-ink-soft">{c.delBody}</p>
         <button
           type="button"
           disabled={status === 'working'}
           onClick={() => void deleteCloudData()}
-          className="mt-4 min-h-11 rounded-xl border border-coral/50 px-4 py-2 text-sm font-semibold text-coral hover:bg-coral/10 disabled:opacity-50"
+          className="btn btn-danger mt-5"
         >
           {status === 'working' ? c.working : c.button}
         </button>
         {detail && (
           <p
-            className={`mt-3 text-sm ${status === 'error' ? 'text-coral' : 'text-teal'}`}
+            className={`mt-3 font-semibold ${status === 'error' ? 'text-coral' : 'text-correct'}`}
             role="status"
           >
             {detail}
           </p>
         )}
       </div>
-
-      <SiteLinks uiLang={uiLang} />
-    </main>
+      </main>
+    </div>
   )
 }
