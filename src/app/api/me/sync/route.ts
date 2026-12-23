@@ -1,4 +1,5 @@
 import {
+  cloudCopy,
   MAX_SESSIONS_PER_ACCOUNT,
   mergeKeyStats,
   saveSessions,
@@ -173,10 +174,15 @@ export async function POST(request: Request) {
   if (sessions.length) prunedSessions = await saveSessions(identity.sub, sessions)
   if (keyStats.length) prunedKeys = await mergeKeyStats(identity.sub, keyStats)
 
+  // The merged totals go back, so the device can show runs made elsewhere.
+  const cloud = await cloudCopy(identity.sub)
+
   return withSecurityHeaders(
     Response.json(
       {
         ok: true,
+        sub: identity.sub,
+        ...cloud,
         savedSessions: sessions.length,
         savedKeys: keyStats.length,
         prunedSessions,

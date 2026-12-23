@@ -28,6 +28,14 @@ export function markChapterLevelDone(chapterId: number, levelId: number) {
   return next
 }
 
+export function clearChapterProgress(): void {
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    /* ignore */
+  }
+}
+
 export function isChapterLevelDone(
   progress: ChapterProgress,
   chapterId: number,

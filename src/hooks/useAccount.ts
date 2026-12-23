@@ -1,8 +1,16 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { loadKeyStats } from '../lib/keyStats'
-import { loadHistory } from '../lib/storage'
+import {
+  mergeCloud,
+  newKeyStats,
+  newSessions,
+  parseBaseline,
+  type CloudCopy,
+} from '../lib/cloudSync'
+import { loadKeyStats, saveKeyStats } from '../lib/keyStats'
+import { loadHistory, replaceHistory } from '../lib/storage'
+import { readStorage, STORAGE, writeStorage } from '../lib/storageKeys'
 
 export type AccountViewer = {
   sub: string
@@ -42,51 +50,41 @@ async function readJson(res: Response) {
   return (await res.json().catch(() => ({}))) as Record<string, unknown>
 }
 
+async function loadAccount(): Promise<Partial<AccountState>> {
+  try {
+    const [configRes, meRes] = await Promise.all([
+      fetch('/api/auth/config', { credentials: 'same-origin' }),
+      fetch('/api/me', { credentials: 'same-origin' }),
+    ])
+    const config = await readJson(configRes)
+    const me = await readJson(meRes)
+    const viewer =
+      me.signedIn === true && me.viewer && typeof me.viewer === 'object'
+        ? (me.viewer as AccountViewer)
+        : null
+    const profile =
+      me.profile && typeof me.profile === 'object' ? (me.profile as { name?: string }) : null
+    return {
+      configured: config.configured === true,
+      clientId: typeof config.clientId === 'string' ? config.clientId : '',
+      signedIn: me.signedIn === true,
+      provider: me.provider === 'google' ? 'google' : null,
+      viewer,
+      profileName: profile?.name || viewer?.name || '',
+      error: null,
+    }
+  } catch {
+    return { error: 'Could not load account status.' }
+  }
+}
+
 export function useAccount() {
   const [state, setState] = useState<AccountState>(INITIAL)
 
-  const refresh = useCallback(async () => {
-    setState((s) => ({ ...s, loading: true, error: null }))
-    try {
-      const [configRes, meRes] = await Promise.all([
-        fetch('/api/auth/config', { credentials: 'same-origin' }),
-        fetch('/api/me', { credentials: 'same-origin' }),
-      ])
-      const config = await readJson(configRes)
-      const me = await readJson(meRes)
-      const configured = config.configured === true
-      const clientId = typeof config.clientId === 'string' ? config.clientId : ''
-      const signedIn = me.signedIn === true
-      const viewer =
-        signedIn && me.viewer && typeof me.viewer === 'object'
-          ? (me.viewer as AccountViewer)
-          : null
-      const profile =
-        me.profile && typeof me.profile === 'object'
-          ? (me.profile as { name?: string })
-          : null
-      const provider = me.provider === 'google' ? 'google' : null
-      setState((s) => ({
-        ...s,
-        loading: false,
-        configured,
-        clientId,
-        signedIn,
-        provider,
-        viewer,
-        profileName: profile?.name || viewer?.name || '',
-        error: null,
-      }))
-      return { signedIn, viewer }
-    } catch {
-      setState((s) => ({
-        ...s,
-        loading: false,
-        error: 'Could not load account status.',
-      }))
-      return { signedIn: false, viewer: null }
-    }
-  }, [])
+  const refresh = useCallback(
+    () => loadAccount().then((next) => setState((s) => ({ ...s, ...next, loading: false }))),
+    [],
+  )
 
   useEffect(() => {
     void refresh()
@@ -95,8 +93,10 @@ export function useAccount() {
   const syncLocalProgress = useCallback(async () => {
     setState((s) => ({ ...s, syncing: true, error: null }))
     try {
-      const history = loadHistory()
-        .filter((h) => h.counted !== false)
+      const saved = parseBaseline(readStorage(STORAGE.syncBaseline))
+      const sentFrom = loadKeyStats()
+      const sentKeys = newKeyStats(sentFrom, saved)
+      const sessions = newSessions(loadHistory(), saved)
         .slice(0, 50)
         .map((h) => ({
           id: h.id,
@@ -113,23 +113,15 @@ export function useAccount() {
           tip: h.tip,
           weakKeys: h.weakKeys,
         }))
-      const keyMap = loadKeyStats()
-      const keyStats = Object.entries(keyMap)
+      const keyStats = Object.entries(sentKeys)
         .slice(0, 80)
-        .map(([key, perf]) => ({
-          key,
-          correct: perf.correct,
-          incorrect: perf.incorrect,
-          correctMs: perf.correctMs,
-          samples: perf.samples,
-          outcomes: perf.outcomes,
-        }))
+        .map(([key, perf]) => ({ key, ...perf }))
 
       const res = await fetch('/api/me/sync', {
         method: 'POST',
         credentials: 'same-origin',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ sessions: history, keyStats }),
+        body: JSON.stringify({ sessions, keyStats }),
       })
       const body = await readJson(res)
       if (!res.ok) {
@@ -141,6 +133,20 @@ export function useAccount() {
             'Cloud sync failed. Try again.',
         }))
         return false
+      }
+      const cloud = body as { sub?: string } & Partial<CloudCopy>
+      if (cloud.sub && Array.isArray(cloud.sessions) && cloud.keyStats) {
+        const merged = mergeCloud({
+          sub: cloud.sub,
+          baseline: saved,
+          sentFrom,
+          localKeys: loadKeyStats(),
+          localHistory: loadHistory(),
+          cloud: { sessions: cloud.sessions, keyStats: cloud.keyStats },
+        })
+        saveKeyStats(merged.keys)
+        replaceHistory(merged.history)
+        writeStorage(STORAGE.syncBaseline, JSON.stringify(merged.baseline))
       }
       setState((s) => ({
         ...s,

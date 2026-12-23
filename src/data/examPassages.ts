@@ -545,3 +545,24 @@ export function buildBankText(
     keyDepressions: Array.from(text).length,
   }
 }
+
+/**
+ * Cut a passage to the length a test really gives, at a sentence end when one is near.
+ * SSC marks words left untyped, so a passage longer than the target speed can cover
+ * would fail an error-free typist.
+ */
+export function trimPassage(text: string, targetChars: number): string {
+  const chars = Array.from(text)
+  if (targetChars <= 0 || chars.length <= targetChars) return text
+  const head = chars.slice(0, targetChars + 1).join('')
+  let cut = -1
+  for (const m of head.matchAll(/(\S+[.!?।]["']?)\s/g)) {
+    // "No. 41" and "Rs. 500" are not sentence ends.
+    if (/^(No|Rs|Dr|Mr|Mrs|Sh|Co)\.$/i.test(m[1])) continue
+    const end = m.index + m[1].length
+    if (end >= targetChars * 0.9) cut = end
+  }
+  if (cut > 0) return head.slice(0, cut)
+  const word = head.slice(0, head.lastIndexOf(' ')).replace(/[,;:\-–—\s]+$/, '')
+  return /[.!?।]$/.test(word) ? word : `${word}${/[\u0900-\u097F]/.test(word) ? '।' : '.'}`
+}

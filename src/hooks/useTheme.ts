@@ -1,30 +1,26 @@
 import { useEffect, useState } from 'react'
 import { readStorage, STORAGE, writeStorage } from '../lib/storageKeys'
+import { useStored } from './useStored'
 
 export type Theme = 'light' | 'dark'
 
 function readTheme(): Theme {
-  try {
-    const saved = readStorage(STORAGE.theme, STORAGE.themeLegacy)
-    if (saved === 'dark' || saved === 'light') return saved
-  } catch {
-    /* ignore */
-  }
+  const saved = readStorage(STORAGE.theme, STORAGE.themeLegacy)
+  if (saved === 'dark' || saved === 'light') return saved
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
+/** public/theme-boot.js sets the first theme, before paint. This hook handles changes. */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() =>
-    typeof window === 'undefined' ? 'light' : readTheme(),
-  )
+  const stored = useStored<Theme>(readTheme, 'light')
+  const [picked, setPicked] = useState<Theme | null>(null)
+  const theme = picked ?? stored
 
   useEffect(() => {
-    const root = document.documentElement
-    root.classList.toggle('dark', theme === 'dark')
-    writeStorage(STORAGE.theme, theme, STORAGE.themeLegacy)
-  }, [theme])
+    if (!picked) return
+    document.documentElement.classList.toggle('dark', picked === 'dark')
+    writeStorage(STORAGE.theme, picked, STORAGE.themeLegacy)
+  }, [picked])
 
-  const toggle = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
-
-  return { theme, toggle, setTheme }
+  return { theme, toggle: () => setPicked(theme === 'dark' ? 'light' : 'dark') }
 }

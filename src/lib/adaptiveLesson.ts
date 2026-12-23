@@ -124,7 +124,7 @@ export function buildAdaptivePlan(
   stats: KeyPerfMap = loadKeyStats(),
   stageId = loadKeyStage(),
 ): AdaptivePlan {
-  const allowed = allowedLetters(stageId)
+  const allowed = allowedLetters()
   const focusKeys = rankFocusKeys(stats, allowed, 4)
   const unlocked = [...allowed].filter((c) => /[a-z]/.test(c)).length
   const label = focusKeys.length

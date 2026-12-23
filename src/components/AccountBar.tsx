@@ -35,10 +35,11 @@ type Props = {
 export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
   const copy = t(uiLang)
   const account = useAccountContext()
+  const { clientId, completeGoogleSignIn, configured, signedIn } = account
   const buttonHost = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!account.configured || !account.clientId || account.signedIn) return
+    if (!configured || !clientId || signedIn) return
     if (typeof window === 'undefined') return
 
     let cancelled = false
@@ -50,10 +51,10 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
       }
       buttonHost.current.replaceChildren()
       window.google.accounts.id.initialize({
-        client_id: account.clientId,
+        client_id: clientId,
         callback: (response) => {
           if (response?.credential) {
-            void account.completeGoogleSignIn(response.credential)
+            void completeGoogleSignIn(response.credential)
           }
         },
         ux_mode: 'popup',
@@ -82,14 +83,10 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
     return () => {
       cancelled = true
     }
-  }, [
-    account.clientId,
-    account.completeGoogleSignIn,
-    account.configured,
-    account.signedIn,
-  ])
+  }, [clientId, completeGoogleSignIn, configured, signedIn])
 
   if (account.loading && !account.signedIn && !account.configured) {
+    if (hideNote) return null
     return (
       <div className="desk-panel px-3.5 py-2 text-sm text-pending">
         {copy.accountLoading}
@@ -103,6 +100,8 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
     return (
       <div className="desk-panel flex max-w-full flex-wrap items-center gap-2 px-3 py-2">
         {account.viewer.picture ? (
+          // A 28px Google avatar gains nothing from the image optimiser.
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={account.viewer.picture}
             alt=""

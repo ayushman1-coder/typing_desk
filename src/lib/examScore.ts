@@ -45,7 +45,18 @@ export type MinuteSample = {
   minute: number
   keystrokes: number
   wpm: number
-  mistakesSoFar: number
+}
+
+/** Speed in each minute of the test. A last part under 10 seconds is too short to show. */
+export function minuteSamples(strokesByMinute: number[], elapsedMs: number): MinuteSample[] {
+  const out: MinuteSample[] = []
+  for (let i = 0; i * 60_000 < elapsedMs; i++) {
+    const partMs = Math.min(60_000, elapsedMs - i * 60_000)
+    if (partMs < 10_000 && i > 0) break
+    const keystrokes = strokesByMinute[i] ?? 0
+    out.push({ minute: i + 1, keystrokes, wpm: Math.round(keystrokes / 5 / (partMs / 60_000)) })
+  }
+  return out
 }
 
 export type ExamScore = {
@@ -67,6 +78,10 @@ export type ExamScore = {
   marksOutOf?: number
   correctWords?: number
   formulaNote: string
+  /** True when words never reached are marked as omitted (absent on old mocks). */
+  untypedCounted?: boolean
+  /** Seconds used for the speed figure (absent on old mocks). */
+  speedSec?: number
 }
 
 const WORD_RE = /[A-Za-z0-9\u0900-\u097F]/
@@ -233,8 +248,6 @@ export function compareExamText(
   // Greedily pair similar unmatched words in each gap (spelling / incomplete).
   const substB = new Set<number>()
   const substA = new Set<number>()
-  let pi = 0
-  let pj = 0
   const anchors: Array<[number, number]> = [[-1, -1], ...pairs, [a.length, b.length]]
   for (let k = 1; k < anchors.length; k++) {
     const [ai, bj] = anchors[k]
@@ -254,8 +267,6 @@ export function compareExamText(
         pairs.push([i, hit])
       }
     }
-    void pi
-    void pj
   }
   pairs.sort((x, y) => x[0] - y[0])
 
@@ -415,30 +426,59 @@ function mistakeUnits(full: number, half: number): number {
 }
 
 /**
+ * How many passage words the candidate had reached when typing stopped.
+ * Word-level edit distance against every passage prefix; the cheapest prefix wins.
+ * A skipped word therefore moves the reached point forward and costs one mistake,
+ * instead of one omitted word plus one extra word at the end.
+ */
+export function reachedWords(passage: string, typed: string): number {
+  const a = tokenizePassage(passage).words.map((w) => norm(w.core))
+  const b = tokenizePassage(typed).words.map((w) => norm(w.core))
+  if (b.length === 0) return 0
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j)
+  let best = 0
+  let bestCost = row[b.length]
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i]
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(
+        row[j] + 1,
+        next[j - 1] + 1,
+        row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
+      )
+    }
+    row = next
+    const cost = row[b.length]
+    const closer = Math.abs(i - b.length) < Math.abs(best - b.length)
+    if (cost < bestCost || (cost === bestCost && closer)) {
+      best = i
+      bestCost = cost
+    }
+  }
+  return best
+}
+
+/** True when the candidate typed through to the end of the passage. */
+export function finishedPassage(passage: string, typed: string): boolean {
+  const total = tokenizePassage(passage).words.length
+  const typedCount = tokenizePassage(typed).words.length
+  return total > 0 && typedCount >= total * 0.9 && reachedWords(passage, typed) >= total
+}
+
+/**
  * Mistakes inside the stretch the candidate actually typed.
  * Words left untyped after the last reached word are unfinished work, not mistakes.
  * Notices that allow 3% of words typed use this count.
  */
 export function compareAttempt(passage: string, typed: string): ExamComparison {
-  const typedCount = tokenizePassage(typed).words.length
+  const body = typed.trimEnd()
   const expected = tokenizePassage(passage).words
+  const reached = Math.max(1, reachedWords(passage, body))
   const prefix = expected
-    .slice(0, Math.min(Math.max(typedCount, 1), expected.length))
-    .map((word) => displayToken(word))
-    .join(' ')
-  const sub = compareExamText(prefix, typed, 'attempted')
-  if (typedCount > 0 && !/\s$/.test(typed)) {
-    const last = sub.expectedAlign[Math.min(typedCount, sub.expectedAlign.length) - 1]
-    if (last?.kinds.includes('spacing') && last.kinds.length === 1) {
-      last.kinds = []
-      sub.mistakes = sub.mistakes.filter(
-        (m) => !(m.kind === 'spacing' && m.index === typedCount - 1),
-      )
-      sub.halfMistakes = sub.mistakes.filter((m) => m.severity === 'half').length
-      sub.fullMistakes = sub.mistakes.filter((m) => m.severity === 'full').length
-    }
-  }
-  return sub
+    .slice(0, reached)
+    .map((word, i) => displayToken(word) + (i < reached - 1 ? word.wsAfter || ' ' : ''))
+    .join('')
+  return compareExamText(prefix, body, 'attempted')
 }
 
 export function mistakesOnAttempt(passage: string, typed: string): number {
@@ -496,27 +536,36 @@ export function scoreExam(opts: {
   language: 'english' | 'hindi'
   customMaxError?: number
   customWpm?: number
+  /**
+   * Full length of the exam. When the passage is not finished, speed is worked
+   * out over this time, so submitting early cannot inflate the speed.
+   */
+  examDurationSec?: number
 }): ExamScore {
+  const usedSec = Math.max(1, opts.durationSec)
+  const speedSec = finishedPassage(opts.passage, opts.typed)
+    ? usedSec
+    : Math.max(usedSec, opts.examDurationSec ?? usedSec)
   const comparison = compareExamText(opts.passage, opts.typed, opts.preset.errorBase)
   const kd = keyDepressions(opts.typed)
-  const grossWpm = examGrossWpm(kd, opts.durationSec)
+  const grossWpm = examGrossWpm(kd, speedSec)
   let netWpm = examNetWpm(
     kd,
-    opts.durationSec,
+    speedSec,
     comparison.fullMistakes,
     comparison.halfMistakes,
   )
-  const kph = kdPerHour(kd, opts.durationSec)
+  const kph = kdPerHour(kd, speedSec)
   const marking = markingOf(opts.preset)
-  const minutes = Math.max(opts.durationSec, 1) / 60
-  const passageUnits = mistakeUnits(comparison.fullMistakes, comparison.halfMistakes)
+  const minutes = speedSec / 60
   const attempt = compareAttempt(opts.passage, opts.typed)
   const attemptUnits = mistakeUnits(attempt.fullMistakes, attempt.halfMistakes)
   let shownFull = comparison.fullMistakes
   let shownHalf = comparison.halfMistakes
   let shownComparison = comparison
-  const units = passageUnits
   const typedWords = comparison.attemptedWords
+  const attemptError =
+    typedWords === 0 ? 0 : Math.min(100, Math.round((attemptUnits * 1000) / typedWords) / 10)
   let shownError = Math.min(100, comparison.errorPercent)
   const target = speedTarget(opts.preset, opts.language, opts.customWpm)
   const reasons: string[] = []
@@ -525,14 +574,28 @@ export function scoreExam(opts: {
   let correctWords: number | undefined
   let formulaNote = 'Exam net WPM = (keystrokes ÷ 5 − full − half/2) ÷ minutes'
 
+  // SSC divides by the whole passage, so words never reached are omissions.
+  // CPCT and custom mocks count mistakes on the words typed.
+  const onTypedWords = opts.preset.errorBase === 'attempted' || opts.preset.id === 'custom'
+  let untypedCounted = false
+
   if (marking === 'ssc-net' || opts.preset.id === 'custom') {
+    if (onTypedWords) {
+      shownFull = attempt.fullMistakes
+      shownHalf = attempt.halfMistakes
+      shownComparison = comparisonForDisplay(opts.passage, attempt, false)
+      shownError = attemptError
+      netWpm = examNetWpm(kd, speedSec, shownFull, shownHalf)
+    } else {
+      untypedCounted = true
+    }
     const verdict = qualifyExam({
       preset: opts.preset,
       category: opts.category,
       language: opts.language,
       score: {
         netWpm,
-        errorPercent: comparison.errorPercent,
+        errorPercent: shownError,
         keyDepressionsPerHour: kph,
         grossWpm,
       },
@@ -545,7 +608,7 @@ export function scoreExam(opts: {
     shownFull = attempt.fullMistakes
     shownHalf = attempt.halfMistakes
     shownComparison = comparisonForDisplay(opts.passage, attempt, false)
-    shownError = typedWords === 0 ? 0 : Math.min(100, Math.round((attemptUnits * 1000) / typedWords) / 10)
+    shownError = attemptError
     formulaNote =
       'Exam net WPM = (keystrokes ÷ 5 − mistakes in the words typed) ÷ minutes. This notice does not publish an error percentage, so the mock qualifies on speed.'
     if (target > 0 && netWpm < target) {
@@ -558,7 +621,7 @@ export function scoreExam(opts: {
     shownHalf = attempt.halfMistakes
     shownComparison = comparisonForDisplay(opts.passage, attempt, false)
     netWpm = Math.max(0, Math.round(kd / 5 / minutes - attemptUnits / minutes))
-    shownError = typedWords === 0 ? 0 : Math.min(100, Math.round((attemptUnits * 1000) / typedWords) / 10)
+    shownError = attemptError
     formulaNote =
       marking === 'delhi-mistakes'
         ? 'Speed uses characters with space. Mistakes may be up to 3% of words typed, rounded by the Delhi High Court rule.'
@@ -576,6 +639,7 @@ export function scoreExam(opts: {
     shownFull = attempt.fullMistakes
     shownHalf = attempt.halfMistakes
     shownComparison = comparisonForDisplay(opts.passage, attempt, false)
+    shownError = attemptError
     netWpm = Math.round(correctWords / minutes)
     formulaNote = 'EPFO speed = correct words ÷ minutes. A word counts only when it matches the passage.'
     if (netWpm < target) {
@@ -587,7 +651,7 @@ export function scoreExam(opts: {
     shownFull = attempt.fullMistakes
     shownHalf = attempt.halfMistakes
     shownComparison = comparisonForDisplay(opts.passage, attempt, false)
-    shownError = typedWords === 0 ? 0 : Math.min(100, Math.round((attemptUnits * 1000) / typedWords) / 10)
+    shownError = attemptError
     netWpm = Math.max(0, Math.round((wordsTyped - 5 * charged) / minutes))
     formulaNote =
       'UPSSSC net speed = (words typed − 5 × mistakes after the first 5) ÷ minutes. Full mistake 1, half mistake 0.5.'
@@ -602,6 +666,7 @@ export function scoreExam(opts: {
     const rate = opts.language === 'hindi' ? 0.0625 : 0.05
     marks = Math.min(25, Math.round(correctWords * rate * 10000) / 10000)
     marksOutOf = 25
+    shownError = attemptError
     netWpm = Math.round(correctWords / minutes)
     formulaNote =
       opts.language === 'hindi'
@@ -616,7 +681,7 @@ export function scoreExam(opts: {
     shownFull = attempt.fullMistakes
     shownHalf = attempt.halfMistakes
     shownComparison = comparisonForDisplay(opts.passage, attempt, false)
-    shownError = typedWords === 0 ? 0 : Math.min(100, Math.round((attemptUnits * 1000) / typedWords) / 10)
+    shownError = attemptError
     marks = accuracy
     marksOutOf = 100
     const need = opts.language === 'hindi' ? 85 : 90
@@ -629,7 +694,8 @@ export function scoreExam(opts: {
       reasons.push(`Accuracy ${accuracy}% is below the ${need}% minimum`)
     }
   } else if (marking === 'allahabad-marks') {
-    const leftOut = Math.max(0, comparison.passageWords - typedWords)
+    untypedCounted = true
+    const leftOut = Math.max(0, comparison.passageWords - attempt.passageWords)
     const allahabadUnits = attemptUnits + leftOut
     marks = Math.max(0, Math.round((50 - allahabadUnits * 0.1) * 100) / 100)
     shownFull = attempt.fullMistakes + leftOut
@@ -664,6 +730,8 @@ export function scoreExam(opts: {
     marksOutOf,
     correctWords,
     formulaNote,
+    untypedCounted,
+    speedSec,
   }
 }
 

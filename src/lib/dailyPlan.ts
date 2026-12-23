@@ -1,25 +1,32 @@
+import { localDay } from './dates'
 import { getPreset } from '../data/examPresets'
 import type { ExamMock, Onboarding } from './examStorage'
+import { t, type UiLang } from './i18n'
 import { EXAM_MISTAKE_RULES, type MistakeKind } from '../data/examRules'
 
-const LEARN_FOR: Record<MistakeKind, { href: string; lesson?: string; label: string }> = {
-  omitted: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both rows' },
-  substituted: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both rows' },
-  extra: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both rows' },
-  spelling: { href: '/practice', lesson: 'both-up', label: 'Practice · Small letters, upper row' },
-  incomplete: { href: '/', label: 'Learn · Adaptive' },
-  repeated: { href: '/practice', lesson: 'both-down', label: 'Practice · Small letters, lower row' },
-  capital: { href: '/practice', lesson: 'capitals', label: 'Practice · Capitals' },
-  spacing: { href: '/practice', lesson: 'punctuation', label: 'Practice · Punctuation' },
-  punctuation: { href: '/practice', lesson: 'punctuation', label: 'Practice · Punctuation' },
-  paragraph: { href: '/exam', label: 'Real exam mock' },
+const LEARN_FOR: Record<
+  MistakeKind,
+  { href: string; lesson?: string; label: string; labelHi: string }
+> = {
+  omitted: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both rows', labelHi: 'अभ्यास · दोनों पंक्तियाँ' },
+  substituted: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both rows', labelHi: 'अभ्यास · दोनों पंक्तियाँ' },
+  extra: { href: '/practice', lesson: 'both-mix', label: 'Practice · Both rows', labelHi: 'अभ्यास · दोनों पंक्तियाँ' },
+  spelling: { href: '/practice', lesson: 'both-up', label: 'Practice · Small letters, upper row', labelHi: 'अभ्यास · छोटे अक्षर, ऊपरी पंक्ति' },
+  incomplete: { href: '/', label: 'Learn · Adaptive', labelHi: 'सीखें · अनुकूल' },
+  repeated: { href: '/practice', lesson: 'both-down', label: 'Practice · Small letters, lower row', labelHi: 'अभ्यास · छोटे अक्षर, निचली पंक्ति' },
+  capital: { href: '/practice', lesson: 'capitals', label: 'Practice · Capitals', labelHi: 'अभ्यास · बड़े अक्षर' },
+  spacing: { href: '/practice', lesson: 'punctuation', label: 'Practice · Punctuation', labelHi: 'अभ्यास · विराम चिह्न' },
+  punctuation: { href: '/practice', lesson: 'punctuation', label: 'Practice · Punctuation', labelHi: 'अभ्यास · विराम चिह्न' },
+  paragraph: { href: '/exam', label: 'Real exam mock', labelHi: 'वास्तविक परीक्षा मॉक' },
 }
 
 export function daysUntil(examDate: string): number | null {
   if (!examDate) return null
-  const t = Date.parse(examDate)
-  if (!Number.isFinite(t)) return null
-  return Math.ceil((t - Date.now()) / 86_400_000)
+  // Whole calendar days in the learner's own time zone.
+  const exam = Date.parse(`${examDate}T00:00:00`)
+  const today = Date.parse(`${localDay()}T00:00:00`)
+  if (!Number.isFinite(exam)) return null
+  return Math.round((exam - today) / 86_400_000)
 }
 
 export function mistakeCounts(mocks: ExamMock[]): Record<MistakeKind, number> {
@@ -34,7 +41,7 @@ export function mistakeCounts(mocks: ExamMock[]): Record<MistakeKind, number> {
   return counts
 }
 
-export function rankedMistakeTypes(mocks: ExamMock[]): {
+export function rankedMistakeTypes(mocks: ExamMock[], lang: UiLang = 'en'): {
   kind: MistakeKind
   count: number
   impact: string
@@ -64,9 +71,14 @@ export function rankedMistakeTypes(mocks: ExamMock[]): {
         count,
         impact:
           count > 0
-            ? `Fixing ${EXAM_MISTAKE_RULES[kind].label.toLowerCase()} would cut your error % from ${current}% to ${next}%.`
+            ? lang === 'hi'
+              ? `${EXAM_MISTAKE_RULES[kind].labelHi} सुधारने से त्रुटि ${current}% से ${next}% हो जाएगी।`
+              : `Fixing ${EXAM_MISTAKE_RULES[kind].label.toLowerCase()} would cut your error % from ${current}% to ${next}%.`
             : '',
-        drill: LEARN_FOR[kind],
+        drill: {
+          ...LEARN_FOR[kind],
+          label: lang === 'hi' ? LEARN_FOR[kind].labelHi : LEARN_FOR[kind].label,
+        },
       }
     })
     .filter((r) => r.count > 0)
@@ -90,25 +102,48 @@ export function frequentWrongWords(mocks: ExamMock[], limit = 8): { word: string
     .slice(0, limit)
 }
 
-export function dailyPlan(onboard: Onboarding | null, mocks: ExamMock[]): string {
+export function dailyPlan(
+  onboard: Onboarding | null,
+  mocks: ExamMock[],
+  lang: UiLang = 'en',
+): string {
+  const hi = lang === 'hi'
   const days = onboard ? daysUntil(onboard.examDate) : null
-  const top = rankedMistakeTypes(mocks)[0]
-  const drill = top?.drill.label ?? 'Learn · Capitals'
+  const top = rankedMistakeTypes(mocks, lang)[0]
+  const drill = top?.drill.label ?? (hi ? 'सीखें · अनुकूल' : 'Learn · Adaptive')
+  const preset = onboard ? getPreset(onboard.presetId) : null
   if (days != null && days >= 0 && days <= 14) {
-    return `Exam in ${days} day${days === 1 ? '' : 's'}: 1 full mock (${onboard?.presetId ?? 'preset'}) plus 10 min ${drill}.`
+    const when = hi
+      ? days === 0
+        ? 'परीक्षा आज है'
+        : `परीक्षा में ${days} दिन`
+      : days === 0
+        ? 'Exam today'
+        : `Exam in ${days} day${days === 1 ? '' : 's'}`
+    return hi
+      ? `${when}: 1 पूरा मॉक (${preset?.nameHi}) और 10 मिनट ${drill}।`
+      : `${when}: 1 full mock (${preset?.name}) plus 10 min ${drill}.`
   }
   if (days != null && days > 14 && days <= 45) {
-    return `10 min ${drill} → 1 timed mock this week. Two full mocks in the last 14 days.`
+    return hi
+      ? `10 मिनट ${drill} → इस सप्ताह 1 समयबद्ध मॉक। अंतिम 14 दिनों में दो पूरे मॉक।`
+      : `10 min ${drill} → 1 timed mock this week. Two full mocks in the last 14 days.`
   }
-  return `10 min ${drill} → 1 real-exam mock (15 min if DEST / CPCT).`
+  return hi ? `10 मिनट ${drill} → 1 वास्तविक परीक्षा मॉक।` : `10 min ${drill} → 1 real-exam mock.`
 }
 
-export function readinessLine(mocks: ExamMock[], onboard: Onboarding | null): string {
-  const lang = onboard?.language
-  const recent = mocks.filter((m) => !lang || m.language === lang).slice(0, 5)
-  if (recent.length === 0) return 'Sit a real-exam mock to see readiness against your target.'
+export function readinessLine(
+  mocks: ExamMock[],
+  onboard: Onboarding | null,
+  lang: UiLang = 'en',
+): string {
+  const examLang = onboard?.language
+  const recent = mocks.filter((m) => !examLang || m.language === examLang).slice(0, 5)
+  if (recent.length === 0) return t(lang).noMocksReady
   const q = recent.filter((m) => m.score.qualified).length
-  return `Qualified in ${q} of your last ${recent.length} real-exam mock${recent.length === 1 ? '' : 's'}.`
+  return lang === 'hi'
+    ? `पिछले ${recent.length} वास्तविक परीक्षा मॉक में से ${q} में उत्तीर्ण।`
+    : `Qualified in ${q} of your last ${recent.length} real-exam mock${recent.length === 1 ? '' : 's'}.`
 }
 
 export function latestAverages(mocks: ExamMock[], lang?: string) {

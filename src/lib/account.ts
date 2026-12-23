@@ -242,6 +242,52 @@ export async function listKeyStats(sub: string) {
   }>(`select * from key_stats where user_sub = $1`, [sub])
 }
 
+/** Newest sessions and all key stats, in the shape the browser stores. */
+export async function cloudCopy(sub: string) {
+  const sessions = await listSessions(sub, 50)
+  const keys = await listKeyStats(sub)
+  return {
+    sessions: sessions.map((s) => ({
+      id: s.id,
+      at: Number(s.at_ms),
+      mode: s.mode,
+      durationSec: s.duration_sec,
+      rawWpm: s.raw_wpm,
+      netWpm: s.net_wpm,
+      accuracy: Number(s.accuracy),
+      correctChars: s.correct_chars,
+      incorrectChars: s.incorrect_chars,
+      totalChars: s.total_chars,
+      correctWords: 0,
+      incorrectWords: 0,
+      consistency: s.consistency,
+      tip: s.tip,
+      weakKeys: parseWeakKeys(s.weak_keys),
+    })),
+    keyStats: Object.fromEntries(
+      keys.map((k) => [
+        k.key_id,
+        {
+          correct: k.correct,
+          incorrect: k.incorrect,
+          correctMs: Number(k.correct_ms),
+          samples: parseJsonArray(k.samples),
+          outcomes: parseJsonArray(k.outcomes),
+        },
+      ]),
+    ),
+  }
+}
+
+function parseWeakKeys(raw: unknown): { key: string; misses: number }[] {
+  try {
+    const rows = typeof raw === 'string' ? (JSON.parse(raw) as unknown) : raw
+    return Array.isArray(rows) ? rows : []
+  } catch {
+    return []
+  }
+}
+
 /** Permanently remove this user's cloud profile, sessions, and key stats. */
 export async function deleteUserData(sub: string): Promise<{
   deletedSessions: number

@@ -7,6 +7,7 @@ import {
   MIN_KEY_HITS,
   type KeyPerfMap,
 } from './keyStats'
+import type { UiLang } from './i18n'
 import { formatKeyLabel, type TestResult } from './stats'
 import {
   averageAccuracy,
@@ -31,7 +32,6 @@ export type GuideTip = {
 
 export type GuideSnapshot = {
   ready: boolean
-  emptyReason?: string
   summary: string
   avgNet: number
   avgAcc: number
@@ -64,21 +64,56 @@ function mergeSession(base: KeyPerfMap, session: KeyPerfMap): KeyPerfMap {
   return next
 }
 
-function lessonForKey(key: string): GuideAction {
+const LESSON_LABEL: Record<string, { en: string; hi: string }> = {
+  capitals: { en: 'Open Practice · Capitals', hi: 'अभ्यास खोलें · बड़े अक्षर' },
+  punctuation: { en: 'Open Practice · Punctuation', hi: 'अभ्यास खोलें · विराम चिह्न' },
+  'both-down': {
+    en: 'Open Practice · Small letters, lower row',
+    hi: 'अभ्यास खोलें · छोटे अक्षर, निचली पंक्ति',
+  },
+  'both-up': {
+    en: 'Open Practice · Small letters, upper row',
+    hi: 'अभ्यास खोलें · छोटे अक्षर, ऊपरी पंक्ति',
+  },
+  'both-mix': { en: 'Open Practice · Both rows', hi: 'अभ्यास खोलें · दोनों पंक्तियाँ' },
+}
+
+function lessonAction(lesson: string, lang: UiLang): GuideAction {
+  return { label: LESSON_LABEL[lesson]![lang], href: '/practice', lessonHint: lesson }
+}
+
+const FINGER_HI: Record<string, string> = {
+  'Left pinky': 'बाईं कनिष्ठा',
+  'Left ring': 'बाईं अनामिका',
+  'Left middle': 'बाईं मध्यमा',
+  'Left index': 'बाईं तर्जनी',
+  'Right index': 'दाईं तर्जनी',
+  'Right middle': 'दाईं मध्यमा',
+  'Right ring': 'दाईं अनामिका',
+  'Right pinky': 'दाईं कनिष्ठा',
+  Thumb: 'अँगूठा',
+  Thumbs: 'अँगूठे',
+}
+
+function fingerName(name: string, lang: UiLang): string {
+  return lang === 'hi' ? (FINGER_HI[name] ?? name) : name
+}
+
+function lessonForKey(key: string, lang: UiLang): GuideAction {
   const lower = key.toLowerCase()
   if (key.length === 1 && key >= 'A' && key <= 'Z') {
-    return { label: 'Open Practice · Capitals', href: '/practice', lessonHint: 'capitals' }
+    return lessonAction('capitals', lang)
   }
   if (/[,.;:!?'"]/.test(key) || lower === '.' || lower === ',' || lower === ';' || lower === '/') {
-    return { label: 'Open Practice · Punctuation', href: '/practice', lessonHint: 'punctuation' }
+    return lessonAction('punctuation', lang)
   }
   if ('zxcvbnm'.includes(lower)) {
-    return { label: 'Open Practice · Small letters, lower row', href: '/practice', lessonHint: 'both-down' }
+    return lessonAction('both-down', lang)
   }
   if ('qwertyuiop'.includes(lower)) {
-    return { label: 'Open Practice · Small letters, upper row', href: '/practice', lessonHint: 'both-up' }
+    return lessonAction('both-up', lang)
   }
-  return { label: 'Open Practice · Both rows', href: '/practice', lessonHint: 'both-mix' }
+  return lessonAction('both-mix', lang)
 }
 
 /**
@@ -90,7 +125,9 @@ export function buildPersonalGuide(
   sessionKeyStats: KeyPerfMap = {},
   mockCount = 0,
   latestMock?: { presetName: string; netWpm: number; errorPercent: number; qualified: boolean } | null,
+  lang: UiLang = 'en',
 ): GuideSnapshot {
+  const say = (en: string, hi: string) => (lang === 'hi' ? hi : en)
   const history = liveHistory ?? loadHistory()
   const keys = mergeSession(loadKeyStats(), sessionKeyStats)
   const runCount = history.length
@@ -103,9 +140,14 @@ export function buildPersonalGuide(
       const err = Math.min(100, latestMock.errorPercent)
       return {
         ready: true,
-        summary: `Saved mock: ${latestMock.presetName}, ${latestMock.netWpm} exam net WPM, ${err}% error, ${
-          latestMock.qualified ? 'qualified' : 'not qualified'
-        }.`,
+        summary: say(
+          `Saved mock: ${latestMock.presetName}, ${latestMock.netWpm} exam net WPM, ${err}% error, ${
+            latestMock.qualified ? 'qualified' : 'not qualified'
+          }.`,
+          `सहेजा मॉक: ${latestMock.presetName}, परीक्षा नेट ${latestMock.netWpm} शब्द/मिनट, ${err}% त्रुटि, ${
+            latestMock.qualified ? 'उत्तीर्ण' : 'अनुत्तीर्ण'
+          }।`,
+        ),
         avgNet: 0,
         avgAcc: 0,
         bestNet: 0,
@@ -115,18 +157,21 @@ export function buildPersonalGuide(
           {
             id: 'after-mock',
             priority: 'high',
-            title: latestMock.qualified ? 'Mock saved' : 'Review the mock you just sat',
-            body: `Your latest mock is saved on this device: ${latestMock.presetName}, ${latestMock.netWpm} exam net WPM and ${err}% error. Open Analysis for the mock history, or sit another mock.`,
-            action: { label: 'Open Analysis', href: '/analysis' },
+            title: latestMock.qualified
+              ? say('Mock saved', 'मॉक सहेजा गया')
+              : say('Review the mock you just sat', 'अभी दिए मॉक को दोबारा देखें'),
+            body: say(
+              `Your latest mock is saved on this device: ${latestMock.presetName}, ${latestMock.netWpm} exam net WPM and ${err}% error. Open Analysis for the mock history, or sit another mock.`,
+              `आपका ताज़ा मॉक इसी उपकरण पर सहेजा है: ${latestMock.presetName}, परीक्षा नेट ${latestMock.netWpm} शब्द/मिनट और ${err}% त्रुटि। मॉक इतिहास के लिए विश्लेषण खोलें, या एक और मॉक दें।`,
+            ),
+            action: { label: say('Open Analysis', 'विश्लेषण खोलें'), href: '/analysis' },
           },
         ],
       }
     }
     return {
       ready: false,
-      emptyReason:
-        'Finish a Practice, Learn, or Exam run on this device. Your guide fills from your mistakes — not a generic tip sheet.',
-      summary: 'No personal data yet',
+      summary: say('No personal data yet', 'अभी व्यक्तिगत डेटा नहीं'),
       avgNet: 0,
       avgAcc: 0,
       bestNet: 0,
@@ -136,9 +181,12 @@ export function buildPersonalGuide(
         {
           id: 'start',
           priority: 'high',
-          title: 'Start with a short Practice run',
-          body: 'Type for a minute in Practice chapters. After a few runs, this page ranks your weak keys and picks drills for you.',
-          action: { label: 'Go to Practice', href: '/practice' },
+          title: say('Start with a short Practice run', 'एक छोटे अभ्यास रन से शुरू करें'),
+          body: say(
+            'Type for a minute in Practice. After a few runs, this page ranks your weak keys and picks drills for you.',
+            'अभ्यास में एक मिनट टाइप करें। कुछ रन के बाद यह पेज आपकी कमज़ोर कुंजियाँ क्रम से दिखाएगा और अभ्यास सुझाएगा।',
+          ),
+          action: { label: say('Go to Practice', 'अभ्यास पर जाएँ'), href: '/practice' },
         },
       ],
     }
@@ -180,7 +228,7 @@ export function buildPersonalGuide(
       label: formatKeyLabel(r.key),
       accuracy: Math.round(r.accuracy * 10) / 10,
       misses: r.incorrect,
-      finger: finger?.name ?? 'Special / other',
+      finger: finger ? fingerName(finger.name, lang) : say('Special / other', 'विशेष / अन्य'),
     }
   })
 
@@ -197,13 +245,16 @@ export function buildPersonalGuide(
     tips.push({
       id: 'accuracy-first',
       priority: 'high',
-      title: 'Accuracy before speed',
-      body: `${
-        recent.length === 1
-          ? 'Your last run averages'
-          : `Your last ${recent.length || 'few'} runs average`
-      } ${Math.round(recentAcc * 10) / 10}% accuracy. Slow 10–15% until you stay above 95%, then raise speed.`,
-      action: { label: 'Open Practice · Small letters, upper row', href: '/practice', lessonHint: 'both-up' },
+      title: say('Accuracy before speed', 'पहले शुद्धता, फिर गति'),
+      body: say(
+        `${
+          recent.length === 1
+            ? 'Your last run averages'
+            : `Your last ${recent.length || 'few'} runs average`
+        } ${Math.round(recentAcc * 10) / 10}% accuracy. Slow 10–15% until you stay above 95%, then raise speed.`,
+        `आपके पिछले ${recent.length} रन की औसत शुद्धता ${Math.round(recentAcc * 10) / 10}% है। 95% से ऊपर रहने तक गति 10–15% घटाएँ, फिर बढ़ाएँ।`,
+      ),
+      action: lessonAction('both-up', lang),
     })
   }
 
@@ -212,9 +263,12 @@ export function buildPersonalGuide(
     tips.push({
       id: `weak-${top.key}`,
       priority: 'high',
-      title: `Fix "${top.label}" (${top.finger})`,
-      body: `This key is your biggest leak — ${top.misses} ${top.misses === 1 ? 'miss' : 'misses'} at ${top.accuracy}% accuracy. Use the matching finger color and drill until misses drop.`,
-      action: lessonForKey(top.key),
+      title: say(`Fix "${top.label}" (${top.finger})`, `"${top.label}" सुधारें (${top.finger})`),
+      body: say(
+        `This key is your biggest leak — ${top.misses} ${top.misses === 1 ? 'miss' : 'misses'} at ${top.accuracy}% accuracy. Drill it slowly until misses drop.`,
+        `सबसे अधिक चूक इसी कुंजी पर है — ${top.misses} गलत, शुद्धता ${top.accuracy}%। चूक घटने तक इसे धीरे-धीरे दोहराएँ।`,
+      ),
+      action: lessonForKey(top.key, lang),
     })
   }
 
@@ -226,9 +280,12 @@ export function buildPersonalGuide(
     tips.push({
       id: 'multi-weak',
       priority: 'medium',
-      title: 'Several keys need attention',
-      body: `Focus order: ${cluster}. One short Learn burst on each is better than racing Exam with the same mistakes.`,
-      action: { label: 'Open Practice · Both rows', href: '/practice', lessonHint: 'both-mix' },
+      title: say('Several keys need attention', 'कई कुंजियों पर ध्यान चाहिए'),
+      body: say(
+        `Focus order: ${cluster}. One short Learn burst on each is better than racing Exam with the same mistakes.`,
+        `इस क्रम में अभ्यास करें: ${cluster}। उन्हीं गलतियों के साथ परीक्षा देने से बेहतर है कि हर कुंजी पर सीखें में थोड़ा अभ्यास करें।`,
+      ),
+      action: lessonAction('both-mix', lang),
     })
   }
 
@@ -236,9 +293,12 @@ export function buildPersonalGuide(
     tips.push({
       id: 'under-best',
       priority: 'medium',
-      title: 'Below your personal best',
-      body: `Recent average is ${Math.round(recentNet)} net vs best ${bestNet}. Keep accuracy high and use Exam with a short timer to rebuild race pace.`,
-      action: { label: 'Open Exam', href: '/exam' },
+      title: say('Below your personal best', 'आपके सर्वोत्तम से नीचे'),
+      body: say(
+        `Recent average is ${Math.round(recentNet)} net vs best ${bestNet}. Keep accuracy high and use Exam with a short timer to rebuild race pace.`,
+        `हाल का औसत ${Math.round(recentNet)} नेट है, सर्वोत्तम ${bestNet}। शुद्धता ऊँची रखें और कम समय की परीक्षा से गति वापस बनाएँ।`,
+      ),
+      action: { label: say('Open Exam', 'परीक्षा खोलें'), href: '/exam' },
     })
   }
 
@@ -246,9 +306,12 @@ export function buildPersonalGuide(
     tips.push({
       id: 'exam-ready',
       priority: 'low',
-      title: 'Prove it under a clock',
-      body: 'Accuracy is solid. Take a timed Exam passage (English or Mixed) so net WPM is measured like a competition run.',
-      action: { label: 'Open Exam', href: '/exam' },
+      title: say('Prove it under a clock', 'अब घड़ी के साथ परखें'),
+      body: say(
+        'Accuracy is solid. Take a timed Exam passage (English or Mixed) so net WPM is measured like a competition run.',
+        'शुद्धता अच्छी है। अब समयबद्ध परीक्षा अनुच्छेद टाइप करें, ताकि नेट गति असली परीक्षा की तरह मापी जाए।',
+      ),
+      action: { label: say('Open Exam', 'परीक्षा खोलें'), href: '/exam' },
     })
   }
 
@@ -256,9 +319,12 @@ export function buildPersonalGuide(
     tips.push({
       id: 'keep-going',
       priority: 'low',
-      title: 'Keep building volume',
-      body: 'No sharp weak spot yet. Alternate Practice chapters with a short Exam so your guide has more mistake data to work with.',
-      action: { label: 'Open Practice', href: '/practice' },
+      title: say('Keep building volume', 'अभ्यास जारी रखें'),
+      body: say(
+        'No sharp weak spot yet. Alternate Practice chapters with a short Exam so your guide has more mistake data to work with.',
+        'अभी कोई बड़ी कमज़ोरी नहीं दिखी। अभ्यास के अध्याय और छोटी परीक्षा बारी-बारी से करें, ताकि मार्गदर्शिका को और डेटा मिले।',
+      ),
+      action: { label: say('Open Practice', 'अभ्यास खोलें'), href: '/practice' },
     })
   }
 
@@ -266,16 +332,29 @@ export function buildPersonalGuide(
     (sum, perf) => sum + perf.correct + perf.incorrect,
     0,
   )
+  const total = keystrokeTotal.toLocaleString()
   const sample =
     mockCount > 0
-      ? `based on ${mockCount} mock${mockCount === 1 ? '' : 's'}, ${keystrokeTotal.toLocaleString()} keystrokes`
-      : `based on ${runCount} counted run${runCount === 1 ? '' : 's'}, ${keystrokeTotal.toLocaleString()} keystrokes`
-  const summary =
-    weakKeys.length > 0
-      ? `${sample} — top leak is "${weakKeys[0].label}" (${weakKeys[0].misses} ${
-          weakKeys[0].misses === 1 ? 'miss' : 'misses'
-        } on that key).`
-      : `${sample} — keep typing so weak keys can be ranked.`
+      ? say(
+          `Based on ${mockCount} mock${mockCount === 1 ? '' : 's'} and ${total} keystrokes`,
+          `${mockCount} मॉक और ${total} कीस्ट्रोक के आधार पर`,
+        )
+      : say(
+          `Based on ${runCount} counted run${runCount === 1 ? '' : 's'} and ${total} keystrokes`,
+          `${runCount} गिने गए रन और ${total} कीस्ट्रोक के आधार पर`,
+        )
+  const top = weakKeys[0]
+  const summary = top
+    ? say(
+        `${sample}, your top leak is "${top.label}" (${top.misses} ${
+          top.misses === 1 ? 'miss' : 'misses'
+        } on that key).`,
+        `${sample} सबसे अधिक चूक "${top.label}" पर है (${top.misses} गलत)।`,
+      )
+    : say(
+        `${sample}. Keep typing so weak keys can be ranked.`,
+        `${sample}। टाइप करते रहें ताकि कमज़ोर कुंजियाँ क्रम से दिखें।`,
+      )
 
   return {
     ready: true,
@@ -289,11 +368,16 @@ export function buildPersonalGuide(
   }
 }
 
-export function fingerHintForKey(key: string): string {
+export function fingerHintForKey(key: string, lang: UiLang = 'en'): string {
   const f = fingerFor(key)
-  if (!f) return 'Type the symbol exactly as shown.'
-  return `Use ${f.name} · keys ${f.keys
+  if (!f) {
+    return lang === 'hi' ? 'चिह्न ठीक वैसा ही टाइप करें।' : 'Type the symbol exactly as shown.'
+  }
+  const keys = f.keys
     .filter((k) => !/[0-9\-=\[\]]/.test(k))
     .map((k) => fingerKeyLabel(k))
-    .join(' ')}`
+    .join(' ')
+  return lang === 'hi'
+    ? `${fingerName(f.name, lang)} से दबाएँ · कुंजियाँ ${keys}`
+    : `Use ${f.name} · keys ${keys}`
 }

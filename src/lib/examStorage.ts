@@ -13,6 +13,7 @@ import {
   writeStorage,
 } from './storageKeys'
 import type { TestResult } from './stats'
+import { bumpStreak, loadStreak, type Streak } from './streak'
 
 const MAX_MOCKS = 80
 
@@ -47,6 +48,8 @@ export type ExamMock = {
   score: ExamScore
   minutes: MinuteSample[]
 }
+
+export { loadStreak }
 
 export const DEFAULT_ONBOARDING: Onboarding = {
   presetId: 'ssc-cgl-dest',
@@ -111,37 +114,6 @@ export function loadHindiLayout(): HindiLayout {
 
 export function saveHindiLayout(layout: HindiLayout): void {
   writeStorage(STORAGE.hindiLayout, layout, STORAGE.hindiLayoutLegacy)
-}
-
-export type Streak = { count: number; lastDay: string }
-
-export function todayStamp(d = new Date()): string {
-  return d.toISOString().slice(0, 10)
-}
-
-export function loadStreak(): Streak {
-  try {
-    const raw = readStorage(STORAGE.streak, STORAGE.streakLegacy)
-    if (!raw) return { count: 0, lastDay: '' }
-    return JSON.parse(raw) as Streak
-  } catch {
-    return { count: 0, lastDay: '' }
-  }
-}
-
-export function bumpStreak(): Streak {
-  const prev = loadStreak()
-  const today = todayStamp()
-  if (prev.lastDay === today) return prev
-  const y = new Date()
-  y.setDate(y.getDate() - 1)
-  const yesterday = todayStamp(y)
-  const next: Streak =
-    prev.lastDay === yesterday
-      ? { count: prev.count + 1, lastDay: today }
-      : { count: 1, lastDay: today }
-  writeStorage(STORAGE.streak, JSON.stringify(next), STORAGE.streakLegacy)
-  return next
 }
 
 export function phoneAcked(): boolean {

@@ -202,8 +202,22 @@ function dropLast(text: string): string {
   return arr.join('')
 }
 
+const VOWEL_JOIN: Record<string, string> = {
+  'अा': 'आ',
+  'आे': 'ओ',
+  'आै': 'औ',
+  'आॅ': 'ऑ',
+  'एे': 'ऐ',
+  'उू': 'ऊ',
+  'ाॅ': 'ॉ',
+  'ॅं': 'ँ',
+}
+
 function applyMatra(text: string, matra: string): string {
   const last = lastChar(text)
+  // Independent vowels are struck in two parts: अ + ा = आ, then े = ओ or ै = औ.
+  const joined = VOWEL_JOIN[last + matra]
+  if (joined) return dropLast(text) + joined
   if (last === 'ा' && matra === 'े') return dropLast(text) + 'ो'
   if (last === 'ा' && matra === 'ै') return dropLast(text) + 'ौ'
   if (last === '्' && matra === 'ा') {
@@ -241,7 +255,13 @@ export function remingtonType(state: RemingtonState, key: string, shift: boolean
     return state
   }
   if (emit.kind === 'before-i') return { ...state, pendingI: true }
-  if (emit.kind === 'reph') return { ...state, pendingReph: true }
+  if (emit.kind === 'reph') {
+    // इ + reph key is how ई is struck.
+    if (lastChar(state.text) === 'इ') {
+      return { text: dropLast(state.text) + 'ई', pendingI: false, pendingReph: false }
+    }
+    return { ...state, pendingReph: true }
+  }
   if (emit.kind === 'rakar') {
     return { text: state.text + '्र', pendingI: false, pendingReph: false }
   }
@@ -290,7 +310,7 @@ export function remingtonTypeText(keys: string): string {
   return state.text
 }
 
-function unshiftPunct(ch: string): string {
+export function unshiftPunct(ch: string): string {
   const map: Record<string, string> = {
     '~': '`',
     '!': '1',
@@ -556,6 +576,18 @@ export function runRemingtonAcceptance(): string[] {
   if (ko !== 'को') fails.push(`को: got ${ko}`)
   const ksha = remingtonTypeText('{k')
   if (ksha !== 'क्ष') fails.push(`क्ष: got ${ksha}`)
+  const vowels: Array<[string, string]> = [
+    ['vk', 'आ'],
+    ['vks', 'ओ'],
+    ['vkS', 'औ'],
+    [',s', 'ऐ'],
+    ['bZ', 'ई'],
+    ['gSa', 'हैं'],
+  ]
+  for (const [keys, want] of vowels) {
+    const got = remingtonTypeText(keys)
+    if (got !== want) fails.push(`${want}: got ${got}`)
+  }
   const kiSeq = remingtonSequenceForRemaining('कि').strokes
   if (kiSeq[0]?.key !== 'f' || kiSeq[1]?.key !== 'd') {
     fails.push(`कि sequence: ${JSON.stringify(kiSeq)}`)

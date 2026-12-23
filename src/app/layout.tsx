@@ -7,6 +7,7 @@ import {
   IBM_Plex_Sans,
   IBM_Plex_Sans_Devanagari,
 } from 'next/font/google'
+import { SITE } from '../lib/site'
 import { PwaRegister } from '../components/PwaRegister'
 import './globals.css'
 
@@ -31,7 +32,7 @@ const plexDeva = IBM_Plex_Sans_Devanagari({
   display: 'swap',
 })
 
-const siteUrl = 'https://typing-desk.ayushmany845.workers.dev'
+const siteUrl = SITE.url
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
