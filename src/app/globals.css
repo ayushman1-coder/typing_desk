@@ -155,10 +155,6 @@
     line-height: 1.5;
   }
 
-  html[lang='hi'] body {
-    font-family: var(--font-deva);
-  }
-
   button,
   input,
   textarea {
