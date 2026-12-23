@@ -587,7 +587,19 @@ export function scoreExam(opts: {
       shownError = attemptError
       netWpm = examNetWpm(kd, speedSec, shownFull, shownHalf)
     } else {
+      // Align only the stretch that was reached, then add the words after it as
+      // omitted. Aligning against the whole passage could match the last typed
+      // word to a later copy of it and invent mistakes in between.
       untypedCounted = true
+      const leftOut = Math.max(0, comparison.passageWords - attempt.passageWords)
+      shownFull = attempt.fullMistakes + leftOut
+      shownHalf = attempt.halfMistakes
+      shownComparison = comparisonForDisplay(opts.passage, attempt, true)
+      shownError = Math.min(
+        100,
+        Math.round((mistakeUnits(shownFull, shownHalf) * 1000) / Math.max(1, comparison.passageWords)) / 10,
+      )
+      netWpm = examNetWpm(kd, speedSec, shownFull, shownHalf)
     }
     const verdict = qualifyExam({
       preset: opts.preset,

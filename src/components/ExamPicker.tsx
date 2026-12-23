@@ -5,7 +5,7 @@ import { EXAM_GROUPS, getPreset, type ExamPresetId } from '../data/examPresets'
 import { t, type UiLang } from '../lib/i18n'
 
 type Props = {
-  value: ExamPresetId
+  value: ExamPresetId | null
   onChange: (id: ExamPresetId) => void
   uiLang: UiLang
 }
@@ -31,6 +31,10 @@ export function ExamPicker({ value, onChange, uiLang }: Props) {
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => {
+            // Inside a form, Enter in the search box must not submit it.
+            if (e.key === 'Enter') e.preventDefault()
+          }}
           placeholder={copy.searchExam}
           className="mt-2 block min-h-11 w-full rounded-lg border border-edge bg-panel-muted px-3 text-base text-ink sm:max-w-sm sm:text-sm"
         />

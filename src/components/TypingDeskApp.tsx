@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { getChapter, PRACTICE_CHAPTERS } from '../data/chapters'
+import type { ExamLangCode, ExamPresetId } from '../data/examPresets'
 import { suggestedExamWords, type ExamLang } from '../data/exams'
 import { LEARN_LESSONS } from '../data/texts'
 import { AccountBar } from './AccountBar'
 import { AnalysisPanel } from './AnalysisPanel'
-import { GuidePanel } from './GuidePanel'
+import { PlanPanel } from './PlanPanel'
 import { HowItWorks } from './HowItWorks'
 import { KeyDetail } from './KeyDetail'
 import { LearnKeyboard } from './LearnKeyboard'
@@ -75,19 +76,19 @@ function savePracticeStyle(style: PracticeStyle) {
   }
 }
 
-type View = 'practice' | 'learn' | 'exam' | 'analysis' | 'guide'
+type View = 'practice' | 'learn' | 'exam' | 'analysis' | 'plan'
 
 const VIEW_PATH: Record<View, string> = {
   learn: '/',
   practice: '/practice',
   exam: '/exam',
   analysis: '/analysis',
-  guide: '/guide',
+  plan: '/plan',
 }
 
 function viewFromPath(pathname: string | null): View {
   if (pathname === '/analysis') return 'analysis'
-  if (pathname === '/guide') return 'guide'
+  if (pathname === '/plan') return 'plan'
   if (pathname === '/practice') return 'practice'
   if (pathname === '/exam') return 'exam'
   // `/` and legacy `/learn` open Learn (adaptive unlock).
@@ -109,6 +110,9 @@ function formatClock(total: number) {
 type Props = {
   initialView?: View
   initialLessonId?: string
+  /** From My Plan: open Live practice, or this exam, straight away. */
+  initialLive?: ExamLang
+  initialExam?: { presetId: ExamPresetId; language: ExamLangCode }
 }
 
 export default function TypingDeskApp(props: Props) {
@@ -122,6 +126,8 @@ export default function TypingDeskApp(props: Props) {
 function TypingDeskAppInner({
   initialView = 'learn',
   initialLessonId,
+  initialLive,
+  initialExam,
 }: Props) {
   const pathname = usePathname()
   const router = useRouter()
@@ -140,8 +146,8 @@ function TypingDeskAppInner({
   const storedLayout = useStored<HindiLayout>(loadHindiLayout, 'inscript')
   const [pickedLayout, setHindiLayout] = useState<HindiLayout | null>(null)
   const hindiLayout = pickedLayout ?? storedLayout
-  const [examKind, setExamKind] = useState<'live' | 'real'>('real')
-  const [examLang, setExamLang] = useState<ExamLang>('english')
+  const [examKind, setExamKind] = useState<'live' | 'real'>(initialLive ? 'live' : 'real')
+  const [examLang, setExamLang] = useState<ExamLang>(initialLive ?? 'english')
   const [examMinutes, setExamMinutes] = useState(5)
   const [examMinutesInput, setExamMinutesInput] = useState('5')
   const [examWords, setExamWords] = useState(() => suggestedExamWords(5))
@@ -151,7 +157,10 @@ function TypingDeskAppInner({
   /** When true, changing minutes also updates the word target. */
   const [wordsFollowMinutes, setWordsFollowMinutes] = useState(true)
   const storedStyle = useStored<PracticeStyle>(loadPracticeStyle, 'lessons')
-  const [pickedStyle, setPracticeStyle] = useState<PracticeStyle | null>(null)
+  const [pickedStyle, setPracticeStyle] = useState<PracticeStyle | null>(
+    // A link to one drill must open that drill, not the chapters used last time.
+    initialLessonId ? 'lessons' : null,
+  )
   const practiceStyle = pickedStyle ?? storedStyle
   const [selectedLearnKey, setSelectedLearnKey] = useState<string | null>(null)
   const [howOpen, setHowOpen] = useState(false)
@@ -747,7 +756,7 @@ function TypingDeskAppInner({
               ['learn', copy.nav.learn],
               ['practice', copy.nav.practice],
               ['exam', copy.nav.exam],
-              ['guide', copy.nav.guide],
+              ['plan', copy.nav.plan],
               ['analysis', copy.nav.analysis],
             ] as const
           ).map(([id, label]) => (
@@ -796,16 +805,9 @@ function TypingDeskAppInner({
             onCleared={refreshHistory}
           />
         </main>
-      ) : view === 'guide' ? (
+      ) : view === 'plan' ? (
         <main>
-          <GuidePanel
-            sessionKeyStats={test.sessionKeyStats}
-            liveHistory={displayHistory}
-            uiLang={uiLang}
-            onOpenLesson={(id) => {
-              setLessonId(id)
-            }}
-          />
+          <PlanPanel uiLang={uiLang} />
         </main>
       ) : (
         <>
@@ -1166,7 +1168,7 @@ function TypingDeskAppInner({
           {view === 'exam' && examKind === 'real' ? (
             <div className="mt-6">
               <main className="desk-panel rise-in-delay-1 min-w-0 p-5 sm:p-8">
-                <RealExam uiLang={uiLang} onPhase={setExamPhase} />
+                <RealExam uiLang={uiLang} onPhase={setExamPhase} initial={initialExam} />
               </main>
             </div>
           ) : (

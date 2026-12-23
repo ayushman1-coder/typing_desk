@@ -26,6 +26,7 @@ No account required. Progress stays in the browser. Install as a PWA for offline
 | **Practice** | Mixed words (both upper / lower / mix) and chapter drills for speed after keys unlock |
 | **Exam** | Real-exam mocks — Start mock shows a short marking warning, then a full exam screen. Each exam uses an original sample paper at that exam’s length |
 | **Hindi** | Remington Gail + InScript typed from a normal English keyboard, Hindi UI |
+| **My Plan** | Target exam, countdown, three daily tasks, gap to qualifying, top mistakes and typing basics |
 | **Analysis** | Heatmaps, improved-this-week / still-weak keys, streaks |
 | **Optional sync** | Google Sign-In + Postgres when configured |
 

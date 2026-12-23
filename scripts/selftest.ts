@@ -18,6 +18,11 @@ import { mergeKeyStats, type KeyPerfMap } from '../src/lib/keyStats'
 import type { TestResult } from '../src/lib/stats'
 import { localDay } from '../src/lib/dates'
 
+import { goalMet, goalsFor, goalValue } from '../src/lib/examGoals'
+import { buildTasks, daysUntil, taskProgress, topMistakes } from '../src/lib/dailyPlan'
+import { lessonForKey, weakestKey } from '../src/lib/weakestKey'
+import type { ExamMock, Onboarding } from '../src/lib/examStorage'
+
 const fails: string[] = [
   ...runAcceptanceChecks().map((f) => `exam: ${f}`),
   ...runRemingtonAcceptance().map((f) => `remington: ${f}`),
@@ -174,6 +179,13 @@ for (const preset of EXAM_PRESETS) {
       fails.push(`${preset.id} ${lang}: clean typist failed (${clean.failReasons.join('; ')})`)
     }
 
+    // My Plan must agree with the exam result: all goals met means qualified.
+    const goals = goalsFor(preset, lang)
+    const met = (s: typeof clean) => goals.every((g) => goalMet(g, goalValue(g, s)))
+    if (!met(clean)) fails.push(`${preset.id} ${lang}: qualified, but My Plan shows a gap`)
+    if (met(early)) fails.push(`${preset.id} ${lang}: not qualified, but My Plan shows no gap`)
+    if (goals.some((g) => !(g.need > 0))) fails.push(`${preset.id} ${lang}: a goal has no number`)
+
     const skipped = [...words.slice(0, 20), ...words.slice(21, 120)].join(' ')
     const units = mistakesOnAttempt(passage, skipped)
     if (units !== 1) fails.push(`${preset.id} ${lang}: one skipped word counted ${units} mistakes`)
@@ -244,6 +256,51 @@ for (const preset of EXAM_PRESETS) {
   cloudRuns = []
   const kept = sync(discarded.keys, discarded.history, discarded.baseline)
   if (total(kept.keys) !== 15) fails.push('deleting the cloud copy wiped this device')
+}
+
+{
+  const now = new Date(2026, 11, 24, 9, 0)
+  const target = (over: Partial<Onboarding> = {}): Onboarding => ({
+    presetId: 'ssc-chsl-ldc-en', language: 'english', category: 'UR', examDate: '', level: 'knows', ...over,
+  })
+  const mockAt = (daysAgo: number) => {
+    const preset = getPreset('ssc-chsl-ldc-en')
+    const passage = 'The clerk shall check the list. The list is kept in the office.'
+    const typed = 'the clerk shall chek the list.'
+    return {
+      at: new Date(2026, 11, 24 - daysAgo, 8, 0).getTime(), presetId: preset.id, language: 'english',
+      durationSec: 600, passage, typed,
+      score: scoreExam({ passage, typed, durationSec: 600, examDurationSec: 600, preset, category: 'UR', language: 'english' }),
+    } as ExamMock
+  }
+  const kinds = (t: Onboarding, mocks: ExamMock[] = [], weakKey: string | null = null) =>
+    buildTasks({ target: t, mocks, weakKey, chartSeen: false, now }).map((x) => x.kind).join()
+  const want = (name: string, got: unknown, expected: unknown) => {
+    if (JSON.stringify(got) !== JSON.stringify(expected)) fails.push(`plan ${name}: got ${JSON.stringify(got)}`)
+  }
+  want('first day', kinds(target()), 'lesson,lesson,mock')
+  want('beginner', kinds(target({ level: 'new' })), 'chart,learn,lesson')
+  want('mock yesterday, no date', kinds(target(), [mockAt(1)]), 'lesson,lesson,live')
+  want('mock yesterday, 10 days left', kinds(target({ examDate: '2027-01-03' }), [mockAt(1)]), 'lesson,lesson,mock')
+  want('mock yesterday, 30 days left', kinds(target({ examDate: '2027-01-23' }), [mockAt(1)]), 'lesson,lesson,live')
+  want('exam day', kinds(target({ examDate: '2026-12-24' })), 'lesson')
+  want('hindi', kinds(target({ language: 'hindi', presetId: 'ssc-chsl-ldc-hi' })), 'live,chart,mock')
+  want('days', daysUntil('2027-01-03', now), 10)
+  want('final week', (buildTasks({ target: target({ examDate: '2026-12-28' }), mocks: [mockAt(1)], weakKey: 't', chartSeen: true, now })[2] as { count?: number }).count, 2)
+  // Unfinished words are not reported as skipped words.
+  want('mistakes', topMistakes([mockAt(0)]).map((m) => [m.kind, m.count]), [['spelling', 1], ['capital', 1]])
+  for (const w of [null, 't', 'm', 'a', ',']) {
+    const [a, b] = buildTasks({ target: target(), mocks: [mockAt(0)], weakKey: w, chartSeen: true, now })
+    if (a?.kind === 'lesson' && b?.kind === 'lesson' && a.lesson === b.lesson) fails.push(`plan repeats ${a.lesson}`)
+  }
+  const run = (mode: string, durationSec: number, daysAgo = 0) =>
+    ({ mode, durationSec, counted: true, at: new Date(2026, 11, 24 - daysAgo, 7).getTime() }) as TestResult
+  const warm = buildTasks({ target: target(), mocks: [], weakKey: null, chartSeen: true, now })[0]!
+  want('progress', taskProgress(warm, target(), [run('practice:mix:both-mix', 200), run('practice:mix:both-mix', 160), run('practice:mix:both-mix', 900, 1), run('practice:mix:capitals', 300)], [], now)?.have, 6)
+  const perf = (correct: number, incorrect: number) => ({ correct, incorrect, correctMs: correct * 200, samples: [], outcomes: [] })
+  want('weakest', weakestKey({ t: perf(60, 20), e: perf(100, 5), q: perf(3, 9), क: perf(30, 30) }, 'english'), 't')
+  want('weakest none', weakestKey({ t: perf(100, 1) }, 'english'), null)
+  want('lesson', ['t', 'n', 'a', ','].map(lessonForKey), ['both-up', 'both-down', 'both-mix', 'punctuation'])
 }
 
 {

@@ -1,4 +1,4 @@
-import { getPreset, type ExamCategory, type ExamLangCode, type ExamPresetId } from '../data/examPresets'
+import { type ExamCategory, type ExamLangCode, type ExamPresetId } from '../data/examPresets'
 import type { ExamScore, MinuteSample } from './examScore'
 import { clearKeyStats, loadKeyStats, saveKeyStats, type KeyPerfMap } from './keyStats'
 import {
@@ -26,6 +26,8 @@ export type Onboarding = {
   language: ExamLangCode
   category: ExamCategory
   examDate: string
+  /** Asked once, so beginners start with Learn instead of a mock. */
+  level?: 'new' | 'knows'
   customWpm?: number
   customMaxError?: number
   customMinutes?: number
@@ -235,12 +237,12 @@ export function mocksByLang(mocks: ExamMock[], lang?: ExamLangCode): ExamMock[] 
   return mocks.filter((m) => m.language === lang)
 }
 
-export function targetFor(onboard: Onboarding): { wpm: number; error: number } {
-  const p = getPreset(onboard.presetId)
-  const wpm =
-    onboard.customWpm ??
-    (onboard.language === 'hindi' ? p.wpmHindi : p.wpmEnglish) ??
-    0
-  const error = onboard.customMaxError ?? p.maxErrorPct[onboard.category]
-  return { wpm, error }
+/** Average exam net speed over the last five mocks in each language. */
+export function averagesByLanguage(mocks: ExamMock[]) {
+  const of = (lang: ExamLangCode) => {
+    const rows = mocks.filter((m) => m.language === lang).slice(0, 5)
+    const wpm = rows.reduce((sum, m) => sum + m.score.netWpm, 0) / Math.max(1, rows.length)
+    return { wpm: Math.round(wpm), n: rows.length }
+  }
+  return { english: of('english'), hindi: of('hindi') }
 }

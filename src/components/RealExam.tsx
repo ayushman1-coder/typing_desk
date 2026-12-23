@@ -60,12 +60,13 @@ const SCORE_CATEGORY: ExamCategory = 'UR'
 type Props = {
   uiLang: UiLang
   onPhase?: (phase: Phase) => void
+  initial?: { presetId: ExamPresetId; language: ExamLangCode }
 }
 
-export function RealExam({ uiLang, onPhase }: Props) {
+export function RealExam({ uiLang, onPhase, initial }: Props) {
   const copy = t(uiLang)
-  const [presetId, setPresetId] = useState<ExamPresetId>('ssc-cgl-dest')
-  const [chosenLanguage, setChosenLanguage] = useState<ExamLangCode>('english')
+  const [presetId, setPresetId] = useState<ExamPresetId>(initial?.presetId ?? 'ssc-cgl-dest')
+  const [chosenLanguage, setChosenLanguage] = useState<ExamLangCode>(initial?.language ?? 'english')
   const storedLayout = useStored(loadHindiLayout, 'inscript')
   const [chosenLayout, setChosenLayout] = useState<HindiLayout | null>(null)
   const layout = chosenLayout ?? storedLayout

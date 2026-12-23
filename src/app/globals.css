@@ -151,6 +151,34 @@
   }
 }
 
+html.dark {
+  color-scheme: dark;
+}
+
+.plan-details > summary {
+  list-style: none;
+}
+
+.plan-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.plan-details > summary::after {
+  content: '';
+  width: 0.55rem;
+  height: 0.55rem;
+  margin-right: 0.35rem;
+  flex-shrink: 0;
+  border-right: 2px solid var(--ink-soft);
+  border-bottom: 2px solid var(--ink-soft);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.plan-details[open] > summary::after {
+  transform: rotate(225deg);
+}
+
 .caret-blink {
   animation: caret-blink 1s ease-in-out infinite;
   will-change: opacity;

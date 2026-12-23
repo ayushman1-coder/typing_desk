@@ -9,7 +9,7 @@ export function SiteLinks({ uiLang = 'en' }: { uiLang?: UiLang }) {
     ['/', copy.nav.learn],
     ['/practice', copy.nav.practice],
     ['/exam', copy.nav.exam],
-    ['/guide', copy.nav.guide],
+    ['/plan', copy.nav.plan],
     ['/analysis', copy.nav.analysis],
   ] as const
   return (

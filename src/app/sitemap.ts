@@ -6,7 +6,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '',
     '/practice',
     '/exam',
-    '/guide',
+    '/plan',
     '/analysis',
     '/contact',
     '/privacy',

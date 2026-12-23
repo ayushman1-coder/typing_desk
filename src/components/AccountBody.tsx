@@ -48,13 +48,13 @@ function AccountPageInner() {
             {(uiLang === 'hi'
               ? [
                   'अभ्यास सत्रों के अंक (गति, शुद्धता, सुझाव)',
-                  'हर कुंजी के आँकड़े, जो मार्गदर्शिका और विश्लेषण में दिखते हैं',
+                  'हर कुंजी के आँकड़े, जो मेरी योजना और विश्लेषण में दिखते हैं',
                   'दूसरे उपकरण पर साइन इन करने पर ये वहाँ भी आ जाते हैं',
                   'मॉक, खुली कुंजियाँ और अध्याय प्रगति इसी उपकरण पर रहती हैं',
                 ]
               : [
                   'Practice session scores (WPM, accuracy, tips)',
-                  'Per-key stats used by Guide and Analysis',
+                  'Per-key stats used by My Plan and Analysis',
                   'Both appear on your other devices after you sign in there',
                   'Mocks, unlocked keys and chapter progress stay on this device',
                 ]

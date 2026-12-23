@@ -255,6 +255,8 @@ export function clearAllProgress(): void {
   clearChapterProgress()
   clearKeySnapshots()
   removeStorage(
+    STORAGE.plan,
+    STORAGE.chartSeen,
     STORAGE.examDraft,
     STORAGE.syncBaseline,
     STORAGE.mocks,

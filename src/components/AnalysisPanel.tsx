@@ -27,8 +27,7 @@ import {
 import type { TestResult } from '../lib/stats'
 import { MockAnalysis } from './MockAnalysis'
 import { t, type UiLang } from '../lib/i18n'
-import { averagesByLanguage } from '../lib/dailyPlan'
-import { loadMocks, type ExamMock } from '../lib/examStorage'
+import { averagesByLanguage, loadMocks, type ExamMock } from '../lib/examStorage'
 import { useLocalData } from '../hooks/useStored'
 import { recordKeySnapshot, stillWeakKeys } from '../lib/keySnapshots'
 

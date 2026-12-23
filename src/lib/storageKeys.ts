@@ -68,6 +68,8 @@ export const STORAGE = {
   hindiLayoutLegacy: 'meridian-hindi-layout',
   streak: 'typing-desk-streak-v1',
   streakLegacy: 'meridian-streak-v1',
+  plan: 'typing-desk-plan-v1',
+  chartSeen: 'typing-desk-chart-seen',
   examDraft: 'typing-desk-exam-draft-v1',
   syncBaseline: 'typing-desk-sync-baseline-v1',
   phoneAck: 'typing-desk-phone-ack',
