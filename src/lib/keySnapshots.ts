@@ -1,3 +1,4 @@
+import { localDay } from './dates'
 import {
   keyAccuracy,
   keySpeedWpm,
@@ -12,10 +13,6 @@ const MAX_DAYS = 60
 export type DayKeySnap = {
   day: string // YYYY-MM-DD
   keys: Record<string, { accuracy: number; wpm: number; hits: number }>
-}
-
-function todayKey(d = new Date()): string {
-  return d.toISOString().slice(0, 10)
 }
 
 function loadAll(): DayKeySnap[] {
@@ -39,7 +36,7 @@ function saveAll(rows: DayKeySnap[]): void {
 
 /** Snapshot current key stats for today (overwrite same day). */
 export function recordKeySnapshot(stats: KeyPerfMap = loadKeyStats()): void {
-  const day = todayKey()
+  const day = localDay()
   const keys: DayKeySnap['keys'] = {}
   for (const [key, perf] of Object.entries(stats)) {
     const hits = perf.correct + perf.incorrect
@@ -80,7 +77,7 @@ export function improvedKeysThisWeek(
   const snaps = loadAll()
   if (snaps.length === 0) return []
   const latest = snaps[snaps.length - 1]!
-  const weekAgo = todayKey(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))
+  const weekAgo = localDay(new Date(Date.now() - 7 * 24 * 60 * 60 * 1000))
   let baseline = snaps[0]!
   for (const s of snaps) {
     if (s.day <= weekAgo) baseline = s

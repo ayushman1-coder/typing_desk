@@ -153,12 +153,12 @@ export function TypingArea({
       className="relative w-full min-w-0 outline-none"
     >
       <p
-        className={`mb-3 min-h-5 text-center text-sm ${
+        className={`mb-2 min-h-5 sm:mb-3 text-center text-sm ${
           !armed
             ? 'font-medium text-amber'
             : status === 'paused'
               ? 'font-medium text-teal'
-              : 'text-ink-soft/70'
+              : 'text-ink-soft'
         }`}
       >
         {!armed

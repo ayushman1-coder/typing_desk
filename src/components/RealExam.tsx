@@ -1,15 +1,22 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import {
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { createPortal } from 'react-dom'
 import {
   briefSchemeOf,
   customBriefScheme,
   durationFor,
-  EXAM_PRESETS,
   getPreset,
   markingOf,
   maxErrorFor,
+  passageCharsFor,
   wordsFor,
   type CustomExamSettings,
   type ExamCategory,
@@ -17,28 +24,33 @@ import {
   type ExamPresetId,
   DEFAULT_CUSTOM,
 } from '../data/examPresets'
-import { buildBankText } from '../data/examPassages'
+import { buildBankText, trimPassage } from '../data/examPassages'
 import { pickSamplePaper } from '../data/examSamplePapers'
+import { useStored } from '../hooks/useStored'
 import { ExamCompare } from './ExamCompare'
+import { ExamPicker } from './ExamPicker'
 import { MinuteChart, detectFatigue } from './ProgressCharts'
 import { ScorecardShare } from './ScorecardShare'
 import {
+  clearDraft,
+  draftSnapshot,
+  parseDraft,
+  saveDraft,
+  type ExamDraft,
+} from '../lib/examDraft'
+import {
   detectPhone,
   loadHindiLayout,
-  loadMocks,
   saveHindiLayout,
   saveMock,
   type DeviceKind,
   type ExamMock,
   type HindiLayout,
 } from '../lib/examStorage'
-import { scoreExam, type MinuteSample } from '../lib/examScore'
+import { finishedPassage, minuteSamples, scoreExam } from '../lib/examScore'
+import { EXTRA_MARKS, isLatinKey, typeHindiKey } from '../lib/hindiInput'
 import { t, type UiLang } from '../lib/i18n'
-import {
-  emptyRemington,
-  remingtonType,
-  type RemingtonState,
-} from '../lib/remington'
+import { emptyRemington, type RemingtonState } from '../lib/remington'
 
 type Phase = 'setup' | 'brief' | 'running' | 'done'
 
@@ -47,15 +59,16 @@ const SCORE_CATEGORY: ExamCategory = 'UR'
 
 type Props = {
   uiLang: UiLang
-  onSaved?: () => void
   onPhase?: (phase: Phase) => void
 }
 
-export function RealExam({ uiLang, onSaved, onPhase }: Props) {
+export function RealExam({ uiLang, onPhase }: Props) {
   const copy = t(uiLang)
   const [presetId, setPresetId] = useState<ExamPresetId>('ssc-cgl-dest')
-  const [language, setLanguage] = useState<ExamLangCode>('english')
-  const [layout, setLayout] = useState<HindiLayout>(() => loadHindiLayout())
+  const [chosenLanguage, setChosenLanguage] = useState<ExamLangCode>('english')
+  const storedLayout = useStored(loadHindiLayout, 'inscript')
+  const [chosenLayout, setChosenLayout] = useState<HindiLayout | null>(null)
+  const layout = chosenLayout ?? storedLayout
   const [custom, setCustom] = useState<CustomExamSettings>({
     ...DEFAULT_CUSTOM,
     backspace: false,
@@ -67,11 +80,14 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
   const [left, setLeft] = useState(0)
   const [startedAt, setStartedAt] = useState(0)
   const [mock, setMock] = useState<ExamMock | null>(null)
-  const [device] = useState<DeviceKind>(() => (detectPhone() ? 'phone' : 'desktop'))
-  const minutesRef = useRef<MinuteSample[]>([])
-  const strokesRef = useRef(0)
-  const lastMinRef = useRef(0)
-  const remRef = useRef<RemingtonState>(emptyRemington())
+  const device: DeviceKind = useStored(detectPhone, false) ? 'phone' : 'desktop'
+  const draftRaw = useStored(draftSnapshot, '')
+  const strokesByMinuteRef = useRef<number[]>([])
+  /** Half-struck Remington signs (ि, reph) waiting for their consonant. */
+  const pendingRef = useRef<RemingtonState>(emptyRemington())
+  /** Text that was fixed when an input-method composition began. */
+  const composeBaseRef = useRef<string | null>(null)
+  const nextCaretRef = useRef<number | null>(null)
   const boxRef = useRef<HTMLTextAreaElement>(null)
   const finishingRef = useRef(false)
   const passageRef = useRef<HTMLDivElement>(null)
@@ -79,40 +95,106 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
   const [confirmSubmit, setConfirmSubmit] = useState(false)
 
   const preset = getPreset(presetId)
+  const language: ExamLangCode = preset.language === 'either' ? chosenLanguage : preset.language
   const hindiExam = language === 'hindi'
   const backspaceAllowed = presetId === 'custom' ? custom.backspace : preset.backspace
   const durationMin =
     presetId === 'custom' ? custom.durationMin : durationFor(preset, SCORE_CATEGORY)
-  useEffect(() => {
-    if (preset.language === 'english' || preset.language === 'hindi') {
-      setLanguage(preset.language)
-    }
-  }, [presetId, preset.language])
+  const [openedAt] = useState(() => Date.now())
+  const draft = useMemo(() => parseDraft(draftRaw, openedAt), [draftRaw, openedAt])
 
-  useEffect(() => {
-    saveHindiLayout(layout)
-  }, [layout])
+  const pickLayout = (next: HindiLayout) => {
+    setChosenLayout(next)
+    saveHindiLayout(next)
+  }
+
+  const finish = () => {
+    if (phase !== 'running' || finishingRef.current) return
+    finishingRef.current = true
+    const now = Date.now()
+    const elapsedMs = Math.min(Math.max(1000, now - startedAt), durationMin * 60_000)
+    const used = Math.round(elapsedMs / 1000)
+    const score = scoreExam({
+      passage,
+      typed,
+      durationSec: used,
+      examDurationSec: durationMin * 60,
+      preset,
+      category: SCORE_CATEGORY,
+      language,
+      customMaxError: presetId === 'custom' ? custom.maxErrorPct : undefined,
+      customWpm: presetId === 'custom' ? custom.wpmTarget : undefined,
+    })
+    const row: ExamMock = {
+      id:
+        typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `m-${now}`,
+      at: now,
+      presetId,
+      presetName: preset.name,
+      category: SCORE_CATEGORY,
+      language,
+      layout,
+      device,
+      durationSec: used,
+      passage,
+      typed,
+      source,
+      score,
+      minutes: minuteSamples(strokesByMinuteRef.current, elapsedMs),
+    }
+    saveMock(row)
+    clearDraft()
+    setMock(row)
+    setConfirmSubmit(false)
+    setPhase('done')
+  }
+
+  // The clock follows real time, so a slow tab or a sleeping laptop cannot add minutes.
+  const onClock = useEffectEvent(() => {
+    const remaining = Math.ceil((startedAt + durationMin * 60_000 - Date.now()) / 1000)
+    setLeft(Math.max(0, remaining))
+    if (remaining <= 0) finish()
+  })
+  const keepDraft = useEffectEvent(() => {
+    if (finishingRef.current) return
+    saveDraft({
+      presetId,
+      language,
+      layout,
+      custom,
+      passage,
+      source,
+      typed,
+      startedAt,
+      durationMin,
+      strokesByMinute: strokesByMinuteRef.current,
+    })
+  })
 
   useEffect(() => {
     if (phase !== 'running') return
-    const id = window.setInterval(() => {
-      setLeft((s) => {
-        if (s <= 1) {
-          window.clearInterval(id)
-          return 0
-        }
-        return s - 1
-      })
-    }, 1000)
-    return () => window.clearInterval(id)
-  }, [phase, startedAt])
-
-  useEffect(() => {
-    if (phase === 'running' && left === 0 && startedAt) {
-      finish()
+    const clock = window.setInterval(() => onClock(), 250)
+    const saver = window.setInterval(() => keepDraft(), 1000)
+    const wake = () => onClock()
+    const leave = () => keepDraft()
+    const warn = (e: BeforeUnloadEvent) => {
+      keepDraft()
+      e.preventDefault()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [left, phase])
+    document.addEventListener('visibilitychange', wake)
+    window.addEventListener('pagehide', leave)
+    window.addEventListener('beforeunload', warn)
+    return () => {
+      window.clearInterval(clock)
+      window.clearInterval(saver)
+      document.removeEventListener('visibilitychange', wake)
+      window.removeEventListener('pagehide', leave)
+      window.removeEventListener('beforeunload', warn)
+      keepDraft()
+    }
+  }, [phase])
 
   useEffect(() => {
     if (phase !== 'running' && phase !== 'brief') {
@@ -125,14 +207,16 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
     document.body.style.overflow = 'hidden'
     const focusId =
       phase === 'running'
-        ? window.setTimeout(() => boxRef.current?.focus({ preventScroll: true }), 40)
+        ? window.setTimeout(() => {
+            const el = boxRef.current
+            el?.focus({ preventScroll: true })
+            // A continued mock goes on after the text already typed.
+            el?.setSelectionRange(el.value.length, el.value.length)
+          }, 40)
         : 0
     return () => {
       document.body.style.overflow = previous
       if (focusId) window.clearTimeout(focusId)
-      if (phase !== 'running' && document.fullscreenElement) {
-        void document.exitFullscreen().catch(() => undefined)
-      }
     }
   }, [phase])
 
@@ -141,17 +225,12 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
   }, [phase, onPhase])
 
   useEffect(() => {
-    if (phase !== 'running') {
-      setPassageOverflow(false)
-      setConfirmSubmit(false)
-      return
-    }
+    if (phase !== 'running') return
     const el = passageRef.current
     if (!el) return
     const check = () => {
-      setPassageOverflow(el.scrollHeight > el.clientHeight + 4)
+      setPassageOverflow(el.scrollTop + el.clientHeight < el.scrollHeight - 4)
     }
-    check()
     const ro = new ResizeObserver(check)
     ro.observe(el)
     el.addEventListener('scroll', check)
@@ -161,140 +240,130 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
     }
   }, [phase, passage])
 
-  const openBrief = () => {
-    setPhase('brief')
-  }
+  useLayoutEffect(() => {
+    if (nextCaretRef.current == null) return
+    boxRef.current?.setSelectionRange(nextCaretRef.current, nextCaretRef.current)
+    nextCaretRef.current = null
+  }, [typed])
 
-  const start = () => {
-    const lang =
-      presetId === 'custom'
-        ? custom.language
-        : preset.language === 'english' || preset.language === 'hindi'
-          ? preset.language
-          : language
-    const sample = presetId === 'custom' ? null : pickSamplePaper(presetId, lang)
-    const built = sample
-      ? { text: sample.text, source: sample.title }
-      : buildBankText(lang, passageStart(presetId), {
-          targetKeyDepressions: preset.targetKeyDepressions,
-          targetWords:
-            presetId === 'custom' ? custom.targetWords : wordsFor(preset, lang),
-        })
-    setLanguage(lang)
-    setPassage(built.text)
-    setSource(built.source)
-    setTyped('')
-    remRef.current = emptyRemington()
-    minutesRef.current = []
-    strokesRef.current = 0
-    lastMinRef.current = 0
-    setStartedAt(Date.now())
-    setLeft(durationMin * 60)
+  const enterRunning = () => {
+    pendingRef.current = emptyRemington()
+    composeBaseRef.current = null
     finishingRef.current = false
-    setPhase('running')
+    setConfirmSubmit(false)
     setMock(null)
+    setPhase('running')
     // Fullscreen must be requested inside the click, before the browser drops the gesture.
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       void document.documentElement.requestFullscreen().catch(() => undefined)
     }
   }
 
-  const finish = () => {
-    if (phase !== 'running' || finishingRef.current) return
-    finishingRef.current = true
-    const elapsed = Math.max(1, Math.round((Date.now() - startedAt) / 1000))
-    const used = Math.min(elapsed, durationMin * 60)
-    const lang = presetId === 'custom' ? custom.language : language
-    const score = scoreExam({
-      passage,
-      typed,
-      durationSec: used,
-      preset,
-      category: SCORE_CATEGORY,
-      language: lang,
-      customMaxError: presetId === 'custom' ? custom.maxErrorPct : undefined,
-      customWpm: presetId === 'custom' ? custom.wpmTarget : undefined,
-    })
-    const row: ExamMock = {
-      id:
-        typeof crypto !== 'undefined' && crypto.randomUUID
-          ? crypto.randomUUID()
-          : `m-${Date.now()}`,
-      at: Date.now(),
-      presetId,
-      presetName: preset.name,
-      category: SCORE_CATEGORY,
-      language: lang,
-      layout,
-      device,
-      durationSec: used,
-      passage,
-      typed,
-      source,
-      score,
-      minutes: minutesRef.current,
-    }
-    saveMock(row)
-    setMock(row)
-    setConfirmSubmit(false)
-    setPhase('done')
-    onSaved?.()
+  const start = () => {
+    const sample = presetId === 'custom' ? null : pickSamplePaper(presetId, language)
+    const built = sample
+      ? { text: sample.text, source: sample.title }
+      : buildBankText(language, passageStart(presetId), {
+          targetKeyDepressions: preset.targetKeyDepressions,
+          targetWords:
+            presetId === 'custom' ? custom.targetWords : wordsFor(preset, language),
+        })
+    setPassage(trimPassage(built.text, passageCharsFor(preset, language)))
+    setSource(built.source)
+    setTyped('')
+    strokesByMinuteRef.current = []
+    setStartedAt(Date.now())
+    setLeft(durationMin * 60)
+    enterRunning()
   }
 
-  const onBoxKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Tab') e.preventDefault()
-    // One press → one character. Block OS key-repeat while a key is held.
-    if (
-      e.repeat &&
-      (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter')
-    ) {
-      e.preventDefault()
-      return
-    }
-    if (e.key === 'Backspace' && !backspaceAllowed) {
-      e.preventDefault()
-      return
-    }
-    if (e.key === 'Backspace' && preset.backspaceCurrentWord) {
-      const el = e.currentTarget
-      const start = el.selectionStart ?? 0
-      const end = el.selectionEnd ?? start
-      const before = typed.slice(0, start)
-      const crossesWord = typed.slice(start, end).split('').some((ch) => /\s/.test(ch))
-      if (start === 0 || /\s/.test(before[before.length - 1] ?? '') || crossesWord) {
-        e.preventDefault()
-        return
-      }
-    }
-    if (e.ctrlKey || e.metaKey || e.altKey) {
-      if (['v', 'V'].includes(e.key)) e.preventDefault()
-      return
-    }
-    if (!(hindiExam && layout === 'remington')) return
-    if (e.key !== 'Backspace' && e.key.length !== 1) return
-    if (e.key === 'Backspace' && !backspaceAllowed) return
-    e.preventDefault()
-    remRef.current = remingtonType(
-      remRef.current,
-      e.key === 'Backspace' ? 'Backspace' : e.key.toLowerCase(),
-      e.shiftKey,
-    )
-    setTyped(remRef.current.text)
-    noteStroke()
+  const resumeDraft = (d: ExamDraft) => {
+    setPresetId(d.presetId)
+    setChosenLanguage(d.language)
+    setChosenLayout(d.layout)
+    setCustom(d.custom)
+    setPassage(d.passage)
+    setSource(d.source)
+    setTyped(d.typed)
+    strokesByMinuteRef.current = [...d.strokesByMinute]
+    setStartedAt(d.startedAt)
+    setLeft(Math.max(0, Math.ceil((d.startedAt + d.durationMin * 60_000 - Date.now()) / 1000)))
+    enterRunning()
+  }
+
+  const dropDraft = () => {
+    clearDraft()
+    // Re-render, so the notice reads the cleared value.
+    setMock(null)
+    setPassage('')
+    setLeft((n) => n + 1)
   }
 
   const noteStroke = () => {
-    strokesRef.current += 1
-    const elapsed = Date.now() - startedAt
-    const minute = Math.max(1, Math.ceil(elapsed / 60000))
-    if (minute !== lastMinRef.current) {
-      lastMinRef.current = minute
-      const wpm = Math.round(strokesRef.current / 5 / Math.max(elapsed / 60000, 1 / 60))
-      minutesRef.current = [
-        ...minutesRef.current,
-        { minute, keystrokes: strokesRef.current, wpm, mistakesSoFar: 0 },
-      ]
+    const minute = Math.max(0, Math.floor((Date.now() - startedAt) / 60_000))
+    const rows = strokesByMinuteRef.current
+    while (rows.length <= minute) rows.push(0)
+    rows[minute] += 1
+  }
+
+  /** Text that may no longer change: all of it without backspace, finished words on RSSB. */
+  const fixedText = () => {
+    if (!backspaceAllowed) return typed
+    if (preset.backspaceCurrentWord) return typed.slice(0, typed.search(/\S*$/))
+    return ''
+  }
+
+  const typeAtCaret = (make: (state: RemingtonState) => RemingtonState) => {
+    const el = boxRef.current
+    if (!el) return
+    let from = el.selectionStart ?? typed.length
+    let to = el.selectionEnd ?? from
+    if (from < fixedText().length) from = to = typed.length
+    const next = make({ ...pendingRef.current, text: typed.slice(0, from) })
+    pendingRef.current = next
+    const text = next.text + typed.slice(to)
+    noteStroke()
+    if (text === typed) return
+    nextCaretRef.current = next.text.length
+    setTyped(text)
+  }
+
+  const onBoxKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Tab') {
+      e.preventDefault()
+      return
     }
+    // One press → one character. Block OS key-repeat while a key is held.
+    if (e.repeat && (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Enter')) {
+      e.preventDefault()
+      return
+    }
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.key === 'Backspace') {
+      const { pendingI, pendingReph } = pendingRef.current
+      if (!backspaceAllowed) e.preventDefault()
+      else if (pendingI || pendingReph) {
+        e.preventDefault()
+        pendingRef.current = emptyRemington()
+      }
+      return
+    }
+    // The site turns English-keyboard keys into Hindi. A system Hindi keyboard still works.
+    if (!hindiExam || !isLatinKey(e.key)) return
+    e.preventDefault()
+    const { key, shiftKey } = e
+    typeAtCaret((state) => typeHindiKey(layout, state, key, shiftKey))
+  }
+
+  const onBoxChange = (next: string, inputType: string) => {
+    const fixed = composeBaseRef.current ?? fixedText()
+    // Undo could bring back or repeat fixed words.
+    if (inputType.startsWith('history') && (!backspaceAllowed || preset.backspaceCurrentWord)) return
+    // Delete, cut, undo and select-all all arrive here, not only the Backspace key.
+    if (!next.startsWith(fixed)) return
+    pendingRef.current = emptyRemington()
+    setTyped(next)
+    noteStroke()
   }
 
   if (phase === 'done' && mock) {
@@ -304,24 +373,18 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
   }
 
   if (phase === 'brief') {
-    const examLang =
-      presetId === 'custom'
-        ? custom.language
-        : preset.language === 'english' || preset.language === 'hindi'
-          ? preset.language
-          : language
     const stored =
       presetId === 'custom'
-        ? customBriefScheme(custom, uiLang)
+        ? customBriefScheme({ ...custom, language }, uiLang)
         : briefSchemeOf(preset, uiLang)
     const lines =
       preset.language === 'either' && presetId !== 'custom'
         ? [
             uiLang === 'hi'
-              ? examLang === 'hindi'
+              ? hindiExam
                 ? 'इस मॉक में हिंदी टाइप होगी'
                 : 'इस मॉक में अंग्रेज़ी टाइप होगी'
-              : examLang === 'hindi'
+              : hindiExam
                 ? 'This mock uses Hindi'
                 : 'This mock uses English',
             ...stored,
@@ -353,6 +416,15 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
                 ))}
               </ul>
             </div>
+            {hindiExam && (
+              <p className="mt-4 text-sm leading-6 text-ink-soft">
+                {copy.layout}:{' '}
+                <span className="font-semibold text-ink">
+                  {layout === 'remington' ? copy.remington : copy.inscript}
+                </span>
+                . {copy.hindiKeyboardHint}
+              </p>
+            )}
           </div>
           <div className="mt-4 flex shrink-0 flex-wrap gap-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <button
@@ -378,7 +450,7 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
 
   if (phase === 'running') {
     const examFont = hindiExam
-      ? '"Noto Sans Devanagari", sans-serif'
+      ? 'var(--font-deva)'
       : 'var(--font-mono)'
     return createPortal(
       <div className="fixed inset-0 z-[80] flex h-[100dvh] flex-col bg-[var(--desk)] text-ink">
@@ -405,7 +477,9 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
         {confirmSubmit && (
           <div className="border-b border-edge bg-panel px-4 py-3 sm:px-6" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title">
             <p id="submit-confirm-title" className="text-sm font-medium text-ink">
-              {copy.submitConfirm}
+              {copy.submitConfirm}{' '}
+              {!finishedPassage(passage, typed) &&
+                copy.submitUnfinished.replace('{min}', String(durationMin))}
             </p>
             <div className="mt-3 flex flex-wrap gap-2">
               <button
@@ -455,14 +529,43 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
               onPaste={(e) => e.preventDefault()}
               onDrop={(e) => e.preventDefault()}
               onKeyDown={onBoxKeyDown}
-              onChange={(e) => {
-                if (hindiExam && layout === 'remington') return
-                setTyped(e.target.value)
-                noteStroke()
+              onCompositionStart={() => {
+                composeBaseRef.current = fixedText()
               }}
-              className="min-h-[38vh] w-full flex-1 resize-none rounded border border-edge bg-panel p-4 text-[15px] leading-7 text-ink outline-none focus:border-teal sm:text-base"
+              onCompositionEnd={() => {
+                composeBaseRef.current = null
+              }}
+              onChange={(e) =>
+                onBoxChange(e.target.value, (e.nativeEvent as InputEvent).inputType ?? '')
+              }
+              className="min-h-0 w-full flex-1 resize-none rounded border border-edge bg-panel p-4 text-[15px] leading-7 text-ink outline-none focus:border-teal sm:text-base"
               style={{ fontFamily: examFont }}
             />
+            {hindiExam && (
+              <div className="mt-2 flex shrink-0 flex-wrap items-center gap-1.5">
+                <span className="mr-1 text-xs text-ink-soft">{copy.extraMarks}</span>
+                {EXTRA_MARKS[layout].map((mark) => (
+                  <button
+                    key={mark}
+                    type="button"
+                    aria-label={mark}
+                    onPointerDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      typeAtCaret((state) => ({
+                        text: state.text + mark,
+                        pendingI: false,
+                        pendingReph: false,
+                      }))
+                      boxRef.current?.focus({ preventScroll: true })
+                    }}
+                    className="min-h-9 min-w-9 rounded-md border border-edge bg-panel px-2 text-base text-ink hover:bg-panel-muted"
+                    style={{ fontFamily: examFont }}
+                  >
+                    {/^[\u093C\u0901]$/.test(mark) ? `\u25CC${mark}` : mark}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       </div>,
@@ -472,24 +575,37 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
 
   return (
     <div className="space-y-5">
-      <div>
-        <p className="text-[11px] uppercase tracking-wider text-pending">{copy.preset}</p>
-        <div className="mt-2 flex flex-wrap gap-2">
-          {EXAM_PRESETS.map((p) => (
+      {draft && (
+        <div role="status" className="rounded-xl border border-amber/50 bg-amber/10 px-4 py-3">
+          <p className="text-sm font-medium text-ink">
+            {copy.draftFound.replace(
+              '{exam}',
+              uiLang === 'hi' ? getPreset(draft.presetId).nameHi : getPreset(draft.presetId).name,
+            )}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
             <button
-              key={p.id}
               type="button"
-              onClick={() => setPresetId(p.id)}
-              className={`rounded px-3 py-1.5 text-sm font-medium ${
-                presetId === p.id
-                  ? 'bg-teal text-on-strong'
-                  : 'desk-panel text-ink-soft'
-              }`}
+              onClick={() => resumeDraft(draft)}
+              className="min-h-11 rounded-xl bg-teal px-4 py-2 text-sm font-semibold text-on-strong"
             >
-              {uiLang === 'hi' ? p.nameHi : p.name}
+              {copy.draftResume}
             </button>
-          ))}
+            <button
+              type="button"
+              onClick={dropDraft}
+              className="min-h-11 rounded-xl border border-edge bg-panel px-4 py-2 text-sm font-semibold text-ink"
+            >
+              {copy.draftDrop}
+            </button>
+          </div>
         </div>
+      )}
+      <ExamPicker value={presetId} onChange={setPresetId} uiLang={uiLang} />
+      <div className="border-t border-edge pt-5">
+        <h2 className="text-lg font-semibold text-ink">
+          {uiLang === 'hi' ? preset.nameHi : preset.name}
+        </h2>
         <p className="mt-2 text-sm text-ink-soft">
           {uiLang === 'hi' ? preset.bodyHi : preset.body}{' '}
           <a
@@ -508,15 +624,14 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
         </p>
       </div>
 
-      {(preset.language === 'either' || presetId === 'custom') && (
+      {preset.language === 'either' && (
         <div className="flex flex-wrap gap-2">
           {(['english', 'hindi'] as const).map((l) => (
             <button
               key={l}
               type="button"
               onClick={() => {
-                setLanguage(l)
-                setCustom((c) => ({ ...c, language: l }))
+                setChosenLanguage(l)
               }}
               className={`rounded px-3 py-1.5 text-sm font-medium ${
                 language === l
@@ -535,7 +650,8 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
           <span className="text-xs text-pending">{copy.layout}</span>
           <button
             type="button"
-            onClick={() => setLayout('inscript')}
+            aria-pressed={layout === 'inscript'}
+            onClick={() => pickLayout('inscript')}
             className={`rounded px-3 py-1.5 text-sm ${
               layout === 'inscript' ? 'bg-teal text-on-strong' : 'desk-panel'
             }`}
@@ -544,13 +660,15 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
           </button>
           <button
             type="button"
-            onClick={() => setLayout('remington')}
+            aria-pressed={layout === 'remington'}
+            onClick={() => pickLayout('remington')}
             className={`rounded px-3 py-1.5 text-sm ${
               layout === 'remington' ? 'bg-teal text-on-strong' : 'desk-panel'
             }`}
           >
             {copy.remington}
           </button>
+          <p className="basis-full text-sm text-ink-soft">{copy.hindiKeyboardHint}</p>
         </div>
       )}
 
@@ -574,14 +692,14 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
             onChange={(n) => setCustom((c) => ({ ...c, durationMin: n }))}
           />
           <NumField
-            label={copy.netWpm + ' target'}
+            label={copy.speedTargetField}
             value={custom.wpmTarget}
             min={10}
             max={80}
             onChange={(n) => setCustom((c) => ({ ...c, wpmTarget: n }))}
           />
           <NumField
-            label={copy.errorPct + ' max'}
+            label={copy.errorLimitField}
             value={custom.maxErrorPct}
             min={1}
             max={40}
@@ -598,16 +716,16 @@ export function RealExam({ uiLang, onSaved, onPhase }: Props) {
       )}
 
       <p className="text-xs text-pending">
-        {durationMin} min · {language}
+        {durationMin} {copy.minutes.toLowerCase()} · {hindiExam ? copy.hindi : copy.english}
         {markingOf(preset) === 'ssc-net' || presetId === 'custom'
-          ? ` · max error ${presetId === 'custom' ? custom.maxErrorPct : maxErrorFor(preset, SCORE_CATEGORY)}%`
+          ? ` · ${copy.errorLimitField.replace(' %', '')} ${presetId === 'custom' ? custom.maxErrorPct : maxErrorFor(preset, SCORE_CATEGORY)}%`
           : ''}
         {device === 'phone' ? ` · ${copy.phoneTag}` : ''}
       </p>
 
       <button
         type="button"
-        onClick={openBrief}
+        onClick={() => setPhase('brief')}
         className="min-h-11 rounded-xl bg-teal px-5 py-2.5 text-sm font-semibold text-on-strong"
       >
         {copy.startExam}
@@ -640,16 +758,20 @@ function ExamDone({
         <h2 className="mt-1 font-display text-2xl font-bold text-ink">
           {mock.presetName}
         </h2>
-        <p className="mt-2 text-base font-medium leading-relaxed text-ink">
-          {s.qualified
-            ? s.failReasons.join(' ') || copy.qualified
-            : s.failReasons.join(' ') || copy.notQualified}
-        </p>
-        {mock.typed.trim().split(/\s+/).filter(Boolean).length <
-          mock.passage.trim().split(/\s+/).filter(Boolean).length && (
-          <p className="mt-2 text-sm leading-relaxed text-ink">{copy.omittedEarly}</p>
+        {!s.qualified && (
+          <p className="mt-2 text-base font-medium leading-relaxed text-ink">
+            {s.failReasons.join('. ')}
+          </p>
         )}
-        <p className="mt-2 text-[11px] text-pending">{s.formulaNote || copy.formulaExam}</p>
+        {!finishedPassage(mock.passage, mock.typed) && (
+          <p className="mt-2 text-sm leading-relaxed text-ink">
+            {(s.untypedCounted ? copy.untypedCounted : copy.untypedNotCounted).replace(
+              '{min}',
+              String(Math.round((s.speedSec ?? mock.durationSec) / 60)),
+            )}
+          </p>
+        )}
+        <p className="mt-2 text-xs text-pending">{s.formulaNote || copy.formulaExam}</p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat label={copy.grossWpm} value={String(s.grossWpm)} />
           <Stat label={copy.netWpm} value={String(s.netWpm)} />
@@ -704,15 +826,33 @@ function NumField({
   max: number
   onChange: (n: number) => void
 }) {
+  // Free typing first; the limits apply when the field is left or Enter is pressed.
+  const [draft, setDraft] = useState<string | null>(null)
+  const commit = () => {
+    if (draft == null) return
+    const n = Number.parseInt(draft, 10)
+    if (Number.isFinite(n)) onChange(Math.min(max, Math.max(min, n)))
+    setDraft(null)
+  }
   return (
     <label className="flex items-center justify-between gap-2 rounded-xl border border-edge bg-panel px-3 py-2 text-sm">
-      <span className="text-ink-soft">{label}</span>
+      <span className="text-ink-soft">
+        {label}{' '}
+        <span className="text-xs">
+          ({min}–{max})
+        </span>
+      </span>
       <input
         type="number"
         min={min}
         max={max}
-        value={value}
-        onChange={(e) => onChange(Math.min(max, Math.max(min, Number(e.target.value) || min)))}
+        inputMode="numeric"
+        value={draft ?? value}
+        onChange={(e) => setDraft(e.target.value)}
+        onBlur={commit}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') commit()
+        }}
         className="w-20 rounded-md border border-edge bg-panel-muted px-2 py-1 text-right font-semibold outline-none"
       />
     </label>
@@ -738,8 +878,4 @@ function passageStart(presetId: ExamPresetId): number {
 function formatClock(total: number) {
   const s = Math.max(0, Math.floor(total))
   return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, '0')}`
-}
-
-export function recentMocks(): ExamMock[] {
-  return loadMocks()
 }

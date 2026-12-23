@@ -77,14 +77,14 @@ export function Results({
       className="desk-panel overflow-hidden"
     >
       <div className="border-b border-edge bg-ink px-5 py-4 text-mist sm:px-8 dark:bg-panel-muted dark:text-ink">
-        <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-teal-bright">
+        <p className="font-display text-xs font-semibold uppercase tracking-[0.2em] text-fog dark:text-teal-bright">
           {idleEnded ? copy.scoreLocked : timerEnded ? copy.timesUp : copy.certificate}
         </p>
         <h2 className="mt-1 font-display text-2xl font-bold tracking-tight sm:text-3xl">
           {result.netWpm} {copy.practiceNetLabel}
         </h2>
         <p className="mt-1 text-sm text-fog dark:text-pending">
-          {copy.formulaPractice} {copy.raw} {result.rawWpm}.
+          {copy.formulaPractice}. {copy.raw}: {result.rawWpm}.
         </p>
       </div>
 
@@ -246,7 +246,7 @@ export function Results({
             type="button"
             onClick={onAgain}
             className={`${
-              chapterNext ? 'rounded-xl border border-edge bg-panel-muted text-ink' : 'pulse-cta bg-teal text-on-strong'
+              chapterNext ? 'rounded-xl border border-edge bg-panel-muted text-ink' : 'pulse-cta rounded-xl bg-teal text-on-strong'
             } px-5 py-2.5 text-sm font-semibold transition hover:opacity-90`}
           >
             {againLabel ?? copy.practiceAgain}

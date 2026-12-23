@@ -28,35 +28,36 @@ import type { TestResult } from '../lib/stats'
 import { MockAnalysis } from './MockAnalysis'
 import { t, type UiLang } from '../lib/i18n'
 import { averagesByLanguage } from '../lib/dailyPlan'
-import { loadMocks } from '../lib/examStorage'
+import { loadMocks, type ExamMock } from '../lib/examStorage'
+import { useLocalData } from '../hooks/useStored'
 import { recordKeySnapshot, stillWeakKeys } from '../lib/keySnapshots'
 
 type Props = {
   sessionKeyStats?: KeyPerfMap
   liveHistory?: TestResult[]
   uiLang?: UiLang
+  onCleared?: () => void
 }
 
-export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en' }: Props) {
+const NO_KEYS: KeyPerfMap = {}
+const NO_RUNS: TestResult[] = []
+const NO_MOCKS: ExamMock[] = []
+
+export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en', onCleared }: Props) {
   const copy = t(uiLang)
-  const [stored, setStored] = useState<KeyPerfMap>({})
-  const [history, setHistory] = useState<TestResult[]>([])
+  const [version, setVersion] = useState(0)
+  const stored = useLocalData(loadKeyStats, NO_KEYS, version)
+  const savedHistory = useLocalData(loadHistory, NO_RUNS, version)
+  const mocks = useLocalData(loadMocks, NO_MOCKS, version)
+  const history = version === 0 ? (liveHistory ?? savedHistory) : savedHistory
+  const langAvgs = useMemo(() => averagesByLanguage(mocks), [mocks])
+  const mockCount = mocks.length
   const [selectedKey, setSelectedKey] = useState<string | null>(null)
-  const [langAvgs, setLangAvgs] = useState(() => ({
-    english: { wpm: 0, error: 0, n: 0 },
-    hindi: { wpm: 0, error: 0, n: 0 },
-  }))
-  const [mockCount, setMockCount] = useState(0)
+  const [confirmClear, setConfirmClear] = useState(false)
 
   useEffect(() => {
-    const stats = loadKeyStats()
-    setStored(stats)
-    recordKeySnapshot(stats)
-    setHistory(liveHistory ?? loadHistory())
-    const mocks = loadMocks()
-    setLangAvgs(averagesByLanguage(mocks))
-    setMockCount(mocks.length)
-  }, [liveHistory, sessionKeyStats])
+    recordKeySnapshot()
+  }, [version])
 
   const merged = useMemo(() => {
     const base: KeyPerfMap = { ...stored }
@@ -107,7 +108,6 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
   const avg = averageWpm(history)
   const avgAcc = averageAccuracy(history)
   const stillWeak = useMemo(() => stillWeakKeys(merged, 8), [merged])
-  const counted = history.filter((h) => h.counted !== false)
 
   const examNet = (() => {
     const en = langAvgs.english
@@ -119,13 +119,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
   })()
 
   const refresh = () => {
-    const stats = loadKeyStats()
-    setStored(stats)
-    recordKeySnapshot(stats)
-    setHistory(loadHistory())
-    const mocks = loadMocks()
-    setLangAvgs(averagesByLanguage(mocks))
-    setMockCount(mocks.length)
+    setVersion((v) => v + 1)
     setSelectedKey(null)
   }
 
@@ -229,15 +223,39 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
           <h3 className="font-display text-lg font-bold text-ink">{copy.recentSessions}</h3>
           <button
             type="button"
-            onClick={() => {
-              clearAllProgress()
-              refresh()
-            }}
-            className="text-xs font-medium text-pending underline-offset-2 hover:text-coral hover:underline"
+            onClick={() => setConfirmClear(true)}
+            className="min-h-10 px-2 text-sm font-medium text-pending underline-offset-2 hover:text-coral hover:underline"
           >
             {copy.clearAll}
           </button>
         </div>
+        {confirmClear && (
+          <div role="alert" className="mt-3 rounded-xl border border-coral/50 bg-coral/10 px-4 py-3">
+            <p className="text-sm font-medium text-ink">{copy.clearConfirm}</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  clearAllProgress()
+                  refresh()
+                  setConfirmClear(false)
+                  onCleared?.()
+                }}
+                className="min-h-11 rounded-xl border border-coral px-4 py-2 text-sm font-semibold text-coral"
+              >
+                {copy.clearYes}
+              </button>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setConfirmClear(false)}
+                className="min-h-11 rounded-xl border border-edge bg-panel px-4 py-2 text-sm font-semibold text-ink"
+              >
+                {copy.cancel}
+              </button>
+            </div>
+          </div>
+        )}
         {history.length === 0 ? (
           <p className="mt-3 text-sm text-pending">
             {mockCount > 0

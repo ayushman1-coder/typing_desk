@@ -11,9 +11,9 @@ const EN = {
   boxInactiveHint: 'Box inactive — click here to type again. Esc leaves the box.',
   pausedHint: 'Press Enter to continue typing.',
   kbCaptionLearn:
-    'Raised keys are open. Faded keys are locked. The accent key is the next character to type.',
+    'Raised keys are open. Faded keys are locked, and a dashed key unlocks next. The green key is the next one to type.',
   kbCaptionPractice:
-    'All keys are open. The accent key is the next character to type.',
+    'The green key is the next one to type.',
   unlockProgress: 'Next unlock: {ready} of {need} keys ready',
   modeLocked: 'End the session first to change mode.',
   levelLocked:
@@ -24,8 +24,6 @@ const EN = {
   levelNeedMore:
     'This level stays open until a counted run reaches {acc}% accuracy and {wpm} WPM.',
   examDateHint: 'Day/month/year',
-  omittedEarly:
-    'Words you did not type count as omitted. They are included in the mistakes below.',
   submitConfirm: 'Submit this mock now? The timer will stop and the result will be marked.',
   submitConfirmYes: 'Submit mock',
   submitConfirmNo: 'Keep typing',
@@ -235,7 +233,7 @@ const EN = {
   chaptersMode: 'Chapters',
   mixedWords: 'Mixed words',
   adaptiveHint:
-    'Start with six keys — home anchors F J D K, upper E, and lower N — so early practice mixes rows. Real words use only unlocked letters. Next keys follow a finger-pair path (not a random scramble).',
+    'Start with six keys — home anchors F J D K, upper E, and lower N — so early practice mixes rows. Words use only unlocked letters. At first J appears in short names such as Jen and Jeff. Next keys follow a finger-pair path (not a random scramble).',
   focusingOn: 'Focusing on',
   keysUnlocked: 'Keys unlocked',
   openNow: 'Open now',
@@ -301,6 +299,24 @@ const EN = {
   accShort: 'acc',
   youExamNet: 'exam net WPM',
   wpmUnit: 'WPM',
+  searchExam: 'Search, for example CPCT or court',
+  noExamFound: 'No exam matches. Try a shorter word, or pick Custom.',
+  hindiKeyboardHint: 'Type on your normal English keyboard. Typing Desk turns each key into this layout.',
+  extraMarks: 'Marks not on this layout',
+  submitUnfinished: 'You have not reached the end, so speed is worked out over the full {min} minutes.',
+  draftFound: 'Your {exam} mock is not finished. The clock kept running while the page was closed.',
+  draftResume: 'Continue mock',
+  draftDrop: 'Discard it',
+  speedTargetField: 'Speed target (WPM)',
+  errorLimitField: 'Error limit %',
+  untypedCounted: 'You did not reach the end of the passage. In this exam the words you did not type count as omitted. Speed is worked out over {min} minutes.',
+  untypedNotCounted: 'You did not reach the end of the passage. The words you did not type are not counted as mistakes. Speed is worked out over {min} minutes.',
+  minuteChart: 'Speed in each minute (WPM)',
+  clearConfirm: 'Delete all practice history, key stats, mocks, unlocked keys and chapter progress on this device? This cannot be undone.',
+  clearYes: 'Delete everything',
+  cancel: 'Cancel',
+  examDatePast: 'That date has passed. Enter a coming date, or leave it empty.',
+  chapterLocked: 'Chapter {n} opens when you finish the last level of chapter {prev} with at least {acc}% accuracy and {wpm} WPM.',
 }
 
 const HI: typeof EN = {
@@ -315,9 +331,9 @@ const HI: typeof EN = {
   boxInactiveHint: 'बॉक्स बंद है — फिर टाइप करने के लिए यहाँ क्लिक करें। Esc बॉक्स छोड़ता है।',
   pausedHint: 'टाइप जारी रखने के लिए Enter दबाएँ।',
   kbCaptionLearn:
-    'उभरी कुंजियाँ खुली हैं। फीकी कुंजियाँ बंद हैं। रंगीन कुंजी अगला अक्षर है।',
+    'उभरी कुंजियाँ खुली हैं। फीकी कुंजियाँ बंद हैं, और टूटी रेखा वाली कुंजी अगली खुलेगी। हरी कुंजी अगला अक्षर है।',
   kbCaptionPractice:
-    'सभी कुंजियाँ खुली हैं। रंगीन कुंजी अगला अक्षर है।',
+    'हरी कुंजी अगला अक्षर है।',
   unlockProgress: 'अगली अनलॉक: {need} में से {ready} कुंजियाँ तैयार',
   modeLocked: 'मोड बदलने से पहले सत्र समाप्त करें।',
   levelLocked:
@@ -328,8 +344,6 @@ const HI: typeof EN = {
   levelNeedMore:
     'यह स्तर तब तक खुला रहता है जब तक गिना गया रन {acc}% शुद्धता और {wpm} शब्द/मिनट तक न पहुँचे।',
   examDateHint: 'दिन/महीना/वर्ष',
-  omittedEarly:
-    'जो शब्द आपने टाइप नहीं किए वे छोड़े गए गिने जाते हैं। वे नीचे की गलतियों में शामिल हैं।',
   submitConfirm: 'यह मॉक अभी जमा करें? घड़ी रुक जाएगी और परिणाम अंकित होगा।',
   submitConfirmYes: 'मॉक जमा करें',
   submitConfirmNo: 'टाइप जारी रखें',
@@ -538,7 +552,7 @@ const HI: typeof EN = {
   chaptersMode: 'अध्याय',
   mixedWords: 'मिश्रित शब्द',
   adaptiveHint:
-    'शुरुआत छह कुंजियों से — होम F J D K, ऊपर E, नीचे N — ताकि अभ्यास एक ही पंक्ति पर न अटके। असली शब्द केवल खुली कुंजियों से। अगली कुंजियाँ उँगली-जोड़ी क्रम में खुलती हैं।',
+    'शुरुआत छह कुंजियों से — होम F J D K, ऊपर E, नीचे N — ताकि अभ्यास एक ही पंक्ति पर न अटके। शब्द केवल खुली कुंजियों से बनते हैं। शुरू में J छोटे नामों में आता है, जैसे Jen और Jeff। अगली कुंजियाँ उँगली-जोड़ी क्रम में खुलती हैं।',
   focusingOn: 'फ़ोकस',
   keysUnlocked: 'खुली कुंजियाँ',
   openNow: 'अभी खुली',
@@ -604,6 +618,24 @@ const HI: typeof EN = {
   accShort: 'शुद्धता',
   youExamNet: 'परीक्षा नेट शब्द/मिनट',
   wpmUnit: 'शब्द/मिनट',
+  searchExam: 'खोजें, जैसे सीपीसीटी या न्यायालय',
+  noExamFound: 'कोई परीक्षा नहीं मिली। छोटा शब्द आज़माएँ, या स्वयं निर्धारित चुनें।',
+  hindiKeyboardHint: 'अपने सामान्य अंग्रेज़ी कीबोर्ड पर टाइप करें। टाइपिंग डेस्क हर कुंजी को इसी लेआउट में बदलता है।',
+  extraMarks: 'जो चिह्न इस लेआउट में नहीं',
+  submitUnfinished: 'आप अंत तक नहीं पहुँचे हैं, इसलिए गति पूरे {min} मिनट पर निकलेगी।',
+  draftFound: 'आपका {exam} मॉक अधूरा है। पेज बंद रहने पर भी घड़ी चलती रही।',
+  draftResume: 'मॉक जारी रखें',
+  draftDrop: 'इसे हटाएँ',
+  speedTargetField: 'गति लक्ष्य (शब्द/मिनट)',
+  errorLimitField: 'त्रुटि सीमा %',
+  untypedCounted: 'आप अनुच्छेद के अंत तक नहीं पहुँचे। इस परीक्षा में न टाइप किए शब्द छोड़े गए गिने जाते हैं। गति {min} मिनट पर निकाली गई है।',
+  untypedNotCounted: 'आप अनुच्छेद के अंत तक नहीं पहुँचे। न टाइप किए शब्द गलती नहीं गिने गए। गति {min} मिनट पर निकाली गई है।',
+  minuteChart: 'हर मिनट की गति (शब्द/मिनट)',
+  clearConfirm: 'इस उपकरण का सारा अभ्यास इतिहास, कुंजी आँकड़े, मॉक, खुली कुंजियाँ और अध्याय प्रगति हटाएँ? यह वापस नहीं होगा।',
+  clearYes: 'सब हटाएँ',
+  cancel: 'रद्द करें',
+  examDatePast: 'यह तिथि बीत चुकी है। आने वाली तिथि लिखें, या खाली छोड़ें।',
+  chapterLocked: 'अध्याय {n} तब खुलेगा जब आप अध्याय {prev} का अंतिम स्तर कम से कम {acc}% शुद्धता और {wpm} शब्द/मिनट से पूरा करें।',
 }
 
 export const STRINGS: Record<UiLang, typeof EN> = { en: EN, hi: HI }
