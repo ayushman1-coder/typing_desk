@@ -8,22 +8,23 @@
  * Kept short so early Learn boxes feel like real words, not home-row spam.
  */
 export const STARTER_MIX_WORDS = [
-  'feed', 'feeds', 'need', 'needs', 'needed', 'knee', 'knees', 'fend', 'fends',
-  'end', 'ends', 'ended', 'den', 'dens', 'deed', 'deeds', 'fed', 'fee', 'fees',
-  'keen', 'keener', 'jek', 'jen', 'ned', 'ken', 'dene', 'fenn', 'jeff', 'jeffs',
-  'eden', 'eke', 'eked', 'eek', 'jee', 'jeed', 'dek', 'def', 'defs',
-  'fen', 'fens', 'nene',
+  'feed', 'feeds', 'need', 'needs', 'needed', 'knee', 'knees', 'kneed', 'fend',
+  'fends', 'fended', 'defend', 'defends', 'defended', 'end', 'ends', 'ended',
+  'den', 'dens', 'deed', 'deeds', 'fed', 'fee', 'fees', 'keen', 'keener',
+  'eke', 'eked', 'fen', 'fens',
+  // J has no dictionary word in these six letters, so short names carry it.
+  'jen', 'jeff', 'ned', 'ken',
 ]
 
 /** Home-row friendly (a s d f j k l) — meaningful stems only. */
 export const HOME_ROW_WORDS = [
   ...STARTER_MIX_WORDS,
   'a', 'as', 'ask', 'asks', 'all', 'add', 'adds', 'dad', 'dads', 'sad', 'salad',
-  'fall', 'falls', 'flask', 'flasks', 'lad', 'lads', 'lass', 'lassa', 'salsa',
-  'alfa', 'alas', 'jade', 'jades', 'jak', 'jaks', 'kaka', 'kale', 'kales',
+  'fall', 'falls', 'flask', 'flasks', 'lad', 'lads', 'lass', 'salsa',
+  'alfa', 'alas', 'jade', 'jades', 'kale', 'kales',
   'lake', 'lakes', 'leaf', 'leaves', 'deal', 'deals', 'desk', 'desks',
   'fade', 'fades', 'fake', 'fakes', 'sake', 'sakes', 'safe', 'safes',
-  'seal', 'seals', 'sled', 'sleds', 'self', 'selves', 'skald', 'flask',
+  'seal', 'seals', 'sled', 'sleds', 'self', 'selves', 'flask',
   'alaska', 'dallas', 'flask', 'salad', 'salsa', 'falls', 'asks', 'lads',
   'jade', 'lake', 'deal', 'desk', 'fade', 'fake', 'sake', 'seal', 'sled',
   'fad', 'fads', 'lad', 'lass', 'all', 'add', 'dad', 'sad', 'ask', 'as',
@@ -44,13 +45,13 @@ export const ADAPTIVE_REAL_WORDS = [
   'leaf', 'leave', 'feel', 'feels', 'feed', 'feeds', 'seek', 'seeks', 'seed',
   'seeds', 'see', 'sees', 'else', 'else', 'else', 'skill', 'skills', 'kiss',
   'kisses', 'disk', 'disks', 'desk', 'desks', 'silk', 'silks', 'isle', 'isles',
-  'alie', 'ideal', 'ideals', 'aside', 'ailed', 'ailed', 'lease', 'leases',
-  'lease', 'ease', 'eases', 'ease', 'safe', 'safely', 'false', 'falsie',
+  'ideal', 'ideals', 'aside', 'ailed', 'ailed', 'lease', 'leases',
+  'lease', 'ease', 'eases', 'ease', 'safe', 'safely', 'false',
   'shield', 'shields', 'dislike', 'dislikes', 'seafood', 'seaside',
   // + r u
   'sure', 'user', 'users', 'rule', 'rules', 'rise', 'rises', 'fire', 'fires',
-  'fair', 'fairs', 'fear', 'fears', 'real', 'reals', 'read', 'reads', 'dear',
-  'dears', 'dare', 'dares', 'dark', 'darker', 'risk', 'risks', 'rude', 'rudes',
+  'fair', 'fairs', 'fear', 'fears', 'real', 'read', 'reads', 'dear',
+  'dears', 'dare', 'dares', 'dark', 'darker', 'risk', 'risks', 'rude',
   'surf', 'surfs', 'surf', 'usual', 'usual', 'radar', 'radars', 'rural',
   'ladder', 'ladders', 'reader', 'readers', 'dealer', 'dealers', 'earlier',
   'failure', 'failures', 'refuse', 'refuses', 'desire', 'desires', 'surely',
@@ -61,7 +62,7 @@ export const ADAPTIVE_REAL_WORDS = [
   'sure', 'surf', 'user', 'rule', 'rise', 'fire', 'fair', 'fear', 'real',
   // + w o
   'word', 'words', 'work', 'works', 'world', 'worlds', 'would', 'wood', 'woods',
-  'food', 'foods', 'fool', 'fools', 'fold', 'folds', 'wolf', 'wolfs', 'slow',
+  'food', 'foods', 'fool', 'fools', 'fold', 'folds', 'wolf', 'slow',
   'slower', 'flow', 'flows', 'flower', 'flowers', 'lower', 'lowers', 'power',
   'powers', 'row', 'rows', 'road', 'roads', 'door', 'doors', 'floor', 'floors',
   'flood', 'floods', 'good', 'goods', 'look', 'looks', 'book', 'books', 'took',
@@ -76,7 +77,7 @@ export const ADAPTIVE_REAL_WORDS = [
   'for', 'ford', 'fords', 'fore', 'fores', 'form', // m may not be unlocked yet — filter handles
   'of', 'off', 'or', 'our', 'ours', 'out', // t later
   'woe', 'woes', 'owe', 'owes', 'owed', 'owed', 'doer', 'doers', 'does', 'done',
-  'dose', 'doses', 'rose', 'roses', 'role', 'roles', 'rode', 'rodes', 'rode',
+  'dose', 'doses', 'rose', 'roses', 'role', 'roles', 'rode', 'rode',
   'sore', 'sores', 'sole', 'soles', 'sold', 'fold', 'ford', 'fore', 'fool',
   // + q p
   'people', 'person', 'please', 'pleased', 'press', 'pressed', 'paper', 'papers',
@@ -105,9 +106,9 @@ export const ADAPTIVE_REAL_WORDS = [
   'totals', 'trade', 'trades', 'traded', 'treat', 'treats', 'treated', 'tree',
   'trees', 'tried', 'tries', 'try', 'true', 'truer', 'trust', 'trusts', 'trusted',
   'truth', 'truths', 'duty', 'duties', 'early', 'earlier', 'easily', 'easy',
-  'easier', 'every', 'everyone', 'ready', 'readier', 'really', 'reality',
+  'easier', 'every', 'everyone', 'ready', 'really', 'reality',
   'safety', 'safely', 'slowly', 'softly', 'surely', 'theory', 'theories',
-  'thirty', 'thirty', 'three', 'threes', 'throat', 'throats', 'through',
+  'thirty', 'thirty', 'three', 'throat', 'throats', 'through',
   'throw', 'throws', 'thrown', 'tired', 'tires', 'tire', 'today', 'together',
   'told', 'toll', 'tolls', 'took', 'tool', 'tools', 'top', 'tops', 'tore',
   'torn', 'tour', 'tours', 'toward', 'towards', 'tower', 'towers', 'town',
@@ -118,13 +119,13 @@ export const ADAPTIVE_REAL_WORDS = [
   'and', 'an', 'any', 'even', 'ever', 'never', 'near', 'nearly', 'need', 'needs',
   'needed', 'new', 'newer', 'news', 'next', 'nine', 'none', 'noon', 'nor', 'north',
   'nose', 'noses', 'note', 'notes', 'noted', 'noun', 'nouns', 'novel', 'novels',
-  'now', 'number', 'numbers', 'nurse', 'nurses', 'vain', 'vainer', 'valid',
+  'now', 'number', 'numbers', 'nurse', 'nurses', 'vain', 'valid',
   'valley', 'valleys', 'value', 'values', 'valued', 'van', 'vans', 'vary',
   'varies', 'varied', 'vast', 'vaster', 'veal', 'vein', 'veins', 'vent', 'vents',
   'verb', 'verbs', 'very', 'via', 'view', 'views', 'viewed', 'vine', 'vines',
   'visit', 'visits', 'visited', 'visual', 'vital', 'voice', 'voices', 'void',
   'voids', 'volt', 'volts', 'vote', 'votes', 'voted', 'vowel', 'vowels',
-  'seven', 'sevens', 'given', 'gives', 'give', 'gave', 'haven', 'heaven',
+  'seven', 'given', 'gives', 'give', 'gave', 'haven', 'heaven',
   'heavens', 'invent', 'invents', 'invite', 'invites', 'invest', 'invests',
   'never', 'newer', 'nine', 'none', 'noon', 'noun', 'novel', 'nurse', 'and',
   // + c m
@@ -190,9 +191,9 @@ export const ADAPTIVE_REAL_WORDS = [
   'mounts', 'mountain', 'mountains', 'mouse', 'mouth', 'mouths', 'move', 'moves',
   'moved', 'movement', 'movements', 'movie', 'movies', 'much', 'mud', 'multiple',
   'murder', 'murders', 'muscle', 'muscles', 'museum', 'museums', 'music',
-  'musical', 'musician', 'musicians', 'must', 'mutual', 'myself', 'myselfelf',
+  'musical', 'musician', 'musicians', 'must', 'mutual', 'myself',
   // remaining letters covered loosely — filter by allowed set at runtime
-  'box', 'boxes', 'able', 'ables', 'about', 'above', 'accept', 'accepted',
+  'box', 'boxes', 'able', 'about', 'above', 'accept', 'accepted',
   'access', 'across', 'act', 'acts', 'acted', 'action', 'actions', 'active',
   'actor', 'actors', 'actual', 'actually', 'add', 'added', 'address', 'addresses',
   'admin', 'admit', 'admits', 'adult', 'adults', 'advance', 'advanced', 'advice',
@@ -211,7 +212,7 @@ export const ADAPTIVE_REAL_WORDS = [
   'apparent', 'apparently', 'appeal', 'appear', 'apple', 'application',
   'applications', 'apply', 'applies', 'applied', 'appoint', 'appreciate',
   'approach', 'approaches', 'appropriate', 'approval', 'approve', 'approved',
-  'approx', 'april', 'area', 'areas', 'argue', 'argues', 'argued', 'argument',
+  'april', 'area', 'areas', 'argue', 'argues', 'argued', 'argument',
   'arguments', 'arise', 'arises', 'arm', 'arms', 'armed', 'army', 'armies',
   'around', 'arrange', 'arranged', 'arrest', 'arrests', 'arrival', 'arrive',
   'arrives', 'arrived', 'art', 'arts', 'article', 'articles', 'artist', 'artists',

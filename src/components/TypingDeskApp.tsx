@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { getChapter, PRACTICE_CHAPTERS } from '../data/chapters'
 import { suggestedExamWords, type ExamLang } from '../data/exams'
@@ -17,12 +18,12 @@ import { Results } from './Results'
 import { TypingArea } from './TypingArea'
 
 import {
-  isChapterLevelDone,
   isChapterLevelOpen,
   loadChapterProgress,
   markChapterLevelDone,
   type ChapterProgress,
 } from '../lib/chapterProgress'
+import { useLocalData, useStored } from '../hooks/useStored'
 import { useTheme } from '../hooks/useTheme'
 import { useTypingTest } from '../hooks/useTypingTest'
 import {
@@ -32,7 +33,7 @@ import {
   saveUiLang,
   type HindiLayout,
 } from '../lib/examStorage'
-import { AccountProvider } from '../lib/accountContext'
+import { AccountProvider, useAccountContext } from '../lib/accountContext'
 import { t, type UiLang } from '../lib/i18n'
 import {
   getKeyProgress,
@@ -93,6 +94,11 @@ function viewFromPath(pathname: string | null): View {
   return 'learn'
 }
 
+const STARTER_PROGRESS = starterKeyProgress()
+const NO_KEYS: KeyPerfMap = {}
+const NO_CHAPTERS: ChapterProgress = {}
+const NO_RUNS: TestResult[] = []
+
 function formatClock(total: number) {
   const s = Math.max(0, Math.floor(total))
   const m = Math.floor(s / 60)
@@ -128,8 +134,12 @@ function TypingDeskAppInner({
       : LEARN_LESSONS[0].id,
   )
   const [punctuation] = useState(true)
-  const [uiLang, setUiLang] = useState<UiLang>('en')
-  const [hindiLayout, setHindiLayout] = useState<HindiLayout>('inscript')
+  const storedLang = useStored<UiLang>(loadUiLang, 'en')
+  const [pickedLang, setUiLang] = useState<UiLang | null>(null)
+  const uiLang = pickedLang ?? storedLang
+  const storedLayout = useStored<HindiLayout>(loadHindiLayout, 'inscript')
+  const [pickedLayout, setHindiLayout] = useState<HindiLayout | null>(null)
+  const hindiLayout = pickedLayout ?? storedLayout
   const [examKind, setExamKind] = useState<'live' | 'real'>('real')
   const [examLang, setExamLang] = useState<ExamLang>('english')
   const [examMinutes, setExamMinutes] = useState(5)
@@ -140,14 +150,15 @@ function TypingDeskAppInner({
   )
   /** When true, changing minutes also updates the word target. */
   const [wordsFollowMinutes, setWordsFollowMinutes] = useState(true)
-  const [practiceStyle, setPracticeStyle] = useState<PracticeStyle>('lessons')
-  const [keyProgress, setKeyProgress] = useState(() => starterKeyProgress())
-  const [keySnap, setKeySnap] = useState<KeyPerfMap>({})
+  const storedStyle = useStored<PracticeStyle>(loadPracticeStyle, 'lessons')
+  const [pickedStyle, setPracticeStyle] = useState<PracticeStyle | null>(null)
+  const practiceStyle = pickedStyle ?? storedStyle
   const [selectedLearnKey, setSelectedLearnKey] = useState<string | null>(null)
   const [howOpen, setHowOpen] = useState(false)
-  const [chapterProgress, setChapterProgress] = useState<ChapterProgress>({})
   const [examPhase, setExamPhase] = useState<'setup' | 'brief' | 'running' | 'done'>('setup')
-  const [history, setHistory] = useState<TestResult[]>([])
+  /** Bumped when stored progress changes outside a typing run. */
+  const [dataVersion, setDataVersion] = useState(0)
+  const { lastSync } = useAccountContext()
   const [forceText, setForceText] = useState<string | null>(null)
   const view = pathname ? viewFromPath(pathname) : initialView
   const [focusMode, setFocusMode] = useState(false)
@@ -158,17 +169,6 @@ function TypingDeskAppInner({
   const safeLevelId = chapter.levels.some((l) => l.id === levelId)
     ? levelId
     : 1
-  const level = chapter.levels.find((l) => l.id === safeLevelId) ?? chapter.levels[0]
-
-  useEffect(() => {
-    setHistory(loadHistory())
-    setUiLang(loadUiLang())
-    setHindiLayout(loadHindiLayout())
-    setPracticeStyle(loadPracticeStyle())
-    setKeyProgress(getKeyProgress())
-    setKeySnap(loadKeyStats())
-    setChapterProgress(loadChapterProgress())
-  }, [])
 
   const goView = (id: View) => {
     const path = VIEW_PATH[id]
@@ -190,7 +190,7 @@ function TypingDeskAppInner({
       chapterId,
       levelId: safeLevelId,
       captureKeys:
-        (view === 'practice' || view === 'learn' || view === 'exam') &&
+        (view === 'practice' || view === 'learn' || (view === 'exam' && examKind === 'live')) &&
         !selectedLearnKey &&
         !howOpen,
       uiLang,
@@ -202,6 +202,14 @@ function TypingDeskAppInner({
             ? practiceStyle
             : undefined,
       noBackspace: view === 'learn',
+      hindiLayout,
+      // Practice chapters: a strong counted finish unlocks the next level.
+      onFinish: (result: TestResult) => {
+        if (view !== 'practice' || practiceStyle !== 'chapters' || forceText) return
+        if (result.counted === false) return
+        if (result.accuracy < MIN_ACC_TO_UNLOCK || result.netWpm < MIN_WPM_TO_UNLOCK) return
+        markChapterLevelDone(chapterId, safeLevelId)
+      },
     }),
     [
       view,
@@ -218,31 +226,31 @@ function TypingDeskAppInner({
       practiceStyle,
       selectedLearnKey,
       howOpen,
+      examKind,
+      hindiLayout,
     ],
   )
 
   const test = useTypingTest(config)
 
-  // Refresh unlock map only after a completed text box (or session end) — not mid-typing.
-  useEffect(() => {
-    setKeyProgress(getKeyProgress())
-    setKeySnap(loadKeyStats())
-  }, [test.status, test.unlockNotice, test.burstCount])
+  // Re-read stored progress after a completed text box, a session end or a cloud sync — not mid-typing.
+  const stamp = [
+    test.status,
+    test.result?.id,
+    test.burstCount,
+    test.unlockNotice?.unlocked,
+    dataVersion,
+    lastSync,
+  ].join('|')
+  const keyProgress = useLocalData(getKeyProgress, STARTER_PROGRESS, stamp)
+  const keySnap = useLocalData(loadKeyStats, NO_KEYS, stamp)
+  const chapterProgress = useLocalData(loadChapterProgress, NO_CHAPTERS, stamp)
+  const history = useLocalData(loadHistory, NO_RUNS, stamp)
 
   useEffect(() => {
     document.documentElement.lang = uiLang === 'hi' ? 'hi' : 'en'
   }, [uiLang])
 
-  // Practice chapters: a strong counted finish unlocks the next level. Stay on the result.
-  useEffect(() => {
-    if (view !== 'practice' || practiceStyle !== 'chapters') return
-    if (test.status !== 'finished' || !test.result || test.result.counted === false)
-      return
-    if (test.result.accuracy < MIN_ACC_TO_UNLOCK || test.result.netWpm < MIN_WPM_TO_UNLOCK)
-      return
-    setChapterProgress(markChapterLevelDone(chapterId, safeLevelId))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [test.status, test.result?.id])
   const copy = t(uiLang)
 
   const chapterNextAction = () => {
@@ -300,7 +308,7 @@ function TypingDeskAppInner({
     setForceText(drill)
   }
   const controlsLocked = test.status === 'running' || test.status === 'paused'
-  const refreshHistory = () => setHistory(loadHistory())
+  const refreshHistory = () => setDataVersion((v) => v + 1)
 
   const displayHistory =
     test.result &&
@@ -419,7 +427,8 @@ function TypingDeskAppInner({
   const typingPanel = (
     <div
       ref={focusRef}
-      className={`desk-panel min-w-0 p-4 sm:p-6 ${
+      data-focus-mode={focusMode ? '' : undefined}
+      className={`desk-panel min-w-0 p-3 sm:p-6 ${
         focusMode
           ? 'flex min-h-dvh w-full flex-col justify-center rounded-none border-0 shadow-none'
           : ''
@@ -429,7 +438,7 @@ function TypingDeskAppInner({
         {liveStatus}
       </div>
 
-      <div className="mb-4 flex flex-wrap items-center gap-3 text-sm">
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm sm:mb-4 sm:gap-3">
         <LiveStat
           label={copy.netWpmLive}
           value={test.status === 'idle' ? '—' : String(test.liveNet)}
@@ -439,18 +448,24 @@ function TypingDeskAppInner({
           label={copy.accuracy}
           value={test.status === 'idle' ? '—' : `${test.liveAcc}%`}
         />
-        <LiveStat
-          label={copy.raw}
-          value={test.status === 'idle' ? '—' : String(test.liveRaw)}
-        />
-        <LiveStat
-          label={copy.correctWords}
-          value={test.status === 'idle' ? '—' : String(test.correctWords)}
-        />
-        <LiveStat
-          label={copy.incorrectWords}
-          value={test.status === 'idle' ? '—' : String(test.incorrectWords)}
-        />
+        <span className="hidden sm:contents">
+          <LiveStat
+            label={copy.raw}
+            value={test.status === 'idle' ? '—' : String(test.liveRaw)}
+          />
+        </span>
+        <span className="hidden sm:contents">
+          <LiveStat
+            label={copy.correctWords}
+            value={test.status === 'idle' ? '—' : String(test.correctWords)}
+          />
+        </span>
+        <span className="hidden sm:contents">
+          <LiveStat
+            label={copy.incorrectWords}
+            value={test.status === 'idle' ? '—' : String(test.incorrectWords)}
+          />
+        </span>
         {test.burstCount > 0 && (
           <LiveStat label={copy.lines} value={String(test.burstCount)} />
         )}
@@ -474,7 +489,7 @@ function TypingDeskAppInner({
           <LiveStat label={copy.pauseIn} value={`${test.idleSecLeft}s`} />
         )}
         {test.source && (
-          <span className="ml-auto text-xs text-pending">
+          <span className="ml-auto hidden text-xs text-pending sm:inline">
             {uiLang === 'hi'
               ? test.source
                   .replace('Practice · Small letters, upper row', 'अभ्यास · छोटे अक्षर, ऊपरी पंक्ति')
@@ -562,7 +577,7 @@ function TypingDeskAppInner({
               unlocked={
                 view === 'learn'
                   ? new Set(keyProgress.unlockedLetters)
-                  : new Set('abcdefghijklmnopqrstuvwxyz;'.split(''))
+                  : new Set('abcdefghijklmnopqrstuvwxyz;,./'.split(''))
               }
               nextLetters={view === 'learn' ? keyProgress.nextLetters : []}
               targetKey={test.targetKey}
@@ -603,7 +618,6 @@ function TypingDeskAppInner({
               clearForceText()
               test.reset()
               refreshHistory()
-              setKeyProgress(getKeyProgress())
               if (focusMode) void exitFocus()
             }}
             onReplayMistakes={(words) => {
@@ -651,7 +665,7 @@ function TypingDeskAppInner({
 
   if (focusMode) {
     return (
-      <div className="fixed inset-0 z-[60] overflow-auto bg-[var(--body-base,#071614)] text-ink">
+      <div className="fixed inset-0 z-[60] overflow-auto bg-[var(--desk)] text-ink">
         <div className="mx-auto flex min-h-dvh max-w-4xl items-stretch px-4 py-6 sm:px-8">
           {typingPanel}
         </div>
@@ -662,21 +676,21 @@ function TypingDeskAppInner({
   return (
     <UiLangProvider lang={uiLang}>
     <div className="mx-auto flex min-h-dvh w-full min-w-0 max-w-5xl flex-col overflow-x-clip px-4 pb-16 pt-5 sm:px-6 sm:pt-8">
-      <header className="rise-in flex flex-col gap-4">
+      <header className="rise-in flex flex-col gap-3 sm:gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
-            <p className="text-sm font-medium text-ink-soft">{copy.brand}</p>
-            {view === 'learn' ? (
-              <h1 className="mt-1 whitespace-pre-line text-[1.45rem] font-semibold leading-tight tracking-tight text-ink sm:text-[2rem]">
-                {copy.headline}
-              </h1>
-            ) : (
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink">
-                {copy.brand}
-              </h1>
-            )}
+            <p className="text-sm font-semibold text-teal">{copy.brand}</p>
+            <h1
+              className={
+                view === 'learn'
+                  ? 'mt-0.5 text-xl font-semibold leading-tight tracking-tight text-ink sm:mt-1 sm:whitespace-pre-line sm:text-[2rem]'
+                  : 'mt-0.5 text-2xl font-semibold tracking-tight text-ink'
+              }
+            >
+              {view === 'learn' ? copy.headline : copy.nav[view]}
+            </h1>
             {view === 'learn' && (
-              <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink-soft">
+              <p className="mt-2 hidden max-w-xl text-sm leading-relaxed text-ink-soft sm:block">
                 {copy.startHere}
               </p>
             )}
@@ -724,10 +738,10 @@ function TypingDeskAppInner({
             >
               {theme === 'dark' ? copy.themeLight : copy.themeDark}
             </button>
-            <AccountBar uiLang={uiLang} />
+            <AccountBar uiLang={uiLang} hideNote />
           </div>
         </div>
-        <nav aria-label="Sections" className="flex flex-wrap gap-1 border-b border-edge">
+        <nav aria-label="Sections" className="flex border-b border-edge sm:gap-1">
           {(
             [
               ['learn', copy.nav.learn],
@@ -742,7 +756,7 @@ function TypingDeskAppInner({
               type="button"
               onClick={() => goView(id)}
               aria-current={view === id ? 'page' : undefined}
-              className={`-mb-px min-h-11 border-b-2 px-3 text-sm font-semibold transition ${
+              className={`-mb-px min-h-11 flex-1 whitespace-nowrap border-b-2 px-1 text-[13px] font-semibold transition sm:flex-none sm:px-3 sm:text-sm ${
                 view === id
                   ? 'border-teal text-ink'
                   : 'border-transparent text-ink-soft hover:text-ink'
@@ -771,7 +785,7 @@ function TypingDeskAppInner({
           </div>
         )}
       </header>
-      <PhoneNotice uiLang={uiLang} />
+      {view === 'exam' && <PhoneNotice uiLang={uiLang} />}
 
       {view === 'analysis' ? (
         <main>
@@ -779,6 +793,7 @@ function TypingDeskAppInner({
             sessionKeyStats={test.sessionKeyStats}
             liveHistory={displayHistory}
             uiLang={uiLang}
+            onCleared={refreshHistory}
           />
         </main>
       ) : view === 'guide' ? (
@@ -926,6 +941,7 @@ function TypingDeskAppInner({
                   }}
                   label={copy.remington}
                 />
+                <p className="basis-full text-sm text-ink-soft">{copy.hindiKeyboardHint}</p>
               </>
             )}
           </div>
@@ -1071,7 +1087,9 @@ function TypingDeskAppInner({
                         <ModeChip
                           key={ch.id}
                           active={chapterId === ch.id}
-                          disabled={controlsLocked}
+                          disabled={
+                            controlsLocked || !isChapterLevelOpen(chapterProgress, ch.id, 1)
+                          }
                           onClick={() => selectChapter(ch.id)}
                           label={`${copy.ch} ${ch.id}`}
                         />
@@ -1098,7 +1116,21 @@ function TypingDeskAppInner({
                       const locked = chapter.levels.find(
                         (lv) => !isChapterLevelOpen(chapterProgress, chapterId, lv.id),
                       )
-                      if (!locked) return null
+                      if (!locked) {
+                        const next = PRACTICE_CHAPTERS.find(
+                          (ch) => !isChapterLevelOpen(chapterProgress, ch.id, 1),
+                        )
+                        if (!next) return null
+                        return (
+                          <p className="text-sm text-ink-soft">
+                            {copy.chapterLocked
+                              .replace('{n}', String(next.id))
+                              .replace('{prev}', String(next.id - 1))
+                              .replace('{acc}', String(MIN_ACC_TO_UNLOCK))
+                              .replace('{wpm}', String(MIN_WPM_TO_UNLOCK))}
+                          </p>
+                        )
+                      }
                       const prev =
                         chapter.levels.find((lv) => lv.id === locked.id - 1) ??
                         chapter.levels[0]!
@@ -1138,7 +1170,7 @@ function TypingDeskAppInner({
               </main>
             </div>
           ) : (
-            <div className="mt-6">
+            <div className="mt-3 sm:mt-6">
               <main className="rise-in-delay-1 min-w-0">{typingPanel}</main>
             </div>
           )}
@@ -1146,19 +1178,19 @@ function TypingDeskAppInner({
       )}
 
       <footer className="mt-auto pt-12 text-center text-xs text-pending">
-        {copy.brand} · {test.idleLimitSec}s {copy.footerIdle} · {copy.footerEsc}
-        · {copy.footerLocal} ·{' '}
-        <a href="/account" className="font-medium text-teal hover:underline">
-          Account
-        </a>
+        {copy.brand} · {test.idleLimitSec}s {copy.footerIdle} · {copy.footerEsc} ·{' '}
+        {copy.footerLocal} ·{' '}
+        <Link href="/account" className="inline-block py-1.5 font-medium text-teal hover:underline">
+          {copy.accountTitle}
+        </Link>
         {' · '}
-        <a href="/contact" className="font-medium text-teal hover:underline">
+        <Link href="/contact" className="inline-block py-1.5 font-medium text-teal hover:underline">
           {copy.contact}
-        </a>
+        </Link>
         {' · '}
-        <a href="/privacy" className="font-medium text-teal hover:underline">
+        <Link href="/privacy" className="inline-block py-1.5 font-medium text-teal hover:underline">
           {copy.privacy}
-        </a>
+        </Link>
       </footer>
     </div>
     </UiLangProvider>
@@ -1192,10 +1224,10 @@ function ModeChip({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      className={`min-h-11 rounded px-3.5 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 ${
+      className={`min-h-11 rounded-[var(--radius-panel)] border px-3.5 py-1.5 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-0 ${
         active
-          ? 'bg-teal text-on-strong'
-          : 'desk-panel text-ink-soft hover:bg-panel-muted'
+          ? 'border-teal bg-teal text-on-strong'
+          : 'border-edge bg-panel text-ink-soft hover:bg-panel-muted'
       }`}
     >
       {label}

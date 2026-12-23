@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useLocalData, useStored } from '../hooks/useStored'
 import { useRouter } from 'next/navigation'
 import { EXAM_PRESETS, type ExamLangCode, type ExamPresetId } from '../data/examPresets'
 import { EXAM_MISTAKE_RULES } from '../data/examRules'
@@ -23,7 +24,7 @@ import {
   type Onboarding,
 } from '../lib/examStorage'
 import { t, type UiLang } from '../lib/i18n'
-import { formatDayMonthYear, parseDayMonthYear } from '../lib/dates'
+import { formatDayMonthYear, localDay, parseDayMonthYear } from '../lib/dates'
 import type { KeyPerfMap } from '../lib/keyStats'
 import type { TestResult } from '../lib/stats'
 
@@ -34,6 +35,11 @@ type Props = {
   uiLang?: UiLang
 }
 
+const NO_MOCKS: ExamMock[] = []
+const NO_STREAK = { count: 0, lastDay: '' }
+const inBrowser = () => true
+const loadToday = () => loadStreak()
+
 export function GuidePanel({
   sessionKeyStats = {},
   liveHistory,
@@ -42,32 +48,25 @@ export function GuidePanel({
 }: Props) {
   const copy = t(uiLang)
   const router = useRouter()
-  const [tick, setTick] = useState(0)
-  const [onboard, setOnboard] = useState<Onboarding | null>(null)
-  const [draft, setDraft] = useState<Onboarding>(DEFAULT_ONBOARDING)
+  const [version, setVersion] = useState(0)
+  const onboard = useLocalData(loadOnboarding, null, version)
+  const mocks = useLocalData(loadMocks, NO_MOCKS)
+  const streak = useLocalData(loadToday, NO_STREAK)
+  const ready = useStored(inBrowser, false)
+  const [edited, setEdited] = useState<Partial<Onboarding>>({})
   const [editing, setEditing] = useState(false)
-  const [mocks, setMocks] = useState<ExamMock[]>([])
-  const [streak, setStreak] = useState({ count: 0, lastDay: '' })
-  const [examDateText, setExamDateText] = useState('')
+  const [typedDate, setTypedDate] = useState<string | null>(null)
   const [examDateError, setExamDateError] = useState('')
-
-  useEffect(() => {
-    const saved = loadOnboarding()
-    setOnboard(saved)
-    setDraft(saved ?? DEFAULT_ONBOARDING)
-    setExamDateText(saved?.examDate ? formatDayMonthYear(saved.examDate) : '')
-    setEditing(!saved)
-    setMocks(loadMocks())
-    setStreak(loadStreak())
-    setTick((t) => t + 1)
-  }, [liveHistory, sessionKeyStats])
+  const draft: Onboarding = { ...DEFAULT_ONBOARDING, ...onboard, ...edited }
+  const examDateText =
+    typedDate ?? (onboard?.examDate ? formatDayMonthYear(onboard.examDate) : '')
 
   const guide = useMemo(() => {
     // Wait until local storage is read so server HTML matches the first client paint.
-    if (tick === 0) {
+    if (!ready) {
       return {
         ready: false,
-        summary: 'No personal data yet',
+        summary: copy.noData,
         avgNet: 0,
         avgAcc: 0,
         bestNet: 0,
@@ -88,8 +87,9 @@ export function GuidePanel({
             qualified: mocks[0].score.qualified,
           }
         : null,
+      uiLang,
     )
-  }, [liveHistory, sessionKeyStats, tick, mocks])
+  }, [liveHistory, sessionKeyStats, ready, mocks, uiLang, copy])
 
   const go = (tip: GuideTip) => {
     if (!tip.action) return
@@ -104,9 +104,9 @@ export function GuidePanel({
   const target = onboard ? targetFor(onboard) : { wpm: 0, error: 0 }
   const you = latestAverages(mocks, onboard?.language)
   const byLang = averagesByLanguage(mocks)
-  const ranked = rankedMistakeTypes(mocks)
-  const plan = dailyPlan(onboard, mocks)
-  const readyLine = readinessLine(mocks, onboard)
+  const ranked = rankedMistakeTypes(mocks, uiLang)
+  const plan = dailyPlan(onboard, mocks, uiLang)
+  const readyLine = readinessLine(mocks, onboard, uiLang)
   const wpmPct = target.wpm > 0 ? Math.min(100, Math.round((you.wpm / target.wpm) * 100)) : 0
   const errPct =
     target.error > 0 && you.n
@@ -129,10 +129,16 @@ export function GuidePanel({
                 setExamDateError(copy.examDateHint)
                 return
               }
+              if (parsed && parsed < localDay()) {
+                setExamDateError(copy.examDatePast)
+                return
+              }
               setExamDateError('')
               const next = { ...draft, examDate: parsed, category: 'UR' as const }
               saveOnboarding(next)
-              setOnboard(next)
+              setVersion((v) => v + 1)
+              setEdited({})
+              setTypedDate(null)
               setEditing(false)
             }}
           >
@@ -144,13 +150,13 @@ export function GuidePanel({
                 onChange={(e) => {
                   const presetId = e.target.value as ExamPresetId
                   const preset = EXAM_PRESETS.find((p) => p.id === presetId)
-                  setDraft((d) => ({
+                  setEdited((d) => ({
                     ...d,
                     presetId,
                     language:
                       preset?.language === 'english' || preset?.language === 'hindi'
                         ? preset.language
-                        : d.language,
+                        : draft.language,
                   }))
                 }}
               >
@@ -171,7 +177,7 @@ export function GuidePanel({
                 <button
                   key={l}
                   type="button"
-                  onClick={() => setDraft((d) => ({ ...d, language: l }))}
+                  onClick={() => setEdited((d) => ({ ...d, language: l }))}
                   className={`rounded-full px-3 py-1.5 text-sm ${
                     draft.language === l ? 'bg-teal text-on-strong' : 'bg-panel-muted'
                   }`}
@@ -190,11 +196,14 @@ export function GuidePanel({
                 className="mt-1 w-full rounded-xl border border-edge bg-panel-muted px-3 py-2 text-ink"
                 value={examDateText}
                 onChange={(e) => {
-                  setExamDateText(e.target.value)
+                  setTypedDate(e.target.value)
                   setExamDateError('')
                 }}
               />
-              <span className="mt-1 block text-xs text-pending">
+              <span
+                role={examDateError ? 'alert' : undefined}
+                className={`mt-1 block text-xs ${examDateError ? 'font-medium text-coral' : 'text-pending'}`}
+              >
                 {examDateError || copy.examDateHint}
               </span>
             </label>
@@ -214,16 +223,13 @@ export function GuidePanel({
                   : EXAM_PRESETS.find((p) => p.id === onboard.presetId)?.name}
               </h2>
               <p className="text-sm text-ink-soft">
-                {onboard.language}
+                {onboard.language === 'hindi' ? copy.hindi : copy.english}
                 {onboard.examDate ? ` · ${formatDayMonthYear(onboard.examDate)}` : ''}
               </p>
             </div>
             <button
               type="button"
-              onClick={() => {
-                setExamDateText(onboard.examDate ? formatDayMonthYear(onboard.examDate) : '')
-                setEditing(true)
-              }}
+              onClick={() => setEditing(true)}
               className="rounded-xl border border-edge px-3 py-1.5 text-sm"
             >
               {copy.editTarget}
@@ -334,7 +340,7 @@ export function GuidePanel({
                 <div>
                   <p className="font-mono text-base font-semibold text-ink">{k.label}</p>
                   <p className="text-xs text-pending">
-                    {k.finger} · {fingerHintForKey(k.key)}
+                    {k.finger} · {fingerHintForKey(k.key, uiLang)}
                   </p>
                 </div>
                 <div className="text-right text-sm">
@@ -365,7 +371,10 @@ export function GuidePanel({
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-pending">
-                  {tip.priority} {copy.priority}
+                  {uiLang === 'hi'
+                    ? { high: 'उच्च', medium: 'मध्यम', low: 'सामान्य' }[tip.priority]
+                    : tip.priority}{' '}
+                  {copy.priority}
                 </p>
                 <h4 className="mt-0.5 font-display text-lg font-bold text-ink">{tip.title}</h4>
                 <p className="mt-1 text-sm leading-relaxed text-ink-soft">{tip.body}</p>

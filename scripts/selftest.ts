@@ -4,7 +4,19 @@ import { PRACTICE_CHAPTERS } from '../src/data/practiceWords'
 import { ENGLISH_PASSAGES, HINDI_PASSAGES } from '../src/data/examPassages'
 import { EXAM_SAMPLE_PAPERS } from '../src/data/examSamplePapers'
 import { EXAM_PRESETS, getPreset, wordsFor } from '../src/data/examPresets'
-import { scoreExam, mistakesOnAttempt, compareExamText } from '../src/lib/examScore'
+import { scoreExam, mistakesOnAttempt } from '../src/lib/examScore'
+
+import { buildBankText, trimPassage } from '../src/data/examPassages'
+import { pickSamplePaper } from '../src/data/examSamplePapers'
+import { durationFor, passageCharsFor } from '../src/data/examPresets'
+import { minuteSamples } from '../src/lib/examScore'
+import { EXTRA_MARKS, typeHindiKey } from '../src/lib/hindiInput'
+import { INSCRIPT_BY_KEY } from '../src/lib/inscript'
+import { emptyRemington, remingtonTypeText } from '../src/lib/remington'
+import { mergeCloud, newKeyStats, newSessions } from '../src/lib/cloudSync'
+import { mergeKeyStats, type KeyPerfMap } from '../src/lib/keyStats'
+import type { TestResult } from '../src/lib/stats'
+import { localDay } from '../src/lib/dates'
 
 const fails: string[] = [
   ...runAcceptanceChecks().map((f) => `exam: ${f}`),
@@ -131,6 +143,113 @@ for (const id of [
       fails.push(`Supreme Court short clean attempt showed ${short.fullMistakes} full and ${short.halfMistakes} half`)
     }
   }
+}
+
+// Every exam: a clean typist above the target passes, and a few words cannot.
+for (const preset of EXAM_PRESETS) {
+  if (preset.id === 'custom') continue
+  const langs = preset.language === 'either' ? (['english', 'hindi'] as const) : [preset.language]
+  for (const lang of langs) {
+    const paper =
+      pickSamplePaper(preset.id, lang)?.text ??
+      buildBankText(lang, 0, {
+        targetKeyDepressions: preset.targetKeyDepressions,
+        targetWords: wordsFor(preset, lang),
+      }).text
+    const passage = trimPassage(paper, passageCharsFor(preset, lang))
+    const examDurationSec = durationFor(preset, 'UR') * 60
+    const score = (typed: string, durationSec: number) =>
+      scoreExam({ passage, typed, durationSec, examDurationSec, preset, category: 'UR', language: lang })
+    const words = passage.split(/\s+/)
+
+    const early = score(words.slice(0, 10).join(' '), 12)
+    if (early.qualified) fails.push(`${preset.id} ${lang}: 10 words in 12 seconds qualified`)
+
+    // EPFO and RSSB count real words, not five-character words, so leave a margin.
+    const wpm = ((lang === 'hindi' ? preset.wpmHindi : preset.wpmEnglish) || 27) * 1.2
+    const chars = Math.round(wpm * 5 * (examDurationSec / 60))
+    const typed = passage.slice(0, chars)
+    const clean = score(typed, Math.min(examDurationSec, Math.round((typed.length / 5 / wpm) * 60)))
+    if (!clean.qualified) {
+      fails.push(`${preset.id} ${lang}: clean typist failed (${clean.failReasons.join('; ')})`)
+    }
+
+    const skipped = [...words.slice(0, 20), ...words.slice(21, 120)].join(' ')
+    const units = mistakesOnAttempt(passage, skipped)
+    if (units !== 1) fails.push(`${preset.id} ${lang}: one skipped word counted ${units} mistakes`)
+  }
+}
+
+{
+  // InScript: type the whole Hindi bank through the key map.
+  const keyFor = new Map<string, [string, boolean]>()
+  for (const [key, label] of Object.entries(INSCRIPT_BY_KEY)) {
+    if (Array.from(label.shift).length === 1) keyFor.set(label.shift, [key, true])
+    keyFor.set(label.primary, [key, false])
+  }
+  const missing = new Set<string>()
+  let state = emptyRemington()
+  const text = HINDI_PASSAGES.map((p) => p.text).join(' ')
+  for (const ch of text) {
+    const stroke = keyFor.get(ch)
+    if (stroke) state = typeHindiKey('inscript', state, stroke[0], stroke[1])
+    else {
+      if (!EXTRA_MARKS.inscript.includes(ch)) missing.add(ch)
+      state = { ...state, text: state.text + ch }
+    }
+  }
+  if (missing.size) fails.push(`InScript cannot type: ${[...missing].join(' ')}`)
+  if (state.text !== text) fails.push('InScript round trip changed the text')
+
+  for (const [keys, want] of [
+    ['Hkkjr', 'भारत'],
+    ['ds', 'के'],
+    ['yksx', 'लोग'],
+    ['ijh{kk', 'परीक्षा'],
+    ['vkSj', 'और'],
+    ['fgUnh', 'हिन्दी'],
+  ] as const) {
+    const got = remingtonTypeText(keys)
+    if (got !== want) fails.push(`Remington ${keys}: got ${got}, want ${want}`)
+  }
+}
+
+{
+  const perf = (n: number): KeyPerfMap => ({
+    a: { correct: n, incorrect: 0, correctMs: n * 200, samples: Array(n).fill(200), outcomes: Array(n).fill(1) },
+  })
+  const run = (id: string, at: number) => ({ id, at, counted: true }) as TestResult
+  const total = (m: KeyPerfMap) => m.a?.correct ?? 0
+  let cloudKeys: KeyPerfMap = {}
+  const sync = (keys: KeyPerfMap, history: TestResult[], baseline: Parameters<typeof newKeyStats>[1], sub = 'u1') => {
+    const sent = newKeyStats(keys, baseline)
+    cloudKeys = mergeKeyStats(cloudKeys, sent)
+    const sessions = newSessions(history, baseline)
+    cloudRuns = [...cloudRuns, ...sessions]
+    return mergeCloud({ sub, baseline, sentFrom: keys, localKeys: keys, localHistory: history, cloud: { keyStats: cloudKeys, sessions: cloudRuns } })
+  }
+  let cloudRuns: TestResult[] = []
+  const first = sync(perf(10), [run('r1', 1)], null)
+  const again = sync(first.keys, first.history, first.baseline)
+  if (total(cloudKeys) !== 10 || total(again.keys) !== 10) fails.push(`second sync doubled totals: ${total(cloudKeys)}`)
+  const other = sync({}, [], null)
+  if (total(other.keys) !== 10 || other.history.length !== 1) fails.push('second device did not get the progress')
+  const more = sync(mergeKeyStats(other.keys, perf(5)), [run('r2', 2), ...other.history], other.baseline)
+  if (total(more.keys) !== 15) fails.push(`second device total ${total(more.keys)}, want 15`)
+  const back = sync(again.keys, again.history, again.baseline)
+  if (total(back.keys) !== 15 || back.history.length !== 2) fails.push('first device did not get the new run')
+  const discarded = sync(back.keys, back.history.filter((r) => r.id !== 'r1'), back.baseline)
+  if (discarded.history.some((r) => r.id === 'r1')) fails.push('a discarded run came back')
+  cloudKeys = {}
+  cloudRuns = []
+  const kept = sync(discarded.keys, discarded.history, discarded.baseline)
+  if (total(kept.keys) !== 15) fails.push('deleting the cloud copy wiped this device')
+}
+
+{
+  const m = minuteSamples([200, 100], 90_000)
+  if (m.length !== 2 || m[0].wpm !== 40 || m[1].wpm !== 40) fails.push(`minute speeds ${JSON.stringify(m)}`)
+  if (localDay(new Date(2026, 11, 24, 3, 0)) !== '2026-12-24') fails.push('streak day is not the local day')
 }
 
 if (fails.length) {

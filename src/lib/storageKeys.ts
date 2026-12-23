@@ -36,6 +36,22 @@ export function removeStorage(...keys: string[]): void {
   }
 }
 
+let runs = 0
+const listeners = new Set<() => void>()
+
+/** Tell open views that the saved runs changed. */
+export function runsChanged(): void {
+  runs += 1
+  for (const listener of listeners) listener()
+}
+
+export const runsVersion = () => runs
+
+export function subscribeRuns(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
 export const STORAGE = {
   history: 'typing-desk-history-v1',
   historyLegacy: 'meridian-history-v1',
@@ -52,6 +68,8 @@ export const STORAGE = {
   hindiLayoutLegacy: 'meridian-hindi-layout',
   streak: 'typing-desk-streak-v1',
   streakLegacy: 'meridian-streak-v1',
+  examDraft: 'typing-desk-exam-draft-v1',
+  syncBaseline: 'typing-desk-sync-baseline-v1',
   phoneAck: 'typing-desk-phone-ack',
   phoneAckLegacy: 'meridian-phone-ack',
   theme: 'typing-desk-theme',

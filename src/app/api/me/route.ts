@@ -1,9 +1,8 @@
 import {
   accountSummary,
+  cloudCopy,
   deleteUserData,
   getProfile,
-  listKeyStats,
-  listSessions,
 } from '../../../lib/account'
 import { getAppPerson, requireAppPerson } from '../../../lib/appIdentity'
 import {
@@ -71,8 +70,7 @@ export async function GET(request: Request) {
     )
   }
   const summary = await accountSummary(identity.sub)
-  const sessions = await listSessions(identity.sub, 30)
-  const keys = await listKeyStats(identity.sub)
+  const cloud = await cloudCopy(identity.sub)
   return withSecurityHeaders(
     Response.json(
       {
@@ -94,53 +92,8 @@ export async function GET(request: Request) {
           updatedAt: stored.updated_at,
         },
         summary,
-        sessions: sessions.map((s) => ({
-          id: s.id,
-          at: Number(s.at_ms),
-          mode: s.mode,
-          durationSec: s.duration_sec,
-          rawWpm: s.raw_wpm,
-          netWpm: s.net_wpm,
-          accuracy: Number(s.accuracy),
-          correctChars: s.correct_chars,
-          incorrectChars: s.incorrect_chars,
-          totalChars: s.total_chars,
-          consistency: s.consistency,
-          tip: s.tip,
-          weakKeys: (() => {
-            try {
-              const raw =
-                typeof s.weak_keys === 'string'
-                  ? JSON.parse(s.weak_keys)
-                  : s.weak_keys
-              return Array.isArray(raw) ? raw : []
-            } catch {
-              return []
-            }
-          })(),
-        })),
-        keyStats: Object.fromEntries(
-          keys.map((k) => {
-            const parseArr = (raw: unknown) => {
-              try {
-                const v = typeof raw === 'string' ? JSON.parse(raw) : raw
-                return Array.isArray(v) ? v : []
-              } catch {
-                return []
-              }
-            }
-            return [
-              k.key_id,
-              {
-                correct: k.correct,
-                incorrect: k.incorrect,
-                correctMs: Number(k.correct_ms),
-                samples: parseArr(k.samples),
-                outcomes: parseArr(k.outcomes),
-              },
-            ]
-          }),
-        ),
+        sessions: cloud.sessions,
+        keyStats: cloud.keyStats,
       },
       { headers: { 'cache-control': 'private, no-store' } },
     ),

@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 import { examCount, type ExamLang } from '../data/exams'
 import { type TextMode } from '../data/texts'
 import { buildFillText, buildStarterFill } from '../lib/fillText'
+import { isLatinKey, typeHindiKey, type HindiLayoutId } from '../lib/hindiInput'
 import { normalizeKey } from '../lib/keyLayout'
+import { emptyRemington, type RemingtonState } from '../lib/remington'
 import {
   emptyPerf,
   loadKeyStats,
@@ -53,6 +55,10 @@ export type Config = {
   practiceStyle?: 'chapters' | 'adaptive' | 'lessons'
   /** Learn: typed characters cannot be erased with Backspace. */
   noBackspace?: boolean
+  /** Hindi passages: turn English-keyboard keys into this layout. */
+  hindiLayout?: HindiLayoutId
+  /** Called once per finished run, after it is saved. */
+  onFinish?: (result: TestResult) => void
 }
 
 export type UnlockNotice = {
@@ -137,7 +143,6 @@ export function useTypingTest(config: Config) {
 
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const startRef = useRef<number | null>(null)
-  const timerRef = useRef<number | null>(null)
   const correctRef = useRef(0)
   const incorrectRef = useRef(0)
   const typedRef = useRef('')
@@ -168,8 +173,6 @@ export function useTypingTest(config: Config) {
   const passageIndexRef = useRef(0)
   const pressClearRef = useRef<number | null>(null)
   const burstCountRef = useRef(0)
-  const finishRef = useRef<(reason?: TestResult['endedReason']) => void>(() => {})
-  const applyCharRef = useRef<(ch: string) => void>(() => {})
   const idleShownRef = useRef<number | null>(null)
   const remainShownRef = useRef<number | null>(null)
   const composingRef = useRef(false)
@@ -180,23 +183,15 @@ export function useTypingTest(config: Config) {
   const dropStrokeTimerRef = useRef<number | null>(null)
   /** Last live scores while a run is in progress, so Backspace-to-empty does not flash 0 / 100%. */
   const heldLiveRef = useRef<{ raw: number; net: number; acc: number } | null>(null)
-  const imeModeRef = useRef(false)
+  /** Half-struck Hindi signs (ि, reph) waiting for their consonant. */
+  const hindiPendingRef = useRef<RemingtonState>(emptyRemington())
   /** Wall-clock ms already used on the exam timer before the current run/resume segment. */
   const examUsedMsRef = useRef(0)
-  const pauseRef = useRef<(reason?: 'idle') => void>(() => {})
-  const resumeRef = useRef<() => void>(() => {})
 
-  configRef.current = config
-  textRef.current = text
-  imeModeRef.current =
-    config.textMode === 'exam' && config.examLang !== 'english'
-
-  const clearTimer = () => {
-    if (timerRef.current != null) {
-      window.clearInterval(timerRef.current)
-      timerRef.current = null
-    }
-  }
+  // Runs before the other effects, so they always see the current settings.
+  useLayoutEffect(() => {
+    configRef.current = config
+  })
 
   const showIdle = (next: number | null) => {
     if (idleShownRef.current === next) return
@@ -223,7 +218,8 @@ export function useTypingTest(config: Config) {
     pressClearRef.current = window.setTimeout(() => setPressedKey(null), 140)
   }
 
-  const noteStroke = (now: number) => {
+  const noteStroke = () => {
+    const now = Date.now()
     const last = lastTickRef.current
     lastStrokeAtRef.current = now
     if (last == null) {
@@ -350,7 +346,7 @@ export function useTypingTest(config: Config) {
     saveKeyStats(merged)
   }
 
-  const finish = useCallback((reason: TestResult['endedReason'] = 'manual') => {
+  const finish = (reason: TestResult['endedReason'] = 'manual') => {
     if (
       statusRef.current === 'finished' ||
       statusRef.current === 'idle'
@@ -359,8 +355,6 @@ export function useTypingTest(config: Config) {
     }
     if (correctRef.current + incorrectRef.current === 0) return
 
-    clearTimer()
-    const started = startRef.current ?? Date.now()
     const elapsed = Math.max(scoredMsRef.current, 1)
     const correct = correctRef.current
     const incorrect = incorrectRef.current
@@ -477,9 +471,8 @@ export function useTypingTest(config: Config) {
     if (reason === 'timer') showRemaining(0)
     setComposingText('')
     saveResult(next)
-  }, [])
-
-  finishRef.current = finish
+    cfg.onFinish?.(next)
+  }
 
   const applyBuilt = (built: {
     text: string
@@ -497,6 +490,7 @@ export function useTypingTest(config: Config) {
     setTyped('')
     typedRef.current = ''
     strokesRef.current = []
+    hindiPendingRef.current = emptyRemington()
     syncTarget(built.text, 0)
   }
 
@@ -554,8 +548,7 @@ export function useTypingTest(config: Config) {
     startIfNeeded()
     if (expected == null) return
 
-    const now = Date.now()
-    const strokeMs = noteStroke(now)
+    const strokeMs = noteStroke()
     showIdle(null)
 
     const ok = charsMatch(inputChar, expected)
@@ -602,10 +595,7 @@ export function useTypingTest(config: Config) {
     syncTarget(textRef.current, nextCaret)
   }
 
-  applyCharRef.current = applyChar
-
-  const reset = useCallback(() => {
-    clearTimer()
+  const reset = () => {
     passageIndexRef.current =
       configRef.current.textMode === 'exam'
         ? Math.floor(Math.random() * examCount(configRef.current.examLang))
@@ -662,9 +652,9 @@ export function useTypingTest(config: Config) {
     heldLiveRef.current = null
     clearDropFinishedStroke()
     if (inputRef.current) inputRef.current.value = ''
-  }, [])
+  }
 
-  const discardRun = useCallback(() => {
+  const discardRun = () => {
     if (result) discardResult(result.id)
     if (statsSavedRef.current) {
       saveKeyStats(subtractKeyStats(loadKeyStats(), savedDeltaRef.current))
@@ -673,11 +663,11 @@ export function useTypingTest(config: Config) {
     }
     setResult(null)
     reset()
-  }, [result, reset])
+  }
 
+  const resetForConfig = useEffectEvent(reset)
   useEffect(() => {
-    reset()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    resetForConfig()
   }, [
     config.textMode,
     config.lessonId,
@@ -689,57 +679,49 @@ export function useTypingTest(config: Config) {
     config.levelId,
     config.forceText,
     config.practiceStyle,
-    reset,
+    config.hindiLayout,
   ])
 
-  const armTicker = () => {
-    clearTimer()
-    timerRef.current = window.setInterval(() => {
-      const started = startRef.current
-      if (!started || statusRef.current !== 'running') return
-      const nowTick = Date.now()
-      const segmentMs = nowTick - started
-      const durationMs = durationMsRef.current
-      if (durationMs > 0) {
-        const used = examUsedMsRef.current + segmentMs
-        if (used >= durationMs) {
-          finishRef.current('timer')
-          return
-        }
-        showRemaining(Math.max(0, Math.ceil((durationMs - used) / 1000)))
-      }
-      const last = lastStrokeAtRef.current ?? started
-      const idleMs = nowTick - last
-      if (idleMs >= IDLE_PAUSE_MS) {
-        showIdle(0)
-        pauseRef.current('idle')
-        return
-      }
-      if (idleMs >= IDLE_WARN_AFTER_MS) {
-        showIdle(Math.ceil((IDLE_PAUSE_MS - idleMs) / 1000))
-      } else {
-        showIdle(null)
-      }
-    }, 100)
-  }
-
-  const pause = useCallback((_reason: 'idle' = 'idle') => {
+  const pause = () => {
     if (statusRef.current !== 'running') return
     const started = startRef.current
     if (started != null) {
       examUsedMsRef.current += Math.max(0, Date.now() - started)
     }
-    clearTimer()
     statusRef.current = 'paused'
     setStatus('paused')
     startRef.current = null
     lastTickRef.current = null
     showIdle(null)
-  }, [])
+  }
 
-  pauseRef.current = pause
+  const onTick = useEffectEvent(() => {
+    const started = startRef.current
+    if (!started || statusRef.current !== 'running') return
+    const nowTick = Date.now()
+    const durationMs = durationMsRef.current
+    if (durationMs > 0) {
+      const used = examUsedMsRef.current + (nowTick - started)
+      if (used >= durationMs) {
+        finish('timer')
+        return
+      }
+      showRemaining(Math.max(0, Math.ceil((durationMs - used) / 1000)))
+    }
+    const idleMs = nowTick - (lastStrokeAtRef.current ?? started)
+    if (idleMs >= IDLE_PAUSE_MS) pause()
+    else if (idleMs >= IDLE_WARN_AFTER_MS) {
+      showIdle(Math.ceil((IDLE_PAUSE_MS - idleMs) / 1000))
+    } else showIdle(null)
+  })
 
-  const resume = useCallback(() => {
+  useEffect(() => {
+    if (status !== 'running') return
+    const id = window.setInterval(onTick, 100)
+    return () => window.clearInterval(id)
+  }, [status])
+
+  const resume = () => {
     if (statusRef.current !== 'paused') return
     const now = Date.now()
     statusRef.current = 'running'
@@ -753,10 +735,7 @@ export function useTypingTest(config: Config) {
         Math.max(0, Math.ceil((durationMsRef.current - examUsedMsRef.current) / 1000)),
       )
     }
-    armTicker()
-  }, [])
-
-  resumeRef.current = resume
+  }
 
   const startIfNeeded = () => {
     if (statusRef.current === 'paused') return
@@ -774,12 +753,11 @@ export function useTypingTest(config: Config) {
     if (durationMsRef.current > 0) {
       showRemaining(Math.ceil(durationMsRef.current / 1000))
     }
-    armTicker()
   }
 
   const undoChar = () => {
     if (statusRef.current === 'finished') return
-    if (statusRef.current === 'running') noteStroke(Date.now())
+    if (statusRef.current === 'running') noteStroke()
     showIdle(null)
     if (caretRef.current === 0) return
     const stroke = strokesRef.current.pop()
@@ -806,16 +784,55 @@ export function useTypingTest(config: Config) {
     syncTarget(textRef.current, nextCaret)
   }
 
-  const armBox = useCallback(() => {
+  /**
+   * Hindi passages: one English-keyboard key becomes a key of the chosen layout.
+   * Remington can rewrite the last sign (भ् + ा = भ), so the change is replayed
+   * as undo + type and the scores follow.
+   */
+  const applyHindiKey = (key: string, shift: boolean, layout: HindiLayoutId) => {
+    if (statusRef.current === 'finished' || statusRef.current === 'paused') return
+    const expected = textRef.current[caretRef.current] ?? ''
+    if (key === expected && !/[\u0900-\u097F]/.test(expected)) {
+      hindiPendingRef.current = emptyRemington()
+      applyChar(key)
+      return
+    }
+    const before = typedRef.current
+    const next = typeHindiKey(layout, { ...hindiPendingRef.current, text: before }, key, shift)
+    hindiPendingRef.current = next
+    if (next.text === before) return
+    let same = 0
+    while (same < before.length && before[same] === next.text[same]) same += 1
+    for (let i = before.length; i > same; i--) undoChar()
+    for (const ch of next.text.slice(same)) applyChar(ch)
+  }
+
+  /** True when the key was used up as a Hindi key. */
+  const takeHindiKey = (e: KeyboardEvent) => {
+    const cfg = configRef.current
+    if (!cfg.hindiLayout || cfg.textMode !== 'exam' || cfg.examLang === 'english') return false
+    if (!isLatinKey(e.key)) return false
+    // In mixed passages the English words are typed as they are.
+    const expected = textRef.current[caretRef.current] ?? ''
+    const latinWord = /[A-Za-z]/.test(expected)
+    if (latinWord) return false
+    e.preventDefault()
+    applyHindiKey(e.key, e.shiftKey, cfg.hindiLayout)
+    return true
+  }
+
+  const armBox = () => {
     boxArmedRef.current = true
     setBoxArmed(true)
     inputRef.current?.focus({ preventScroll: true })
-  }, [])
+  }
 
-  const onKeyDown = useCallback((e: KeyboardEvent) => {
+  const onKeyDown = useEffectEvent((e: KeyboardEvent) => {
     if (!configRef.current.captureKeys) return
     if (Date.now() < ignoreKeyUntilRef.current) return
     if (e.isComposing || composingRef.current) return
+    // Ctrl+R, Ctrl+C, Cmd+C … belong to the browser. AltGr still types characters.
+    if ((e.ctrlKey || e.metaKey || e.altKey) && !e.getModifierState('AltGraph')) return
 
     const target = e.target as HTMLElement | null
     const inOtherField =
@@ -827,9 +844,18 @@ export function useTypingTest(config: Config) {
         target.isContentEditable === true)
     if (inOtherField) return
 
+    // A button or link reached with Tab keeps Enter and Space. After a mouse
+    // click the control is not :focus-visible, so typing can start straight away.
+    if (
+      (e.key === 'Enter' || e.key === ' ') &&
+      target?.closest('button, a[href], summary, [role="button"]')?.matches(':focus-visible')
+    ) {
+      return
+    }
+
     if (e.key === 'Escape') {
-      // A dialog (How it works) owns Escape. Closing it must not also stop the box.
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      // A dialog or the full-screen view owns Escape. Closing it must not also stop the box.
+      if (document.querySelector('[role="dialog"][aria-modal="true"], [data-focus-mode]')) return
       e.preventDefault()
       boxArmedRef.current = false
       setBoxArmed(false)
@@ -852,7 +878,7 @@ export function useTypingTest(config: Config) {
     if (statusRef.current === 'paused') {
       if (e.key === 'Enter') {
         e.preventDefault()
-        resumeRef.current()
+        resume()
       }
       return
     }
@@ -869,25 +895,33 @@ export function useTypingTest(config: Config) {
       e.preventDefault()
       backspaceAtRef.current = Date.now()
       if (configRef.current.noBackspace) return
+      if (hindiPendingRef.current.pendingI || hindiPendingRef.current.pendingReph) {
+        hindiPendingRef.current = emptyRemington()
+        return
+      }
       undoChar()
       return
     }
 
     if (e.key === 'Enter') {
       e.preventDefault()
-      if (textRef.current[caretRef.current] === '\n') applyCharRef.current('\n')
+      if (textRef.current[caretRef.current] === '\n') applyChar('\n')
       return
     }
 
-    // Textarea keystrokes arrive again as beforeinput/input. Apply here only
-    // when focus is elsewhere, so desktop still types without a click.
     if (e.key.length !== 1) return
-    if (e.target === inputRef.current) return
-    e.preventDefault()
-    applyCharRef.current(e.key)
-  }, [reset])
+    const inBox = e.target === inputRef.current
+    if (!takeHindiKey(e)) {
+      // Textarea keystrokes arrive again as beforeinput/input. Apply here only
+      // when focus is elsewhere, so desktop still types without a click.
+      if (inBox) return
+      e.preventDefault()
+      applyChar(e.key)
+    }
+    if (!inBox) inputRef.current?.focus({ preventScroll: true })
+  })
 
-  const onKeyUp = useCallback((e: KeyboardEvent) => {
+  const onKeyUp = useEffectEvent((e: KeyboardEvent) => {
     heldKeysRef.current.delete(e.code || e.key)
     if (dropFinishedStrokeRef.current && e.key === finishedStrokeKeyRef.current) {
       // Keep a short window so a late input event from this same key is still dropped.
@@ -898,108 +932,115 @@ export function useTypingTest(config: Config) {
         dropStrokeTimerRef.current = null
       }, 40)
     }
-  }, [])
+  })
 
   useEffect(() => {
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('keyup', onKeyUp)
+    const down = (e: KeyboardEvent) => onKeyDown(e)
+    const up = (e: KeyboardEvent) => onKeyUp(e)
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
     const clearHeld = () => heldKeysRef.current.clear()
     window.addEventListener('blur', clearHeld)
     return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
       window.removeEventListener('blur', clearHeld)
     }
-  }, [onKeyDown, onKeyUp])
+  }, [])
 
-  useEffect(() => {
+  const onCompositionStart = useEffectEvent((e: Event) => {
+    if (e.target === inputRef.current) composingRef.current = true
+  })
+  const onCompositionUpdate = useEffectEvent((e: CompositionEvent) => {
+    if (e.target === inputRef.current) setComposingText(e.data || '')
+  })
+  const onCompositionEnd = useEffectEvent((e: CompositionEvent) => {
     const el = inputRef.current
-    if (!el) return
-
-    const onStart = () => {
-      composingRef.current = true
-    }
-    const onUpdate = (e: CompositionEvent) => {
-      setComposingText(e.data || '')
-    }
-    const onEnd = (e: CompositionEvent) => {
-      composingRef.current = false
-      ignoreKeyUntilRef.current = Date.now() + 80
-      setComposingText('')
-      el.value = ''
-      const data = e.data || ''
-      if (!data || !configRef.current.captureKeys) return
-      insertedRef.current = data
-      for (let i = 0; i < data.length; i++) applyCharRef.current(data[i])
-    }
-    const onBeforeInput = (e: InputEvent) => {
-      if (!configRef.current.captureKeys) return
-      if (!boxArmedRef.current) {
-        e.preventDefault()
-        return
-      }
-      if (e.inputType === 'insertCompositionText') return
-      if (e.inputType === 'deleteContentBackward') {
-        e.preventDefault()
-        if (configRef.current.noBackspace) return
-        if (Date.now() - backspaceAtRef.current < 40) return
-        backspaceAtRef.current = Date.now()
-        undoChar()
-        return
-      }
-      if (
-        e.inputType !== 'insertText' &&
-        e.inputType !== 'insertReplacementText'
-      ) {
-        return
-      }
-      const data = e.data || ''
-      if (!data || composingRef.current) return
+    if (!el || e.target !== el) return
+    composingRef.current = false
+    ignoreKeyUntilRef.current = Date.now() + 80
+    setComposingText('')
+    el.value = ''
+    const data = e.data || ''
+    if (!data || !configRef.current.captureKeys) return
+    insertedRef.current = data
+    for (let i = 0; i < data.length; i++) applyChar(data[i])
+  })
+  const onBeforeInput = useEffectEvent((e: InputEvent) => {
+    if (e.target !== inputRef.current || !configRef.current.captureKeys) return
+    if (!boxArmedRef.current) {
       e.preventDefault()
-      insertedRef.current = data
-      for (let i = 0; i < data.length; i++) applyCharRef.current(data[i])
+      return
     }
-    const onInput = () => {
-      if (composingRef.current) return
-      if (!configRef.current.captureKeys) {
-        el.value = ''
-        return
-      }
-      const value = el.value
-      el.value = ''
-      if (!value) {
-        insertedRef.current = ''
-        return
-      }
-      if (
-        insertedRef.current &&
-        (value === insertedRef.current || value.endsWith(insertedRef.current))
-      ) {
-        insertedRef.current = ''
-        return
-      }
-      insertedRef.current = ''
-      if (Date.now() < ignoreKeyUntilRef.current) return
-      for (let i = 0; i < value.length; i++) applyCharRef.current(value[i])
+    if (e.inputType === 'insertCompositionText') return
+    if (e.inputType === 'deleteContentBackward') {
+      e.preventDefault()
+      if (configRef.current.noBackspace) return
+      if (Date.now() - backspaceAtRef.current < 40) return
+      backspaceAtRef.current = Date.now()
+      undoChar()
+      return
     }
+    if (e.inputType !== 'insertText' && e.inputType !== 'insertReplacementText') return
+    const data = e.data || ''
+    if (!data || composingRef.current) return
+    e.preventDefault()
+    insertedRef.current = data
+    for (let i = 0; i < data.length; i++) applyChar(data[i])
+  })
+  const onInput = useEffectEvent((e: Event) => {
+    const el = inputRef.current
+    if (!el || e.target !== el || composingRef.current) return
+    const value = el.value
+    el.value = ''
+    if (!configRef.current.captureKeys) return
+    const inserted = insertedRef.current
+    insertedRef.current = ''
+    if (!value) return
+    if (inserted && (value === inserted || value.endsWith(inserted))) return
+    if (Date.now() < ignoreKeyUntilRef.current) return
+    for (let i = 0; i < value.length; i++) applyChar(value[i])
+  })
 
-    el.addEventListener('compositionstart', onStart)
-    el.addEventListener('compositionupdate', onUpdate)
-    el.addEventListener('compositionend', onEnd)
-    el.addEventListener('beforeinput', onBeforeInput)
-    el.addEventListener('input', onInput)
+  // Listen on the document, not on the textarea: the box is replaced when the
+  // view changes (full screen, Live practice) and its own listeners would be lost.
+  useEffect(() => {
+    const start = (e: Event) => onCompositionStart(e)
+    const update = (e: CompositionEvent) => onCompositionUpdate(e)
+    const end = (e: CompositionEvent) => onCompositionEnd(e)
+    const before = (e: InputEvent) => onBeforeInput(e)
+    const input = (e: Event) => onInput(e)
+    document.addEventListener('compositionstart', start)
+    document.addEventListener('compositionupdate', update)
+    document.addEventListener('compositionend', end)
+    document.addEventListener('beforeinput', before)
+    document.addEventListener('input', input)
     return () => {
-      el.removeEventListener('compositionstart', onStart)
-      el.removeEventListener('compositionupdate', onUpdate)
-      el.removeEventListener('compositionend', onEnd)
-      el.removeEventListener('beforeinput', onBeforeInput)
-      el.removeEventListener('input', onInput)
+      document.removeEventListener('compositionstart', start)
+      document.removeEventListener('compositionupdate', update)
+      document.removeEventListener('compositionend', end)
+      document.removeEventListener('beforeinput', before)
+      document.removeEventListener('input', input)
     }
-  }, [status])
+  }, [])
+
+  // Leaving the page midway keeps a run that is long enough to count.
+  const saveOnLeave = useEffectEvent(() => {
+    if (statusRef.current !== 'running' && statusRef.current !== 'paused') return
+    const chars = correctRef.current + incorrectRef.current
+    if (scoredMsRef.current >= MIN_COUNTED_MS || chars >= MIN_COUNTED_CHARS) finish('manual')
+  })
+  useEffect(() => {
+    const leave = () => saveOnLeave()
+    window.addEventListener('pagehide', leave)
+    return () => {
+      window.removeEventListener('pagehide', leave)
+      leave()
+    }
+  }, [])
 
   useEffect(() => {
     return () => {
-      clearTimer()
       if (pressClearRef.current != null) window.clearTimeout(pressClearRef.current)
       if (dropStrokeTimerRef.current != null) window.clearTimeout(dropStrokeTimerRef.current)
     }
@@ -1039,6 +1080,6 @@ export function useTypingTest(config: Config) {
     reset,
     finish: () => finish('manual'),
     discardRun,
-    resume: () => resumeRef.current(),
+    resume,
   }
 }

@@ -32,7 +32,7 @@ export function LearnKeyboard({
   const pressed = normalizeTarget(pressedKey)
   const nextSet = new Set(nextLetters.map((k) => k.toLowerCase()))
   const open = new Set(
-    [...unlocked].map((k) => k.toLowerCase()).filter((k) => k === ' ' || /[a-z;]/.test(k)),
+    [...unlocked].map((k) => k.toLowerCase()).filter((k) => k === ' ' || /[a-z;,./]/.test(k)),
   )
   open.add(' ')
 
@@ -61,8 +61,8 @@ export function LearnKeyboard({
               const className = [
                 'keycap',
                 key === ' ' ? 'min-w-[42%] flex-1 sm:min-w-[14rem]' : 'flex-1 sm:w-10 sm:flex-none',
-                !unlockedKey && !isNextUnlock ? 'keycap-locked' : '',
-                isNextUnlock && !unlockedKey ? 'border-amber/70 text-ink' : '',
+                !unlockedKey ? 'keycap-locked' : '',
+                isNextUnlock && !unlockedKey ? 'keycap-soon' : '',
                 isTarget ? 'keycap-next' : '',
                 isPressed ? 'keycap-pressed' : '',
               ]

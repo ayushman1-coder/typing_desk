@@ -126,7 +126,7 @@ export function clearKeyStage(): void {
   }
 }
 
-export function allowedLetters(_stageId = loadKeyStage()): Set<string> {
+export function allowedLetters(): Set<string> {
   const set = loadUnlockedKeys()
   set.add(' ')
   return set
@@ -194,7 +194,6 @@ export function pickNextKeys(
 /** How close open letters are to unlocking the next set. */
 export function unlockReadiness(
   stats: KeyPerfMap = loadKeyStats(),
-  _stageId = loadKeyStage(),
 ): {
   letters: {
     key: string
@@ -276,7 +275,7 @@ export function starterKeyProgress(): KeyProgress {
   }
 }
 
-export function getKeyProgress(_stageId = loadKeyStage()): KeyProgress {
+export function getKeyProgress(): KeyProgress {
   const unlocked = loadUnlockedKeys()
   const letters = [...unlocked].filter((c) => /[a-z]/.test(c)).sort()
   const nextLetters = peekUnlockQueue(unlocked, 2)

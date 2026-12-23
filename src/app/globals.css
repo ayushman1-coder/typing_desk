@@ -220,6 +220,12 @@
   color: var(--ink-soft);
 }
 
+.keycap-soon {
+  opacity: 0.85;
+  border-style: dashed;
+  border-color: var(--amber);
+}
+
 .keycap-next {
   border-color: var(--teal);
   background: color-mix(in srgb, var(--teal) 16%, var(--key-face));

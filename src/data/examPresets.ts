@@ -893,6 +893,47 @@ export function wordsFor(preset: ExamPreset, language: ExamLangCode): number {
   return preset.targetWords
 }
 
+export const EXAM_GROUPS: { id: string; label: string; labelHi: string; ids: ExamPresetId[] }[] = [
+  {
+    id: 'ssc',
+    label: 'SSC',
+    labelHi: 'एसएससी',
+    ids: ['ssc-cgl-dest', 'ssc-chsl-ldc-en', 'ssc-chsl-ldc-hi', 'ssc-chsl-deo'],
+  },
+  {
+    id: 'state',
+    label: 'State exams',
+    labelHi: 'राज्य परीक्षाएँ',
+    ids: ['cpct-en', 'cpct-hi', 'upsssc-ja', 'rssb-clerk', 'bssc-ldc'],
+  },
+  {
+    id: 'courts',
+    label: 'Courts',
+    labelHi: 'न्यायालय',
+    ids: ['sci-jca', 'dhc-jja', 'allahabad-hc', 'patna-hc', 'dsssb-jja', 'high-court'],
+  },
+  {
+    id: 'central',
+    label: 'Railway, EPFO and Delhi',
+    labelHi: 'रेलवे, ईपीएफओ और दिल्ली',
+    ids: ['railway', 'epfo-ssa', 'dsssb-ja'],
+  },
+  { id: 'custom', label: 'Your own settings', labelHi: 'आपकी अपनी सेटिंग', ids: ['custom'] },
+]
+
+/**
+ * Characters the real test gives, when untyped words are marked as omissions.
+ * 0 means the passage may run longer than anyone can type.
+ */
+export function passageCharsFor(preset: ExamPreset, language: ExamLangCode): number {
+  if (preset.id === 'custom' || preset.errorBase !== 'passage' || markingOf(preset) !== 'ssc-net') {
+    return 0
+  }
+  if (preset.targetKeyDepressions > 0) return preset.targetKeyDepressions
+  const wpm = language === 'hindi' ? preset.wpmHindi : preset.wpmEnglish
+  return wpm * 5 * preset.durationMin
+}
+
 export function markingOf(preset: ExamPreset): MarkingKind {
   return preset.marking ?? 'ssc-net'
 }

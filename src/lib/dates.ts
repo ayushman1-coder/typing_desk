@@ -1,5 +1,11 @@
 /** Indian day/month/year display. Storage stays YYYY-MM-DD or epoch ms. */
 
+/** YYYY-MM-DD in the learner's own time zone (toISOString would give the UTC day). */
+export function localDay(d = new Date()): string {
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  return `${d.getFullYear()}-${m}-${String(d.getDate()).padStart(2, '0')}`
+}
+
 /** Parse DD/MM/YYYY into YYYY-MM-DD. Returns '' if empty, null if invalid. */
 export function parseDayMonthYear(raw: string): string | null {
   const text = raw.trim()

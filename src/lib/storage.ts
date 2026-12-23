@@ -1,8 +1,13 @@
 import { clearKeyStats, loadKeyStats, saveKeyStats, type KeyPerfMap } from './keyStats'
 import type { TestResult } from './stats'
+import { clearKeySnapshots } from './keySnapshots'
+import { clearChapterProgress } from './chapterProgress'
+import { clearKeyStage } from './keyProgress'
+import { bumpStreak } from './streak'
 import {
   readStorage,
   removeStorage,
+  runsChanged,
   STORAGE,
   writeStorage,
 } from './storageKeys'
@@ -25,7 +30,18 @@ export function loadHistory(): TestResult[] {
 export function saveResult(result: TestResult): TestResult[] {
   const history = [result, ...loadHistory()].slice(0, MAX_HISTORY)
   writeStorage(STORAGE.history, JSON.stringify(history), STORAGE.historyLegacy)
+  if (result.counted !== false) bumpStreak()
+  runsChanged()
   return history
+}
+
+/** Used by cloud sync, which merges runs from other devices. */
+export function replaceHistory(history: TestResult[]): void {
+  writeStorage(
+    STORAGE.history,
+    JSON.stringify(history.slice(0, MAX_HISTORY)),
+    STORAGE.historyLegacy,
+  )
 }
 
 export function discardResult(id: string): TestResult[] {
@@ -235,9 +251,12 @@ export function importProgress(data: {
 export function clearAllProgress(): void {
   clearHistory()
   clearKeyStats()
+  clearKeyStage()
+  clearChapterProgress()
+  clearKeySnapshots()
   removeStorage(
-    'typing-desk-key-stage-v1',
-    'typing-desk-key-snaps-v1',
+    STORAGE.examDraft,
+    STORAGE.syncBaseline,
     STORAGE.mocks,
     STORAGE.mocksLegacy,
     STORAGE.onboarding,
