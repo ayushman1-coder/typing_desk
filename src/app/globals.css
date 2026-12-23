@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
-/* Set before paint by public/theme-boot.js when this browser has saved runs. */
+/* Set before paint by src/lib/bootScript.ts when this browser has saved runs. */
 @custom-variant returning (&:where(.returning, .returning *));
 
 /* inline: a block such as .sun-block can swap the colours for everything inside it. */

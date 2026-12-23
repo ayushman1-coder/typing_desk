@@ -256,7 +256,7 @@ function TypingDeskAppInner({
     document.documentElement.lang = uiLang === 'hi' ? 'hi' : 'en'
   }, [uiLang])
 
-  // Keeps the short Learn header in step with public/theme-boot.js.
+  // Keeps the short Learn header in step with src/lib/bootScript.ts.
   const hasRuns = history.length > 0
   const seenRuns = useRef(false)
   useEffect(() => {

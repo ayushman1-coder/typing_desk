@@ -1,4 +1,9 @@
-try {
+/**
+ * Runs in the page's <head>, before anything is painted: theme, language and
+ * whether this browser has saved runs. Inline, because a separate file arrives
+ * too late on a slow phone and the light page flashes first.
+ */
+export const BOOT_SCRIPT = `try {
   var t =
     localStorage.getItem('typing-desk-theme') ||
     localStorage.getItem('meridian-theme')
@@ -15,4 +20,4 @@ try {
       localStorage.getItem('meridian-ui-lang')) === 'hi'
   )
     document.documentElement.lang = 'hi'
-} catch {}
+} catch {}`

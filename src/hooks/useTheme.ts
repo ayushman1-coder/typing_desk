@@ -10,7 +10,7 @@ function readTheme(): Theme {
   return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 }
 
-/** public/theme-boot.js sets the first theme, before paint. This hook handles changes. */
+/** src/lib/bootScript.ts sets the first theme, before paint. This hook handles changes. */
 export function useTheme() {
   const stored = useStored<Theme>(readTheme, 'light')
   const [picked, setPicked] = useState<Theme | null>(null)

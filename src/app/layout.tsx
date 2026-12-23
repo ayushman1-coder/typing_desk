@@ -3,6 +3,7 @@ import { connection } from 'next/server'
 import Script from 'next/script'
 import { headers } from 'next/headers'
 import { Anek_Devanagari, Anek_Latin, Spline_Sans_Mono } from 'next/font/google'
+import { BOOT_SCRIPT } from '../lib/bootScript'
 import { SITE } from '../lib/site'
 import { PwaRegister } from '../components/PwaRegister'
 import './globals.css'
@@ -108,7 +109,12 @@ export default async function RootLayout({
       <head>
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />
         <link rel="apple-touch-icon" href="/icon-192.png" />
-        <Script src="/theme-boot.js" strategy="beforeInteractive" nonce={nonce} />
+        {/* The browser hides the nonce from scripts, so React would see a difference. */}
+        <script
+          nonce={nonce}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }}
+        />
         <Script
           src="https://accounts.google.com/gsi/client"
           strategy="afterInteractive"
