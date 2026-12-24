@@ -4,12 +4,11 @@
 /* Set before paint by src/lib/bootScript.ts when this browser has saved runs. */
 @custom-variant returning (&:where(.returning, .returning *));
 
-/* inline: a block such as .sun-block can swap the colours for everything inside it. */
 @theme inline {
-  --font-display: var(--font-anek), var(--font-anek-deva), system-ui, sans-serif;
-  --font-sans: var(--font-anek), var(--font-anek-deva), system-ui, sans-serif;
-  --font-mono: var(--font-spline-mono), ui-monospace, monospace;
-  --font-deva: var(--font-anek-deva), var(--font-anek), sans-serif;
+  --font-display: var(--font-geist), var(--font-plex-deva), system-ui, sans-serif;
+  --font-sans: var(--font-geist), var(--font-plex-deva), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-deva: var(--font-plex-deva), var(--font-geist), sans-serif;
 
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
@@ -28,112 +27,64 @@
   --color-on-strong: var(--on-strong);
   --color-desk: var(--desk);
   --color-sun: var(--sun);
-  --color-train: var(--train);
-  --color-night: #10123a;
+  --color-side: var(--side);
+  --color-night: #000000;
 }
 
-/* Day: white page, sky-blue panels, a yellow sign and an orange train. */
+/* Grey surfaces. Yellow is only the next key, green is good, red is a mistake. */
 :root {
-  --ink: #10123a;
-  --ink-soft: #4d5275;
-  --mist: #ffffff;
-  --fog: #cdd6ff;
-  --brand: #1f3bff;
-  --brand-strong: #1429c9;
-  --brand-deep: #1023a3;
-  --amber: #8f5300;
-  --coral: #cf1330;
-  --correct: #067647;
-  --wrong: #cf1330;
-  --pending: #5a5f82;
-  --edge: #bfdcf4;
-  --panel: #e8f5ff;
-  --panel-muted: #ffffff;
+  --ink: #171717;
+  --ink-soft: #5f5f5f;
+  --mist: #171717;
+  --fog: #5f5f5f;
+  --brand: #171717;
+  --brand-strong: #3a3a3a;
+  --amber: #8a5a00;
+  --coral: #c22f3c;
+  --correct: #0b7a4b;
+  --wrong: #c22f3c;
+  --pending: #6b6b6b;
+  --edge: #e2e2e2;
+  --panel: #ffffff;
+  --panel-muted: #f5f5f5;
   --on-strong: #ffffff;
-  --desk: #ffffff;
-  --sun: #ffd02e;
-  --sun-deep: #e0a800;
-  --train: #ff5a1f;
-  --train-deep: #d63f08;
-  --key-face: #ffffff;
-  --key-edge: #cbe3f6;
-  --key-shadow: #b3d4ee;
-  --radius-panel: 1.5rem;
-  --radius-control: 0.875rem;
-
-  --sky-top: #4fbdff;
-  --sky-low: #d3f0ff;
-  --orb: #fff3b0;
-  --cloud: #ffffff;
-  --city-far: #a7dbfa;
-  --city-near: #74bcec;
-  --city-window: #d9f2ff;
-  --hill: #35b37e;
-  --ground: #1f9a69;
-  --deck: #f2f6fb;
-  --deck-shade: #c3d0e2;
-  --rail: #6d7a99;
-  --stars: 0;
-  --beam: 0;
+  --desk: #fafafa;
+  --side: #ffffff;
+  --sun: #f3bd3e;
+  --sun-deep: #d99a0b;
+  --key-top: #ffffff;
+  --key-low: #f1f1f1;
+  --key-edge: #d6d6d6;
+  --key-light: #ffffff;
+  --key-drop: rgb(0 0 0 / 0.1);
   color-scheme: light;
 }
 
-/* Night: the same line after dark, with the city lights on. */
 .dark {
-  --ink: #f3f5ff;
-  --ink-soft: #b9bfe8;
-  --mist: #f3f5ff;
-  --fog: #b9bfe8;
-  --brand: #8fb6ff;
-  --brand-strong: #bcd3ff;
-  --brand-deep: #4a6fc4;
-  --amber: #ffc861;
-  --coral: #ff9d9d;
-  --correct: #6fe3aa;
-  --wrong: #ff9d9d;
-  --pending: #a9b0de;
-  --edge: #353b82;
-  --panel: #171a48;
-  --panel-muted: #232865;
-  --on-strong: #0c0e2e;
-  --desk: #0c0e2e;
-  --key-face: #262b6c;
-  --key-edge: #3a4192;
-  --key-shadow: #05061c;
-
-  --sky-top: #0b0d33;
-  --sky-low: #30358c;
-  --orb: #f5f2e4;
-  --cloud: #272c72;
-  --city-far: #23286f;
-  --city-near: #171a52;
-  --city-window: #ffd02e;
-  --hill: #12323f;
-  --ground: #0b2431;
-  --deck: #4c5499;
-  --deck-shade: #30367a;
-  --rail: #8d96d8;
-  --stars: 1;
-  --beam: 1;
+  --ink: #ededed;
+  --ink-soft: #a0a0a0;
+  --mist: #ededed;
+  --fog: #a0a0a0;
+  --brand: #ededed;
+  --brand-strong: #ffffff;
+  --amber: #f3bd3e;
+  --coral: #f2777f;
+  --correct: #4cc38a;
+  --wrong: #f2777f;
+  --pending: #8c8c8c;
+  --edge: #2b2b2b;
+  --panel: #191919;
+  --panel-muted: #222222;
+  --on-strong: #111111;
+  --desk: #131313;
+  --side: #0e0e0e;
+  --sun-deep: #d99a0b;
+  --key-top: #2b2b2b;
+  --key-low: #1e1e1e;
+  --key-edge: #383838;
+  --key-light: rgb(255 255 255 / 0.09);
+  --key-drop: rgb(0 0 0 / 0.55);
   color-scheme: dark;
-}
-
-/* A solid yellow block. Its colours stay the same day and night. */
-.sun-block {
-  --ink: #10123a;
-  --ink-soft: #3d3a2a;
-  --pending: #3d3a2a;
-  --brand: #10123a;
-  --brand-strong: #2a2e6b;
-  --brand-deep: #000000;
-  --on-strong: #ffffff;
-  --edge: #10123a;
-  --panel: #ffd02e;
-  --panel-muted: #ffe58a;
-  --coral: #a30d22;
-  --correct: #10123a;
-  background: var(--sun);
-  color: var(--ink);
 }
 
 @layer base {
@@ -149,10 +100,17 @@
     margin: 0;
     min-height: 100dvh;
     font-family: var(--font-sans);
-    font-size: 1.0625rem;
+    font-size: 1rem;
     color: var(--ink);
     background-color: var(--desk);
-    line-height: 1.5;
+    line-height: 1.55;
+  }
+
+  /* The menu stands on the left from 1024px. */
+  @media (min-width: 1024px) {
+    body:has(.side) {
+      padding-left: 15rem;
+    }
   }
 
   button,
@@ -167,56 +125,96 @@
   }
 
   :focus-visible {
-    outline: 3px solid var(--brand);
-    outline-offset: 3px;
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  /* Headlines: wide and heavy. Hindi has no wide cut, so it only gets the weight. */
   .title {
-    font-weight: 800;
-    font-stretch: 118%;
-    letter-spacing: -0.02em;
-    line-height: 1.02;
-    text-wrap: balance;
+    font-weight: 400;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
+  }
+
+  h2.title,
+  h3.title {
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
   }
 
   [lang='hi'] .title {
     letter-spacing: 0;
-    line-height: 1.2;
+    line-height: 1.35;
   }
 
   .big-number {
-    font-weight: 800;
-    font-stretch: 112%;
-    letter-spacing: -0.03em;
-    line-height: 0.95;
-    font-variant-numeric: tabular-nums;
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    line-height: 1;
   }
 
-  .desk-panel {
+  /* Small second-line facts: counts, dates, comparisons. */
+  .fine {
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    letter-spacing: -0.01em;
+  }
+
+  [lang='hi'] .fine {
+    font-family: var(--font-sans);
+  }
+
+  .desk-panel,
+  .sun-block {
+    border: 1px solid var(--edge);
+    border-radius: 0.875rem;
     background: var(--panel);
-    border-radius: var(--radius-panel);
   }
 
-  /* Buttons press down like keys. */
+  .side-link {
+    display: flex;
+    min-height: 2.75rem;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0 0.75rem;
+    border: 1px solid transparent;
+    border-radius: 0.625rem;
+    color: var(--ink-soft);
+    transition: color 0.12s ease;
+  }
+
+  .side-link:hover {
+    color: var(--ink);
+  }
+
+  .side-link[aria-current] {
+    border-color: var(--edge);
+    background: var(--panel-muted);
+    color: var(--ink);
+  }
+
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 2.875rem;
-    padding: 0.35rem 1.25rem;
-    border-radius: 0.9rem;
+    min-height: 2.75rem;
+    padding: 0.35rem 1.125rem;
+    border-radius: 0.625rem;
     font-size: 1rem;
-    font-weight: 700;
+    font-weight: 500;
     line-height: 1.2;
     text-align: center;
     transition:
-      transform 0.08s ease,
-      box-shadow 0.08s ease,
+      transform 0.1s ease,
       background-color 0.12s ease;
+  }
+
+  .btn:active:not(:disabled) {
+    transform: scale(0.96);
   }
 
   .btn:disabled {
@@ -227,7 +225,6 @@
   .btn-main {
     background: var(--brand);
     color: var(--on-strong);
-    box-shadow: 0 4px 0 var(--brand-deep);
   }
 
   .btn-main:hover:not(:disabled) {
@@ -235,31 +232,18 @@
   }
 
   .btn-plain {
+    border: 1px solid var(--edge);
     background: var(--panel-muted);
     color: var(--ink);
-    box-shadow:
-      inset 0 0 0 2px var(--edge),
-      0 4px 0 var(--edge);
   }
 
   .btn-plain:hover:not(:disabled) {
-    background: var(--panel);
-  }
-
-  .btn-main:active:not(:disabled) {
-    transform: translateY(4px);
-    box-shadow: 0 0 0 var(--brand-deep);
-  }
-
-  .btn-plain:active:not(:disabled) {
-    transform: translateY(4px);
-    box-shadow: inset 0 0 0 2px var(--edge);
+    background: var(--edge);
   }
 
   .btn-danger {
-    background: transparent;
+    border: 1px solid var(--coral);
     color: var(--coral);
-    box-shadow: inset 0 0 0 2px var(--coral);
   }
 
   .btn-danger:hover:not(:disabled) {
@@ -269,57 +253,55 @@
   /* One choice out of a few. */
   .chip {
     min-height: 2.75rem;
-    padding: 0.4rem 1rem;
-    border-radius: 0.85rem;
-    background: var(--panel);
-    color: var(--ink);
+    padding: 0.4rem 0.875rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.625rem;
+    background: transparent;
+    color: var(--ink-soft);
     font-size: 1rem;
-    font-weight: 600;
     line-height: 1.25;
     text-align: left;
-    transition: background-color 0.12s ease;
-  }
-
-  .desk-panel .chip {
-    background: var(--panel-muted);
+    transition:
+      color 0.12s ease,
+      background-color 0.12s ease;
   }
 
   .chip:hover:not(:disabled) {
-    box-shadow: inset 0 0 0 2px var(--brand);
+    color: var(--ink);
+    background: var(--panel-muted);
   }
 
   .chip:disabled {
     cursor: not-allowed;
-    color: var(--pending);
-    opacity: 0.65;
+    opacity: 0.55;
   }
 
-  .chip[aria-pressed='true'],
-  .desk-panel .chip[aria-pressed='true'] {
-    background: var(--brand);
-    color: var(--on-strong);
+  .chip[aria-pressed='true'] {
+    border-color: var(--ink);
+    background: var(--panel-muted);
+    color: var(--ink);
   }
 
   .field {
-    min-height: 2.875rem;
-    padding: 0.35rem 0.9rem;
-    border: 2px solid var(--edge);
-    border-radius: 0.9rem;
+    min-height: 2.75rem;
+    padding: 0.35rem 0.875rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.625rem;
     background: var(--panel-muted);
     color: var(--ink);
     font-size: 1rem;
   }
 
   .link {
-    color: var(--brand);
-    font-weight: 700;
+    color: var(--ink);
     text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 3px;
+    text-decoration-color: var(--pending);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
   }
 
   .link:hover {
-    color: var(--brand-strong);
+    text-decoration-color: var(--ink);
   }
 }
 
@@ -327,18 +309,6 @@
   from {
     opacity: 0;
     transform: translateY(6px);
-  }
-}
-
-@keyframes train-in {
-  from {
-    translate: -18rem 0;
-  }
-}
-
-@keyframes sign-in {
-  from {
-    transform: translateY(35%) scale(0.85);
   }
 }
 
@@ -352,20 +322,12 @@
   animation: rise-in 0.28s ease-out both;
 }
 
-.train-in {
-  animation: train-in 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-
-.sign-in {
-  animation: sign-in 0.45s cubic-bezier(0.2, 1.5, 0.4, 1);
-}
-
 /* The yellow block glides from letter to letter. */
 .type-cursor {
   position: absolute;
   left: 0;
   top: 0;
-  border-radius: 0.4rem;
+  border-radius: 0.25rem;
   background: var(--sun);
   transition:
     transform 0.09s ease-out,
@@ -378,14 +340,13 @@
 
 .typed-ok {
   color: var(--ink);
-  font-weight: 600;
 }
 
 .typed-bad {
   border-radius: 0.25rem;
   background: color-mix(in srgb, var(--wrong) 20%, transparent);
   color: var(--wrong);
-  box-shadow: inset 0 -3px 0 var(--wrong);
+  box-shadow: inset 0 -2px 0 var(--wrong);
 }
 
 /* Three lines of text, so the keys stay in view. */
@@ -393,67 +354,20 @@
   height: 5.25em;
 }
 
-.band {
-  height: 11.5rem;
+/* How much of the text is done. */
+.track {
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--edge);
 }
 
-.band-text {
-  padding-top: 1.5rem;
-}
-
-.train-size {
-  width: 32rem;
-}
-
-.band-hero {
-  height: calc(17.5rem + var(--taller, 0rem));
-}
-
-/* Hindi letters need more room above and below. */
-html[lang='hi'] {
-  --taller: 1.5rem;
-}
-
-.returning .band-hero {
-  height: 11.5rem;
-}
-
-@media (max-height: 780px) {
-  .band,
-  .returning .band-hero {
-    height: 8.75rem;
-  }
-
-  .band-hero {
-    height: calc(15rem + var(--taller, 0rem));
-  }
-
-  .band-text {
-    padding-top: 0.9rem;
-  }
-
-  .train-size {
-    width: 24rem;
-  }
-}
-
-@media (max-width: 640px) {
-  .band,
-  .returning .band-hero {
-    height: 9.5rem;
-  }
-
-  .band-hero {
-    height: calc(18rem + var(--taller, 0rem));
-  }
-
-  .band-text {
-    padding-top: 1rem;
-  }
-
-  .train-size {
-    width: 20rem;
-  }
+.track > span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: var(--ink);
+  transition: transform 0.15s ease-out;
 }
 
 .plan-details > summary {
@@ -470,8 +384,8 @@ html[lang='hi'] {
   height: 0.6rem;
   margin-right: 0.35rem;
   flex-shrink: 0;
-  border-right: 3px solid var(--ink);
-  border-bottom: 3px solid var(--ink);
+  border-right: 1.5px solid var(--ink-soft);
+  border-bottom: 1.5px solid var(--ink-soft);
   transform: rotate(45deg);
   transition: transform 0.15s ease;
 }
@@ -480,50 +394,49 @@ html[lang='hi'] {
   transform: rotate(225deg);
 }
 
+/* Matte keys: light from above, a thin edge, a soft drop. */
 .keycap {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 0;
-  height: 2.75rem;
-  border-radius: 0.7rem;
-  background: var(--key-face);
+  height: 2.875rem;
+  border: 1px solid var(--key-edge);
+  border-radius: 0.5rem;
+  background: linear-gradient(var(--key-top), var(--key-low));
   color: var(--ink);
-  font-size: 1.125rem;
-  font-weight: 700;
+  font-size: 1rem;
   text-transform: uppercase;
   box-shadow:
-    inset 0 0 0 2px var(--key-edge),
-    0 4px 0 var(--key-shadow);
+    inset 0 1px 0 var(--key-light),
+    0 2px 3px var(--key-drop);
   transition:
     transform 0.06s ease,
-    box-shadow 0.06s ease,
-    background-color 0.1s ease;
+    box-shadow 0.06s ease;
 }
 
 .keycap-locked {
+  border-color: var(--edge);
   background: transparent;
   color: var(--pending);
-  box-shadow: inset 0 0 0 2px var(--edge);
+  box-shadow: none;
 }
 
 .keycap-soon {
+  border: 1px dashed var(--ink-soft);
   color: var(--ink);
-  box-shadow: inset 0 0 0 2px var(--train);
 }
 
 .keycap-next {
-  background: var(--sun);
-  color: #10123a;
-  box-shadow: 0 4px 0 var(--sun-deep);
+  border-color: var(--sun-deep);
+  background: linear-gradient(#f8cd62, var(--sun));
+  color: #161616;
 }
 
 .keycap-pressed {
-  transform: translateY(4px);
-  background: var(--brand);
-  color: var(--on-strong);
-  box-shadow: none;
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 3px var(--key-drop);
 }
 
 .font-typing {
@@ -537,8 +450,7 @@ html[lang='hi'] {
 
 @media (max-height: 780px) {
   .keycap {
-    height: 2.35rem;
-    border-radius: 0.6rem;
+    height: 2.4rem;
   }
 }
 
@@ -546,7 +458,7 @@ html[lang='hi'] {
   .keycap {
     height: 2.35rem;
     font-size: 0.95rem;
-    border-radius: 0.5rem;
+    border-radius: 0.4rem;
   }
 }
 

@@ -24,8 +24,9 @@ type Props = {
 }
 
 const round =
-  'inline-flex h-11 w-11 items-center justify-center rounded-[0.9rem] text-ink transition hover:bg-panel'
+  'inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-panel hover:text-ink'
 
+/** A bar at the top on phones. From 1024px the same bar stands on the left as the menu. */
 export function TopBar({ uiLang, sound, onLang, account }: Props) {
   const copy = t(uiLang)
   const pathname = usePathname()
@@ -36,30 +37,26 @@ export function TopBar({ uiLang, sound, onLang, account }: Props) {
 
   return (
     <>
-      <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:px-6">
-        <Link href="/" className="min-h-11 flex items-center gap-2.5 text-ink">
+      <header className="side flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-6 lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:w-60 lg:flex-col lg:flex-nowrap lg:items-stretch lg:border-r lg:border-edge lg:bg-side lg:px-3 lg:py-4">
+        <Link href="/" className="flex min-h-11 items-center gap-2.5 text-ink lg:px-3">
           <Logo />
-          <span className="title whitespace-nowrap text-xl">{copy.brand}</span>
+          <span className="whitespace-nowrap text-[1.0625rem] font-medium">{copy.brand}</span>
         </Link>
-        <nav aria-label={copy.sections} className="hidden flex-1 justify-center gap-1 md:flex">
+        <nav aria-label={copy.sections} className="hidden lg:mt-5 lg:flex lg:flex-col lg:gap-1">
           {SECTIONS.map(([id, href]) => (
-            <Link
-              key={id}
-              href={href}
-              aria-current={current(href)}
-              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-[0.9rem] px-3.5 font-semibold text-ink transition hover:bg-panel aria-[current]:bg-night aria-[current]:text-white dark:aria-[current]:bg-white dark:aria-[current]:text-night"
-            >
+            <Link key={id} href={href} aria-current={current(href)} className="side-link">
+              <Icon name={id} />
               {copy.nav[id]}
             </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-0.5 md:ml-0">
+        <div className="ml-auto flex items-center gap-0.5 lg:ml-0 lg:mt-auto">
           {onLang && (
             <button
               type="button"
               lang={uiLang === 'hi' ? 'en' : 'hi'}
               onClick={() => onLang(uiLang === 'hi' ? 'en' : 'hi')}
-              className="inline-flex h-11 items-center rounded-[0.9rem] px-3 font-semibold text-ink transition hover:bg-panel"
+              className="inline-flex h-11 items-center rounded-lg px-3 text-ink-soft transition-colors hover:bg-panel hover:text-ink lg:mr-auto"
               // The phone's own Hindi font, so English visitors do not download ours for one word.
               style={{ fontFamily: uiLang === 'hi' ? undefined : 'system-ui, sans-serif' }}
             >
@@ -92,18 +89,16 @@ export function TopBar({ uiLang, sound, onLang, account }: Props) {
       </header>
       <nav
         aria-label={copy.sections}
-        className="fixed inset-x-0 bottom-0 z-50 flex border-t-2 border-edge bg-desk pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 flex border-t border-edge bg-side pb-[env(safe-area-inset-bottom)] lg:hidden"
       >
         {SECTIONS.map(([id, href]) => (
           <Link
             key={id}
             href={href}
             aria-current={current(href)}
-            className="group flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold text-ink-soft aria-[current]:text-ink"
+            className="flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[13px] text-ink-soft aria-[current]:text-ink"
           >
-            <span className="flex h-7 w-12 items-center justify-center rounded-full group-aria-[current]:bg-sun group-aria-[current]:text-night">
-              <Icon name={id} />
-            </span>
+            <Icon name={id} />
             <span className="max-w-full truncate px-0.5">{copy.nav[id]}</span>
           </Link>
         ))}

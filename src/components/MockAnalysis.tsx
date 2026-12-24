@@ -21,7 +21,7 @@ export function MockAnalysis({ uiLang = 'en' }: { uiLang?: UiLang }) {
 
   return (
     <section className="desk-panel p-5 sm:p-8">
-      <h2 className="title text-2xl text-ink sm:text-3xl">{copy.mockHistory}</h2>
+      <h2 className="title text-xl text-ink">{copy.mockHistory}</h2>
       <ul className="mt-5 space-y-2">
         {rows.map((m) => (
           <li key={m.id}>
@@ -36,11 +36,11 @@ export function MockAnalysis({ uiLang = 'en' }: { uiLang?: UiLang }) {
               <span className="truncate text-ink">
                 {m.presetName}, {m.language === 'hindi' ? copy.hindi : copy.english}
               </span>
-              <span className="font-bold tabular-nums text-ink">
+              <span className="font-medium tabular-nums text-ink">
                 {m.score.netWpm} {copy.wpmShort}
               </span>
               <span className="tabular-nums text-ink-soft">{Math.min(100, m.score.errorPercent)}%</span>
-              <span className={m.score.qualified ? 'font-bold text-correct' : 'font-bold text-coral'}>
+              <span className={m.score.qualified ? 'font-medium text-correct' : 'font-medium text-coral'}>
                 {m.score.qualified ? copy.qualified : copy.notQualified}
               </span>
             </button>

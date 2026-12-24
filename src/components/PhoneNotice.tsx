@@ -15,7 +15,7 @@ export function PhoneNotice({ uiLang }: { uiLang: UiLang }) {
   return (
     <div
       role="status"
-      className="sun-block mb-6 mt-2 rounded-3xl px-5 py-4 font-medium"
+      className="sun-block mb-6 mt-2 rounded-xl px-5 py-4 font-medium"
     >
       <p>{copy.phoneNotice}</p>
       <button

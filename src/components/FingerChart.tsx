@@ -55,13 +55,13 @@ export function FingerChart({ uiLang, layout }: Props) {
               return (
                 <span
                   key={key}
-                  className={`flex min-w-0 flex-col items-center justify-center rounded-[0.6rem] border-b-4 text-ink ${
+                  className={`flex min-w-0 flex-col items-center justify-center rounded-lg border-b-4 text-ink ${
                     key === ' ' ? 'h-9 w-1/2' : 'max-w-11 flex-1'
-                  } ${layout === 'english' ? 'h-9 text-base font-bold uppercase sm:h-12 sm:text-lg' : 'h-12 text-xs sm:h-14 sm:text-sm'}`}
+                  } ${layout === 'english' ? 'h-9 text-base font-medium uppercase sm:h-12 sm:text-lg' : 'h-12 text-xs sm:h-14 sm:text-sm'}`}
                   style={{ backgroundColor: finger?.soft, borderColor: finger?.color }}
                 >
                   {labels.map((label, i) => (
-                    <span key={i} className={`leading-tight ${labels.length > 1 && i === 0 ? 'opacity-70' : 'font-semibold'}`}>
+                    <span key={i} className={`leading-tight ${labels.length > 1 && i === 0 ? 'opacity-70' : 'font-medium'}`}>
                       {layout === 'english' ? label : shown(label)}
                     </span>
                   ))}
@@ -84,7 +84,7 @@ export function FingerChart({ uiLang, layout }: Props) {
                 aria-hidden="true"
               />
               <span>
-                <span className="font-semibold text-ink">{names[id]}</span>
+                <span className="font-medium text-ink">{names[id]}</span>
                 {letters && <span className="block text-base">{letters}</span>}
               </span>
             </li>

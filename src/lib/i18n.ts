@@ -9,9 +9,7 @@ const EN = {
   keySound: 'Key sounds',
   toLight: 'Switch to light theme',
   toDark: 'Switch to dark theme',
-  signNextKey: 'Next stop',
-  signAllKeys: 'All keys',
-  signFinish: 'Finish',
+  signNextKey: 'Next keys',
   signTime: 'Time left',
   keysCount: '{n} of {m} keys',
   inARow: '{n} right in a row',
@@ -29,7 +27,7 @@ const EN = {
   startTypingTouch: 'Tap the words, then start typing.',
   boxInactiveHint: 'Click here to type again. Esc leaves the box.',
   kbCaptionLearn:
-    'Press the yellow key next. Keys with an orange ring open next, and flat keys are still locked.',
+    'Press the yellow key next. Keys with a dashed edge open next.',
   kbCaptionPractice:
     'Press the yellow key next.',
   levelLocked:
@@ -232,9 +230,7 @@ const HI: typeof EN = {
   keySound: 'कुंजी की आवाज़',
   toLight: 'हल्की थीम करें',
   toDark: 'गहरी थीम करें',
-  signNextKey: 'अगला पड़ाव',
-  signAllKeys: 'सभी कुंजियाँ',
-  signFinish: 'समाप्त',
+  signNextKey: 'अगली कुंजियाँ',
   signTime: 'बचा समय',
   keysCount: '{m} में से {n} कुंजियाँ',
   inARow: 'लगातार {n} सही',
@@ -252,7 +248,7 @@ const HI: typeof EN = {
   startTypingTouch: 'शब्दों पर टैप करें, फिर टाइप करें।',
   boxInactiveHint: 'फिर टाइप करने के लिए यहाँ क्लिक करें। Esc बॉक्स छोड़ता है।',
   kbCaptionLearn:
-    'अब पीली कुंजी दबाएँ। नारंगी घेरे वाली कुंजियाँ अगली खुलेंगी, और सपाट कुंजियाँ अभी बंद हैं।',
+    'अब पीली कुंजी दबाएँ। टूटी रेखा वाली कुंजियाँ अगली खुलेंगी।',
   kbCaptionPractice:
     'अब पीली कुंजी दबाएँ।',
   levelLocked:

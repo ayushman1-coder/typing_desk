@@ -10,7 +10,6 @@ import { AccountBar } from './AccountBar'
 import { AnalysisPanel } from './AnalysisPanel'
 import { PlanPanel } from './PlanPanel'
 import { HowItWorks } from './HowItWorks'
-import { Confetti } from './Confetti'
 import { Icon } from './Icons'
 import { KeyDetail } from './KeyDetail'
 import { LearnKeyboard } from './LearnKeyboard'
@@ -19,7 +18,6 @@ import { RealExam } from './RealExam'
 import { Results } from './Results'
 import { SiteFooter } from './SiteFooter'
 import { TopBar } from './TopBar'
-import { Sign, TrainScene } from './TrainScene'
 import { TypingArea } from './TypingArea'
 
 import {
@@ -534,7 +532,7 @@ function TypingDeskAppInner({
                       }
                       e.stopPropagation()
                     }}
-                    className="w-14 rounded-lg bg-panel-muted px-2 py-1 text-center font-bold tabular-nums text-ink"
+                    className="w-14 rounded-lg bg-panel-muted px-2 py-1 text-center font-medium tabular-nums text-ink"
                   />
                 </label>
                 <label className="flex min-h-11 items-center gap-2 rounded-[0.85rem] bg-panel px-4 font-medium text-ink">
@@ -560,7 +558,7 @@ function TypingDeskAppInner({
                       }
                       e.stopPropagation()
                     }}
-                    className="w-20 rounded-lg bg-panel-muted px-2 py-1 text-center font-bold tabular-nums text-ink"
+                    className="w-20 rounded-lg bg-panel-muted px-2 py-1 text-center font-medium tabular-nums text-ink"
                   />
                 </label>
                 {!wordsFollowMinutes && (
@@ -721,7 +719,7 @@ function TypingDeskAppInner({
               </div>
               {forceText && (
                 <p className="mt-3 text-ink-soft">
-                  <span className="font-semibold text-ink">{copy.replayMistakes}</span>
+                  <span className="font-medium text-ink">{copy.replayMistakes}</span>
                   {': '}
                   {copy.mistypedThisRun}
                 </p>
@@ -754,14 +752,14 @@ function TypingDeskAppInner({
                 </p>
                 <p>
                   {copy.openNow}:{' '}
-                  <span className="font-bold uppercase text-ink">
+                  <span className="font-medium uppercase text-ink">
                     {keyProgress.unlockedLetters.join(' ')}
                   </span>
                 </p>
                 {keyProgress.nextLetters.length > 0 && (
                   <p>
                     {copy.nextKeys}:{' '}
-                    <span className="font-bold uppercase text-ink">
+                    <span className="font-medium uppercase text-ink">
                       {keyProgress.nextLetters.join(' ')}
                     </span>
                   </p>
@@ -797,7 +795,7 @@ function TypingDeskAppInner({
           )}
           {view === 'learn' && forceText && (
             <p className="mt-3 text-ink-soft">
-              <span className="font-semibold text-ink">{copy.replayMistakes}</span>
+              <span className="font-medium text-ink">{copy.replayMistakes}</span>
               {': '}
               {copy.mistypedThisRun}
             </p>
@@ -816,84 +814,65 @@ function TypingDeskAppInner({
 
   const finished = test.status === 'finished'
   const progress = finished ? 1 : test.text.length ? test.typed.length / test.text.length : 0
-  const sign =
-    finished && test.result && test.result.counted !== false ? (
-      <Sign key="end" label={copy.signFinish}>
-        {test.result.netWpm} {copy.wpmShort}
-      </Sign>
-    ) : newKey ? (
-      <Sign key={newKey} label={copy.newKeyUnlocked}>
-        <SignKeys keys={newKey.split(' ')} />
-      </Sign>
-    ) : view === 'learn' ? (
-      <Sign
-        key="next"
-        label={keyProgress.nextLetters.length ? copy.signNextKey : copy.signAllKeys}
-      >
-        {keyProgress.nextLetters.length ? (
-          <SignKeys keys={keyProgress.nextLetters} />
-        ) : (
-          keyProgress.totalLetters
-        )}
-      </Sign>
-    ) : (
-      <Sign key="finish">{copy.signFinish}</Sign>
-    )
-
+  const headline = copy.headline.split('\n')
   const typingPanel = (
     <div
       ref={focusRef}
       data-focus-mode={focusMode ? '' : undefined}
       className={`min-w-0 ${focusMode ? 'min-h-dvh w-full overflow-y-auto bg-desk' : ''}`}
     >
-      <TrainScene
-        progress={progress}
-        trip={finished ? 'end' : `${test.burstCount}`}
-        height={view === 'learn' && !focusMode ? 'band-hero' : 'band'}
-        sign={sign}
-      >
+      <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-8 sm:pt-8">
         {!focusMode && (
-          <div className="band-text relative z-20 mx-auto w-full max-w-6xl px-4 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
             {view === 'learn' ? (
-              <>
+              <div>
                 <h1 className="title text-ink">
-                  <span className="block whitespace-pre-line text-[clamp(1.3rem,7vw,2.1rem)] returning:hidden sm:text-[3.1rem]">
-                    {copy.headline}
+                  <span className="block text-[clamp(1.6rem,7.4vw,2.25rem)] returning:hidden sm:text-[2.5rem]">
+                    <span className="block xl:inline">{headline[0]}</span>{' '}
+                    <span className="block text-ink-soft xl:inline">{headline[1]}</span>
                   </span>
-                  <span className="hidden flex-wrap items-baseline gap-x-4 returning:flex">
-                    <span className="text-3xl sm:text-4xl">{copy.nav.learn}</span>
-                    <span className="text-lg font-semibold [font-stretch:100%] tracking-normal">
+                  <span className="hidden text-3xl returning:block sm:text-4xl">
+                    {copy.nav.learn}{' '}
+                    <span className="text-ink-soft">
                       {copy.keysCount
                         .replace('{n}', String(keyProgress.unlockedCount))
                         .replace('{m}', String(keyProgress.totalLetters))}
                     </span>
                   </span>
                 </h1>
-                <p className="mt-1.5 max-w-xs text-base font-medium leading-snug text-ink returning:hidden sm:max-w-none sm:text-lg">
-                  {copy.startHere}
-                </p>
-              </>
+                <p className="mt-2.5 max-w-xl text-ink-soft returning:hidden">{copy.startHere}</p>
+              </div>
             ) : (
               <h1 className="title text-3xl text-ink sm:text-4xl">{copy.nav[view]}</h1>
             )}
+            {view === 'learn' && !finished && (newKey || keyProgress.nextLetters.length > 0) && (
+              <div className="flex items-center gap-3">
+                <p className={newKey ? 'text-correct' : 'text-ink-soft'}>
+                  {newKey ? copy.newKeyUnlocked : copy.signNextKey}
+                </p>
+                <p className="flex gap-1.5">
+                  {(newKey ? newKey.split(' ') : keyProgress.nextLetters).map((key) => (
+                    <span key={key} className="keycap w-10">
+                      {key}
+                    </span>
+                  ))}
+                </p>
+              </div>
+            )}
           </div>
         )}
-      </TrainScene>
-      {newKey && <Confetti key={newKey} />}
-
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
         {!focusMode && controls}
         <div className="sr-only" aria-live="polite" aria-atomic="true">
           {liveStatus}
         </div>
 
-        <div className="mb-2 mt-3 flex min-h-12 flex-wrap items-center gap-x-6 gap-y-2 sm:mb-3 sm:mt-4">
+        <div className="mb-2 mt-4 flex min-h-12 flex-wrap items-center gap-x-8 gap-y-2 sm:mb-3">
           {test.status !== 'finished' && (
             <>
               {!test.boxArmed ? (
-                <p className="text-xl font-bold text-amber">{copy.boxInactiveHint}</p>
+                <p className="text-amber">{copy.boxInactiveHint}</p>
               ) : test.status === 'idle' ? (
-                <p className="text-xl font-bold text-brand sm:text-2xl">
+                <p className="text-ink-soft">
                   <span className="pointer-coarse:hidden">{copy.startTypingHint}</span>
                   <span className="hidden pointer-coarse:inline">{copy.startTypingTouch}</span>
                 </p>
@@ -914,10 +893,9 @@ function TypingDeskAppInner({
                 />
               )}
               {rightInARow >= 20 && (
-                <span className="sun-block hidden items-center gap-1.5 rounded-full px-3 py-1 font-bold tabular-nums sm:inline-flex">
-                  <Icon name="practice" className="h-4 w-4" />
+                <p className="fine hidden sm:block">
                   {copy.inARow.replace('{n}', String(rightInARow))}
-                </span>
+                </p>
               )}
             </>
           )}
@@ -930,7 +908,7 @@ function TypingDeskAppInner({
                     test.reset()
                     refreshHistory()
                   }}
-                  className="min-h-11 rounded-[0.9rem] px-3 font-semibold text-ink-soft hover:bg-panel hover:text-ink"
+                  className="min-h-11 rounded-lg px-3 font-medium text-ink-soft hover:bg-panel hover:text-ink"
                 >
                   {copy.restart}
                 </button>
@@ -956,7 +934,7 @@ function TypingDeskAppInner({
                 onClick={() => void enterFocus()}
                 aria-label={copy.fullScreen}
                 title={copy.fullScreen}
-                className="hidden h-11 w-11 items-center justify-center rounded-[0.9rem] text-ink hover:bg-panel sm:inline-flex"
+                className="hidden h-11 w-11 items-center justify-center rounded-lg text-ink hover:bg-panel sm:inline-flex"
               >
                 <Icon name="expand" />
               </button>
@@ -965,7 +943,7 @@ function TypingDeskAppInner({
         </div>
 
         {test.idleSecLeft != null && test.status === 'running' && (
-          <p role="status" className="sun-block mt-3 rounded-2xl px-4 py-2.5 font-semibold">
+          <p role="status" className="sun-block mt-3 rounded-2xl px-4 py-2.5 font-medium">
             {copy.idleWarn} {test.idleSecLeft}s. {copy.continue}
           </p>
         )}
@@ -973,7 +951,7 @@ function TypingDeskAppInner({
         {test.status === 'paused' && (
           <p
             role="status"
-            className="sun-block mt-3 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5 font-semibold"
+            className="sun-block mt-3 flex flex-wrap items-center gap-3 rounded-2xl px-4 py-2.5 font-medium"
           >
             {copy.idleStop}
             <button type="button" onClick={() => test.resume()} className="btn btn-main">
@@ -984,21 +962,28 @@ function TypingDeskAppInner({
 
       {test.status !== 'finished' ? (
         <>
-          <TypingArea
-            text={test.text}
-            caret={test.caret}
-            typed={test.typed}
-            status={test.status === 'paused' ? 'paused' : test.status}
-            onBoxWidth={setBoxWidth}
-            scrollable={view === 'exam'}
-            dense={view === 'exam'}
-            emphasize={view === 'learn' || view === 'practice'}
-            inputRef={test.inputRef}
-            imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
-            composingText={test.composingText}
-            armed={test.boxArmed}
-            onFocusRequest={() => test.armBox()}
-          />
+          <div className="desk-panel overflow-hidden">
+            <div className="px-4 py-4 sm:px-7 sm:py-6">
+              <TypingArea
+                text={test.text}
+                caret={test.caret}
+                typed={test.typed}
+                status={test.status === 'paused' ? 'paused' : test.status}
+                onBoxWidth={setBoxWidth}
+                scrollable={view === 'exam'}
+                dense={view === 'exam'}
+                emphasize={view === 'learn' || view === 'practice'}
+                inputRef={test.inputRef}
+                imeLang={view === 'exam' && examLang !== 'english' ? 'hi' : 'en'}
+                composingText={test.composingText}
+                armed={test.boxArmed}
+                onFocusRequest={() => test.armBox()}
+              />
+            </div>
+            <div className="track" aria-hidden="true">
+              <span style={{ transform: `scaleX(${progress.toFixed(4)})` }} />
+            </div>
+          </div>
           {(view === 'learn' ||
             view === 'practice' ||
             (view === 'exam' && examKind === 'live' && examLang === 'english')) && (
@@ -1082,7 +1067,7 @@ function TypingDeskAppInner({
 
   return (
     <UiLangProvider lang={uiLang}>
-      <div className="flex min-h-dvh w-full min-w-0 flex-col overflow-x-clip pb-24 text-ink md:pb-0">
+      <div className="flex min-h-dvh w-full min-w-0 flex-col overflow-x-clip pb-24 text-ink lg:pb-0">
         <TopBar
           uiLang={uiLang}
           sound={typingView ? { on: soundOn, toggle: toggleSound } : undefined}
@@ -1095,17 +1080,17 @@ function TypingDeskAppInner({
         {typingView ? (
           <main>
             {view === 'exam' && (
-              <div className="mx-auto max-w-6xl px-4 sm:px-6">
+              <div className="mx-auto max-w-6xl px-4 sm:px-8">
                 <PhoneNotice uiLang={uiLang} />
               </div>
             )}
             {typingPanel}
           </main>
         ) : (
-          <main className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 sm:pt-8">
+          <main className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-8 sm:pt-8">
             {!(view === 'exam' && examPhase === 'done') && (
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                <h1 className="title text-4xl text-ink sm:text-5xl">{copy.nav[view]}</h1>
+                <h1 className="title text-2xl text-ink sm:text-4xl">{copy.nav[view]}</h1>
                 {view === 'exam' && <div className="flex gap-2">{examKindChips}</div>}
               </div>
             )}
@@ -1178,23 +1163,11 @@ function ModeChip({
   )
 }
 
-function SignKeys({ keys }: { keys: string[] }) {
-  return (
-    <span className="flex justify-center gap-1.5 pt-0.5">
-      {keys.map((key) => (
-        <span key={key} className="min-w-[1.5em] rounded-lg bg-white px-1.5 uppercase leading-[1.3]">
-          {key}
-        </span>
-      ))}
-    </span>
-  )
-}
-
 function LiveStat({ label, value }: { label: string; value: string }) {
   return (
     <p className="flex items-baseline gap-1.5 text-ink">
-      <span className="big-number text-4xl sm:text-5xl">{value}</span>
-      <span className="font-semibold text-ink-soft">{label}</span>
+      <span className="big-number text-4xl tabular-nums">{value}</span>
+      <span className="fine">{label}</span>
     </p>
   )
 }

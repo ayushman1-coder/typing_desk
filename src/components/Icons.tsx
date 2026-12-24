@@ -25,7 +25,7 @@ export function Icon({ name, className = 'h-5 w-5' }: Props & { name: IconName }
         d={PATHS[name]}
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.4"
+        strokeWidth="1.6"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
@@ -33,17 +33,13 @@ export function Icon({ name, className = 'h-5 w-5' }: Props & { name: IconName }
   )
 }
 
-/** A keycap that is also the front of the train. */
-export function Logo({ className = 'h-9 w-9' }: Props) {
+/** A keycap with the typing cursor on it. */
+export function Logo({ className = 'h-7 w-7' }: Props) {
   return (
     <svg viewBox="0 0 64 64" className={`shrink-0 ${className}`} aria-hidden="true">
-      <rect x="4" y="9" width="56" height="52" rx="16" fill="#d63f08" />
-      <rect x="4" y="3" width="56" height="52" rx="16" fill="#ff5a1f" />
-      <path d="M15 19a7 7 0 017-7h20a7 7 0 017 7v7c0 4-3 7-7 7.5-6.6.8-13.4.8-20 0-4-.5-7-3.5-7-7.5v-7z" fill="#10123a" />
-      <path d="M20 26l6-11h6l-7 13z" fill="#6fa8ff" />
-      <circle cx="19" cy="43" r="4" fill="#ffd02e" />
-      <circle cx="45" cy="43" r="4" fill="#ffd02e" />
-      <path d="M27 44h10" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
+      <rect x="4" y="4" width="56" height="56" rx="15" fill="var(--ink)" />
+      <path d="M20 45h24" stroke="var(--desk)" strokeWidth="5" strokeLinecap="round" />
+      <rect x="29" y="16" width="6" height="21" rx="3" fill="var(--sun-deep)" />
     </svg>
   )
 }

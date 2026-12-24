@@ -36,11 +36,11 @@ export function HowItWorks({ open, title, closeLabel, children, onClose }: Props
       onClick={onClose}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-xl overflow-auto rounded-[2rem] bg-desk p-6 sm:p-8"
+        className="max-h-[90dvh] w-full max-w-xl overflow-auto rounded-2xl bg-desk p-6 sm:p-8"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <h2 id="how-it-works-title" className="title text-3xl text-ink">
+          <h2 id="how-it-works-title" className="title text-2xl text-ink">
             {title}
           </h2>
           <button

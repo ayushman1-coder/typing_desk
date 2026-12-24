@@ -98,7 +98,7 @@ export function KeyDetail({ keyId, perf, lang, onClose }: Props) {
       onKeyDown={(e) => e.stopPropagation()}
     >
       <div
-        className="max-h-[90dvh] w-full max-w-xl overflow-auto rounded-[2rem] bg-desk p-6 sm:p-8"
+        className="max-h-[90dvh] w-full max-w-xl overflow-auto rounded-2xl bg-desk p-6 sm:p-8"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -130,11 +130,11 @@ export function KeyDetail({ keyId, perf, lang, onClose }: Props) {
 
         {speeds.length > 1 && (
           <section className="mt-7">
-            <h3 className="title text-2xl text-ink">
+            <h3 className="title text-xl text-ink">
               {c.speedTitle.replace('{n}', String(speeds.length))}
             </h3>
             <p className="mt-1 text-ink-soft">{c.speedHint}</p>
-            <Bars values={speeds} max={Math.max(...speeds)} color="bg-brand" />
+            <Bars values={speeds} max={Math.max(...speeds)} color="bg-pending" />
             <p className="mt-3 text-ink">
               {c.slowest
                 .replace('{a}', String(Math.round(Math.min(...speeds))))
@@ -146,9 +146,9 @@ export function KeyDetail({ keyId, perf, lang, onClose }: Props) {
 
         {recentAcc.length > 1 && (
           <section className="mt-7">
-            <h3 className="title text-2xl text-ink">{c.accTitle}</h3>
+            <h3 className="title text-xl text-ink">{c.accTitle}</h3>
             <p className="mt-1 text-ink-soft">{c.accHint}</p>
-            <Bars values={recentAcc} max={100} color="bg-train" />
+            <Bars values={recentAcc} max={100} color="bg-correct" />
           </section>
         )}
       </div>

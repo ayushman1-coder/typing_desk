@@ -13,10 +13,10 @@ const TONE: Record<string, string> = {
   spelling: 'bg-coral/20 ring-1 ring-coral/40',
   incomplete: 'bg-coral/20 ring-1 ring-coral/40',
   repeated: 'bg-amber/25 ring-1 ring-amber/40',
-  capital: 'bg-brand/20 ring-1 ring-brand/40',
-  spacing: 'bg-brand/15 ring-1 ring-brand/30',
-  punctuation: 'bg-brand/15 ring-1 ring-brand/30',
-  paragraph: 'bg-brand/15 ring-1 ring-brand/30',
+  capital: 'bg-amber/20 ring-1 ring-amber/40',
+  spacing: 'bg-amber/15 ring-1 ring-amber/30',
+  punctuation: 'bg-amber/15 ring-1 ring-amber/30',
+  paragraph: 'bg-amber/15 ring-1 ring-amber/30',
 }
 
 type Props = {
@@ -29,7 +29,7 @@ export function ExamCompare({ comparison, lang }: Props) {
   const [open, setOpen] = useState<number | null>(null)
   return (
     <section className="desk-panel p-5 sm:p-6">
-      <h2 className="title text-2xl text-ink">{copy.comparison}</h2>
+      <h2 className="title text-xl text-ink">{copy.comparison}</h2>
       <p className="mt-1 text-ink-soft">{copy.tapMistake}</p>
       <p
         className="mt-4 text-[1.0625rem] leading-9 text-ink"
@@ -48,7 +48,7 @@ export function ExamCompare({ comparison, lang }: Props) {
                   className={`mr-1 rounded-md px-1 ${TONE.extra}`}
                 >
                   {displayToken(ex.token)}
-                  <span className="ml-1 text-[13px] font-semibold">
+                  <span className="ml-1 text-[13px] font-medium">
                     {lang === 'hi' ? EXAM_MISTAKE_RULES.extra.labelHi : 'Extra'}
                   </span>
                 </button>
@@ -61,7 +61,7 @@ export function ExamCompare({ comparison, lang }: Props) {
               >
                 {displayToken(row.expected)}
                 {kinds[0] && (
-                  <span className="ml-1 text-[13px] font-semibold">
+                  <span className="ml-1 text-[13px] font-medium">
                     {lang === 'hi'
                       ? EXAM_MISTAKE_RULES[kinds[0]].labelHi
                       : EXAM_MISTAKE_RULES[kinds[0]].label}
@@ -81,7 +81,7 @@ export function ExamCompare({ comparison, lang }: Props) {
               className={`mr-1 rounded-md px-1 ${TONE.extra}`}
             >
               {displayToken(ex.token)}
-              <span className="ml-1 text-[13px] font-semibold">
+              <span className="ml-1 text-[13px] font-medium">
                 {lang === 'hi' ? EXAM_MISTAKE_RULES.extra.labelHi : 'Extra'}
               </span>
             </button>
@@ -117,7 +117,7 @@ function RuleCard({
   return (
     <div className="mt-4 rounded-2xl bg-panel-muted px-5 py-4 text-ink">
       <div className="flex items-start justify-between gap-3">
-        <p className="font-semibold">
+        <p className="font-medium">
           {lang === 'hi' ? rule.labelHi : rule.label} ({rule.severity === 'full' ? '1.0' : '0.5'})
         </p>
         <button

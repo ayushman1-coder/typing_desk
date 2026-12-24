@@ -212,25 +212,22 @@ export function tierFill(tier: StrengthTier): {
   color: string
   borderColor: string
 } {
+  const green = (share: number, color: string) => ({
+    background: `color-mix(in srgb, var(--correct) ${share}%, var(--panel-muted))`,
+    color,
+    borderColor: 'transparent',
+  })
   switch (tier) {
     case 'super-strong':
-      return { background: 'var(--brand)', color: 'var(--on-strong)', borderColor: 'transparent' }
+      return green(100, 'var(--on-strong)')
     case 'strong':
-      return {
-        background: 'color-mix(in srgb, var(--brand) 84%, var(--panel-muted))',
-        color: 'var(--on-strong)',
-        borderColor: 'transparent',
-      }
+      return green(45, 'var(--ink)')
     case 'average':
-      return {
-        background: 'color-mix(in srgb, var(--brand) 30%, var(--panel-muted))',
-        color: 'var(--ink)',
-        borderColor: 'transparent',
-      }
+      return green(18, 'var(--ink)')
     case 'weak':
-      return { background: '#ffd02e', color: '#10123a', borderColor: 'transparent' }
+      return { background: '#f3bd3e', color: '#161616', borderColor: 'transparent' }
     case 'more-weak':
-      return { background: '#ff7a47', color: '#10123a', borderColor: 'transparent' }
+      return { background: '#ee7d72', color: '#161616', borderColor: 'transparent' }
     default:
       return {
         background: 'var(--panel-muted)',

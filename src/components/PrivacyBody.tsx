@@ -126,22 +126,22 @@ export function PrivacyBody() {
     }
   }
 
-  const heading = 'title text-2xl text-ink'
+  const heading = 'title text-xl text-ink'
   return (
-    <div className="pb-24 md:pb-10">
+    <div className="pb-24 lg:pb-10">
       <TopBar uiLang={uiLang} />
       <main className="mx-auto max-w-3xl px-4 pt-6 text-[1.0625rem] sm:px-6 sm:pt-10" lang={uiLang}>
-      <h1 className="title text-4xl text-ink sm:text-5xl">{c.title}</h1>
+      <h1 className="title text-2xl text-ink sm:text-4xl">{c.title}</h1>
       <p className="mt-4 max-w-2xl text-xl text-ink-soft">{c.lead}</p>
 
       <section className="mt-8 space-y-4 leading-relaxed text-ink-soft">
         <h2 className={heading}>{c.store}</h2>
         <ul className="list-disc space-y-2 pl-5">
           <li>
-            <span className="font-semibold text-ink">{c.device}</span> {c.deviceBody}
+            <span className="font-medium text-ink">{c.device}</span> {c.deviceBody}
           </li>
           <li>
-            <span className="font-semibold text-ink">{c.cloud}</span> {c.cloudBody}
+            <span className="font-medium text-ink">{c.cloud}</span> {c.cloudBody}
           </li>
         </ul>
         <h2 className={heading}>{c.not}</h2>
@@ -166,7 +166,7 @@ export function PrivacyBody() {
       </section>
 
       <div className="desk-panel mt-10 p-6 sm:p-8">
-        <h2 className="title text-2xl text-ink">{c.del}</h2>
+        <h2 className="title text-xl text-ink">{c.del}</h2>
         <p className="mt-2 text-ink-soft">{c.delBody}</p>
         <button
           type="button"
@@ -178,7 +178,7 @@ export function PrivacyBody() {
         </button>
         {detail && (
           <p
-            className={`mt-3 font-semibold ${status === 'error' ? 'text-coral' : 'text-correct'}`}
+            className={`mt-3 font-medium ${status === 'error' ? 'text-coral' : 'text-correct'}`}
             role="status"
           >
             {detail}

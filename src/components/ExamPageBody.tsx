@@ -89,7 +89,7 @@ export function ExamPageBody({ page, lang }: { page: ExamPage; lang: UiLang }) {
   ]
 
   return (
-    <div className="pb-24 md:pb-10" lang={lang}>
+    <div className="pb-24 lg:pb-10" lang={lang}>
       <TopBar
         uiLang={lang}
         onLang={(next) => {
@@ -97,10 +97,10 @@ export function ExamPageBody({ page, lang }: { page: ExamPage; lang: UiLang }) {
           router.push(examPath(page.slug, next))
         }}
       />
-      <main className="mx-auto max-w-6xl px-4 pt-6 text-[1.0625rem] sm:px-6 sm:pt-10">
+      <main className="mx-auto max-w-6xl px-4 pt-4 sm:px-8 sm:pt-8">
         <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <div>
-            <h1 className="title text-4xl text-ink sm:text-5xl">
+            <h1 className="title text-3xl text-ink sm:text-4xl">
               {headingParts(copy.h1).map((part, i) => (
                 <Fragment key={part}>
                   {i > 0 && ' '}
@@ -111,29 +111,29 @@ export function ExamPageBody({ page, lang }: { page: ExamPage; lang: UiLang }) {
             <p className="mt-4 max-w-2xl text-xl text-ink-soft">{copy.intro}</p>
           </div>
 
-          <section className="sun-block rounded-[2rem] p-6 sm:p-8 lg:sticky lg:top-6 lg:row-span-2">
+          <section className="sun-block rounded-2xl p-6 sm:p-8 lg:sticky lg:top-6 lg:row-span-2">
             <p className="flex items-baseline gap-1.5">
-              <span className="big-number text-6xl">{preset.durationMin}</span>
-              <span className="font-semibold">{c.minutes}</span>
+              <span className="big-number text-5xl">{preset.durationMin}</span>
+              <span className="font-medium">{c.minutes}</span>
             </p>
             {page.limit && (
               <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
-                <span className="big-number text-6xl">{page.limit.value}</span>
-                <span className="font-semibold">{page.limit[lang]}</span>
+                <span className="big-number text-5xl">{page.limit.value}</span>
+                <span className="font-medium">{page.limit[lang]}</span>
               </p>
             )}
             {page.wpm.length > 0 && (
               <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
-                <span className="big-number text-6xl">{page.wpm[0]}</span>
-                <span className="font-semibold">
+                <span className="big-number text-5xl">{page.wpm[0]}</span>
+                <span className="font-medium">
                   {two ? c.wpmEnglish : c.wpm}
                 </span>
               </p>
             )}
             {page.wpm.length > 1 && (
               <p className="mt-2 flex flex-wrap items-baseline gap-x-1.5">
-                <span className="big-number text-6xl">{page.wpm[1]}</span>
-                <span className="font-semibold">
+                <span className="big-number text-5xl">{page.wpm[1]}</span>
+                <span className="font-medium">
                   {c.wpmHindi}
                 </span>
               </p>
@@ -154,21 +154,21 @@ export function ExamPageBody({ page, lang }: { page: ExamPage; lang: UiLang }) {
           </section>
 
           <section>
-            <h2 className="title text-2xl text-ink sm:text-3xl">{c.rules}</h2>
+            <h2 className="title text-xl text-ink">{c.rules}</h2>
             <dl className="mt-4 grid max-w-2xl gap-x-8 sm:grid-cols-[10rem_minmax(0,1fr)]">
               {facts.map(([name, value]) => (
                 <div key={name} className="py-2 sm:col-span-2 sm:grid sm:grid-cols-subgrid">
-                  <dt className="font-bold text-ink">{name}</dt>
+                  <dt className="font-medium text-ink">{name}</dt>
                   <dd className="text-ink">{value}</dd>
                 </div>
               ))}
             </dl>
 
-            <h2 className="title mt-10 text-2xl text-ink sm:text-3xl">{c.marking}</h2>
+            <h2 className="title mt-10 text-xl text-ink">{c.marking}</h2>
             <p className="mt-4 max-w-2xl leading-relaxed text-ink">{copy.marking}</p>
-            <p className="desk-panel mt-4 max-w-2xl px-5 py-4 font-semibold text-ink">{copy.example}</p>
+            <p className="desk-panel mt-4 max-w-2xl px-5 py-4 font-medium text-ink">{copy.example}</p>
 
-            <h2 className="title mt-10 text-2xl text-ink sm:text-3xl">{c.notes}</h2>
+            <h2 className="title mt-10 text-xl text-ink">{c.notes}</h2>
             <ul className="mt-4 max-w-2xl list-disc space-y-2 pl-5 leading-relaxed text-ink">
               {copy.notes.map((n) => (
                 <li key={n}>{n}</li>
@@ -208,11 +208,11 @@ function headingParts(h1: string): string[] {
 export function ExamPageLinks({ lang, title, skip }: { lang: UiLang; title: string; skip?: string }) {
   return (
     <section>
-      <h2 className="title text-2xl text-ink sm:text-3xl">{title}</h2>
+      <h2 className="title text-xl text-ink">{title}</h2>
       <div className="mt-5 grid gap-x-10 gap-y-7 sm:grid-cols-2 lg:grid-cols-4">
         {EXAM_GROUPS.filter((g) => g.id !== 'custom').map((group) => (
           <div key={group.id}>
-            <h3 className="font-bold text-ink-soft">{lang === 'hi' ? group.labelHi : group.label}</h3>
+            <h3 className="font-medium text-ink-soft">{lang === 'hi' ? group.labelHi : group.label}</h3>
             <ul className="mt-1">
               {EXAM_PAGES.filter((p) => p.group === group.id && p.slug !== skip).map((p) => (
                 <li key={p.slug}>

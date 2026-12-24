@@ -7,10 +7,10 @@ export const BOOT_SCRIPT = `try {
   var t =
     localStorage.getItem('typing-desk-theme') ||
     localStorage.getItem('meridian-theme')
-  var d = window.matchMedia('(prefers-color-scheme: dark)').matches
   var c = document.documentElement.classList
-  if (t === 'dark' || (!t && d)) c.add('dark')
-  // Saved runs: show the short Learn header from the first paint.
+  // The page arrives dark. Light is a choice.
+  if (t === 'light') c.remove('dark')
+  // Saved runs: show the short Learn heading from the first paint.
   var h =
     localStorage.getItem('typing-desk-history-v1') ||
     localStorage.getItem('meridian-history-v1')

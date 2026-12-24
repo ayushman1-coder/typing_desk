@@ -154,7 +154,7 @@ export function TypingArea({
     >
       {composingText && (
         <p className="mb-2 text-ink-soft">
-          Composing: <span className="font-semibold text-ink">{composingText}</span>
+          Composing: <span className="font-medium text-ink">{composingText}</span>
         </p>
       )}
       <div className="relative">
@@ -213,7 +213,7 @@ export function TypingArea({
                         data-caret={isCaret ? 'true' : undefined}
                         className={
                           isCaret
-                            ? 'text-night'
+                            ? 'text-[#161616]'
                             : typedChar == null
                               ? 'text-pending'
                               : typedChar === char

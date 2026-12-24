@@ -25,7 +25,7 @@ export function ExamPicker({ value, onChange, uiLang }: Props) {
 
   return (
     <div>
-      <label className="block text-xl font-bold text-ink">
+      <label className="block text-base font-medium text-ink">
         <span className="block">{copy.preset}</span>
         <input
           type="search"
@@ -43,7 +43,7 @@ export function ExamPicker({ value, onChange, uiLang }: Props) {
       <div className="mt-6 space-y-6">
         {groups.map((group) => (
           <div key={group.id} role="group" aria-label={uiLang === 'hi' ? group.labelHi : group.label}>
-            <p className="font-semibold text-ink-soft">
+            <p className="font-medium text-ink-soft">
               {uiLang === 'hi' ? group.labelHi : group.label}
             </p>
             <div className="mt-2 flex flex-wrap gap-2">

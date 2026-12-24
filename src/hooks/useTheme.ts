@@ -5,14 +5,12 @@ import { useStored } from './useStored'
 export type Theme = 'light' | 'dark'
 
 function readTheme(): Theme {
-  const saved = readStorage(STORAGE.theme, STORAGE.themeLegacy)
-  if (saved === 'dark' || saved === 'light') return saved
-  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  return readStorage(STORAGE.theme, STORAGE.themeLegacy) === 'light' ? 'light' : 'dark'
 }
 
 /** src/lib/bootScript.ts sets the first theme, before paint. This hook handles changes. */
 export function useTheme() {
-  const stored = useStored<Theme>(readTheme, 'light')
+  const stored = useStored<Theme>(readTheme, 'dark')
   const [picked, setPicked] = useState<Theme | null>(null)
   const theme = picked ?? stored
 

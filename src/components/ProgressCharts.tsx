@@ -29,7 +29,7 @@ export function MinuteChart({
   const d = samples.map((s, i) => `${i === 0 ? 'M' : 'L'}${x(i)},${y(s.wpm)}`).join(' ')
   return (
     <section className="desk-panel p-5 sm:p-6">
-      <h2 className="title text-2xl text-ink">{copy.minuteChart}</h2>
+      <h2 className="title text-xl text-ink">{copy.minuteChart}</h2>
       <svg
         viewBox={`0 0 ${w} ${h}`}
         className="mt-3 w-full text-ink-soft"
@@ -44,10 +44,10 @@ export function MinuteChart({
             </text>
           </g>
         ))}
-        <path d={d} fill="none" stroke="var(--brand)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={d} fill="none" stroke="var(--brand)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
         {samples.map((s, i) => (
           <g key={s.minute}>
-            <circle cx={x(i)} cy={y(s.wpm)} r="5" fill="var(--train)">
+            <circle cx={x(i)} cy={y(s.wpm)} r="3" fill="var(--ink)">
               <title>{`${s.minute}: ${s.wpm}`}</title>
             </circle>
             {i % every === 0 && (
@@ -58,7 +58,7 @@ export function MinuteChart({
           </g>
         ))}
       </svg>
-      {fatigue && <p className="mt-2 font-semibold text-ink">{copy.fatigue}</p>}
+      {fatigue && <p className="mt-2 font-medium text-ink">{copy.fatigue}</p>}
     </section>
   )
 }

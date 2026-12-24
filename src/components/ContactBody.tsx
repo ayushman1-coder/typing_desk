@@ -50,13 +50,13 @@ export function ContactBody() {
   const uiLang = useStored<UiLang>(loadUiLang, 'en')
   const c = TEXT[uiLang]
   const email = SITE.contactEmail.trim()
-  const heading = 'title text-2xl text-ink'
+  const heading = 'title text-xl text-ink'
   const body = 'leading-relaxed text-ink-soft'
   return (
-    <div className="pb-24 md:pb-10">
+    <div className="pb-24 lg:pb-10">
       <TopBar uiLang={uiLang} />
       <main className="mx-auto max-w-3xl px-4 pt-6 text-[1.0625rem] sm:px-6 sm:pt-10" lang={uiLang}>
-      <h1 className="title text-4xl text-ink sm:text-5xl">{c.title}</h1>
+      <h1 className="title text-2xl text-ink sm:text-4xl">{c.title}</h1>
       <p className="mt-4 max-w-2xl text-xl text-ink-soft">{c.lead}</p>
 
       <section className="mt-10 space-y-3">

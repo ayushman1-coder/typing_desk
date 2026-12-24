@@ -1,31 +1,30 @@
 import type { Metadata, Viewport } from 'next'
 import { connection } from 'next/server'
 import { headers } from 'next/headers'
-import { Anek_Devanagari, Anek_Latin, Spline_Sans_Mono } from 'next/font/google'
+import { Geist, Geist_Mono, IBM_Plex_Sans_Devanagari } from 'next/font/google'
 import { BOOT_SCRIPT } from '../lib/bootScript'
 import { SITE } from '../lib/site'
 import { PwaRegister } from '../components/PwaRegister'
 import './globals.css'
 
-const anek = Anek_Latin({
+const geist = Geist({
   subsets: ['latin'],
-  axes: ['wdth'],
-  variable: '--font-anek',
+  variable: '--font-geist',
   display: 'swap',
 })
 
-/** Two weights only: each Hindi file is about 90 KB. It loads when a page shows Hindi. */
-const anekDeva = Anek_Devanagari({
+/** Geist has no Hindi letters. Two weights only: each file is about 80 KB, loaded when a page shows Hindi. */
+const plexDeva = IBM_Plex_Sans_Devanagari({
   subsets: ['devanagari'],
-  weight: ['500', '800'],
-  variable: '--font-anek-deva',
+  weight: ['400', '500'],
+  variable: '--font-plex-deva',
   display: 'swap',
   preload: false,
 })
 
-const splineMono = Spline_Sans_Mono({
+const geistMono = Geist_Mono({
   subsets: ['latin'],
-  variable: '--font-spline-mono',
+  variable: '--font-geist-mono',
   display: 'swap',
 })
 
@@ -80,10 +79,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
-    { media: '(prefers-color-scheme: dark)', color: '#0c0e2e' },
-  ],
+  themeColor: '#111111',
 }
 
 /** Nonce CSP requires a request; keep the shell dynamic so scripts receive it. */
@@ -103,7 +99,7 @@ export default async function RootLayout({
       lang={headerList.get('x-page-lang') === 'hi' ? 'hi' : 'en'}
       suppressHydrationWarning
       data-scroll-behavior="smooth"
-      className={`${anek.variable} ${splineMono.variable} ${anekDeva.variable}`}
+      className={`dark ${geist.variable} ${geistMono.variable} ${plexDeva.variable}`}
     >
       <head>
         <link rel="icon" href="/icon.svg" type="image/svg+xml" />

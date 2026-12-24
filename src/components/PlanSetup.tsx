@@ -52,15 +52,15 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
       <ExamPicker value={presetId} onChange={setPresetId} uiLang={uiLang} />
 
       {!preset ? (
-        <p className="mt-8 text-lg font-semibold text-ink-soft">{text.pickFirst}</p>
+        <p className="mt-8 text-base font-medium text-ink-soft">{text.pickFirst}</p>
       ) : (
-        <div className="sun-block mt-10 space-y-7 rounded-[2rem] p-6 sm:p-9">
-          <h2 className="title text-3xl text-ink">
+        <div className="sun-block mt-10 space-y-7 rounded-2xl p-6 sm:p-9">
+          <h2 className="title text-2xl text-ink">
             {uiLang === 'hi' ? preset.nameHi : preset.name}
           </h2>
           {preset.language === 'either' && (
             <fieldset>
-              <legend className="text-lg font-bold text-ink">{text.language}</legend>
+              <legend className="text-base font-medium text-ink">{text.language}</legend>
               <div className="mt-2 flex flex-wrap gap-2">
                 {(['english', 'hindi'] as const).map((l) => (
                   <button
@@ -77,7 +77,7 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
             </fieldset>
           )}
           <fieldset>
-            <legend className="text-lg font-bold text-ink">{text.level}</legend>
+            <legend className="text-base font-medium text-ink">{text.level}</legend>
             <div className="mt-2 grid gap-2 sm:max-w-xl sm:grid-cols-2">
               {(
                 [
@@ -92,14 +92,14 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
                   onClick={() => setLevel(id)}
                   className="chip"
                 >
-                  <span className="block text-lg font-bold">{title}</span>
+                  <span className="block text-lg font-medium">{title}</span>
                   <span className="font-medium">{note}</span>
                 </button>
               ))}
             </div>
           </fieldset>
           <div>
-            <label htmlFor="plan-date" className="block text-lg font-bold text-ink">
+            <label htmlFor="plan-date" className="block text-base font-medium text-ink">
               {text.date}
             </label>
             <input
@@ -115,7 +115,7 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
               className="field mt-2 w-full sm:w-60"
             />
             {late ? (
-              <p id="plan-date-error" role="alert" className="mt-2 font-bold text-coral">
+              <p id="plan-date-error" role="alert" className="mt-2 font-medium text-coral">
                 {text.datePast}
               </p>
             ) : (

@@ -28,14 +28,12 @@ import {
 import { buildBankText, trimPassage } from '../data/examPassages'
 import { pickSamplePaper } from '../data/examSamplePapers'
 import { useStored } from '../hooks/useStored'
-import { Confetti } from './Confetti'
 import { ExamCompare } from './ExamCompare'
 import { examPath, pageForPreset } from '../data/examPages'
 import { ExamPageLinks } from './ExamPageBody'
 import { ExamPicker } from './ExamPicker'
 import { MinuteChart, detectFatigue } from './ProgressCharts'
 import { ScorecardShare } from './ScorecardShare'
-import { Sign, TrainScene } from './TrainScene'
 import {
   clearDraft,
   draftSnapshot,
@@ -414,7 +412,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
       >
         <div className="mx-auto flex min-h-0 w-full max-w-2xl flex-1 flex-col px-4 py-5 sm:px-6 sm:py-8">
           <div className="min-h-0 flex-1 overflow-y-auto">
-            <p className="text-lg font-semibold text-ink-soft">
+            <p className="text-base font-medium text-ink-soft">
               {uiLang === 'hi' ? preset.nameHi : preset.name}
             </p>
             <h2 id="exam-brief-title" className="title mt-1 text-4xl text-ink">
@@ -422,8 +420,8 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
             </h2>
             <p className="mt-3 text-lg text-ink-soft">{copy.examBriefLead}</p>
             <div className="desk-panel mt-6 px-5 py-5 sm:px-7">
-              <h3 className="text-xl font-bold text-ink">{copy.markingScheme}</h3>
-              <ul className="mt-3 list-disc space-y-2.5 pl-5 text-lg text-ink marker:text-brand">
+              <h3 className="text-base font-medium text-ink">{copy.markingScheme}</h3>
+              <ul className="mt-3 list-disc space-y-2.5 pl-5 text-ink marker:text-pending">
                 {lines.map((line) => (
                   <li key={line}>{line}</li>
                 ))}
@@ -432,7 +430,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
             {hindiExam && (
               <p className="mt-5 text-ink-soft">
                 {copy.layout}:{' '}
-                <span className="font-semibold text-ink">
+                <span className="font-medium text-ink">
                   {layout === 'remington' ? copy.remington : copy.inscript}
                 </span>
                 . {copy.hindiKeyboardHint}
@@ -471,7 +469,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
           <p data-exam-clock className="big-number text-4xl text-ink">
             {formatClock(left)}
           </p>
-          <p className="order-last w-full truncate font-semibold text-ink-soft sm:order-none sm:w-auto">
+          <p className="order-last w-full truncate font-medium text-ink-soft sm:order-none sm:w-auto">
             {uiLang === 'hi' ? preset.nameHi : preset.name}
           </p>
           <button type="button" onClick={() => setConfirmSubmit(true)} className="btn btn-main">
@@ -480,7 +478,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
         </div>
         {confirmSubmit && (
           <div className="sun-block px-4 py-4 sm:px-6" role="dialog" aria-modal="true" aria-labelledby="submit-confirm-title">
-            <p id="submit-confirm-title" className="text-lg font-semibold">
+            <p id="submit-confirm-title" className="text-lg font-medium">
               {copy.submitConfirm}{' '}
               {!finishedPassage(passage, typed) &&
                 copy.submitUnfinished.replace('{min}', String(durationMin))}
@@ -508,7 +506,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
         )}
         <div className="mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4 pt-3 sm:px-6">
           <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-            <p className="mb-1 shrink-0 text-base font-semibold text-ink">{copy.passage}</p>
+            <p className="mb-1 shrink-0 text-base font-medium text-ink">{copy.passage}</p>
             <div
               ref={passageRef}
               data-exam-passage
@@ -518,11 +516,11 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
               {passage}
             </div>
             {passageOverflow && (
-              <p className="mt-1 shrink-0 text-base font-semibold text-brand">{copy.passageScroll}</p>
+              <p className="mt-1 shrink-0 text-base font-medium text-ink-soft">{copy.passageScroll}</p>
             )}
           </div>
           <div className="flex min-h-[38vh] flex-1 flex-col overflow-hidden">
-            <p className="mb-1 shrink-0 text-base font-semibold text-ink">{copy.typeHere}</p>
+            <p className="mb-1 shrink-0 text-base font-medium text-ink">{copy.typeHere}</p>
             <textarea
               ref={boxRef}
               value={typed}
@@ -543,7 +541,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
               onChange={(e) =>
                 onBoxChange(e.target.value, (e.nativeEvent as InputEvent).inputType ?? '')
               }
-              className="min-h-0 w-full flex-1 resize-none rounded-2xl border-2 border-edge bg-desk p-4 text-base leading-7 text-ink outline-none focus:border-brand sm:text-[1.0625rem]"
+              className="min-h-0 w-full flex-1 resize-none rounded-2xl border border-edge bg-desk p-4 text-base leading-7 text-ink outline-none focus:border-brand sm:text-[1.0625rem]"
               style={{ fontFamily: examFont }}
             />
             {hindiExam && (
@@ -563,7 +561,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
                       }))
                       boxRef.current?.focus({ preventScroll: true })
                     }}
-                    className="min-h-10 min-w-10 rounded-xl bg-panel px-2 text-lg font-semibold text-ink hover:bg-sun hover:text-night"
+                    className="min-h-10 min-w-10 rounded-xl bg-panel px-2 text-base font-medium text-ink hover:bg-panel-muted"
                     style={{ fontFamily: examFont }}
                   >
                     {/^[\u093C\u0901]$/.test(mark) ? `\u25CC${mark}` : mark}
@@ -582,8 +580,8 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
   return (
     <div className="space-y-8">
       {draft && (
-        <div role="status" className="sun-block rounded-3xl px-5 py-4 sm:px-7">
-          <p className="text-lg font-semibold">
+        <div role="status" className="sun-block rounded-xl px-5 py-4 sm:px-7">
+          <p className="text-lg font-medium">
             {copy.draftFound.replace(
               '{exam}',
               uiLang === 'hi' ? getPreset(draft.presetId).nameHi : getPreset(draft.presetId).name,
@@ -614,20 +612,20 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
 
         <section
           ref={cardRef}
-          className="sun-block order-first scroll-mt-4 rounded-[2rem] p-6 sm:p-8 lg:sticky lg:top-6 lg:order-none"
+          className="sun-block order-first scroll-mt-4 rounded-2xl p-6 sm:p-8 lg:sticky lg:top-6 lg:order-none"
         >
           <h2 className="title text-3xl">{uiLang === 'hi' ? preset.nameHi : preset.name}</h2>
           <p className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-1">
             <span className="flex items-baseline gap-1.5">
-              <span className="big-number text-6xl">{durationMin}</span>
-              <span className="font-semibold">{copy.minutes.toLowerCase()}</span>
+              <span className="big-number text-5xl">{durationMin}</span>
+              <span className="font-medium">{copy.minutes.toLowerCase()}</span>
             </span>
             {(marking === 'ssc-net' || marking === 'ssc-error' || presetId === 'custom') && (
               <span className="flex items-baseline gap-1.5">
-                <span className="big-number text-6xl">
+                <span className="big-number text-5xl">
                   {presetId === 'custom' ? custom.maxErrorPct : maxErrorFor(preset, SCORE_CATEGORY)}%
                 </span>
-                <span className="font-semibold">
+                <span className="font-medium">
                   {copy.errorLimitField.replace(' %', '').toLowerCase()}
                 </span>
               </span>
@@ -652,7 +650,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
 
           {language === 'hindi' && (
             <div className="mt-5">
-              <p className="font-semibold">{copy.layout}</p>
+              <p className="font-medium">{copy.layout}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -708,7 +706,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
             </div>
           )}
 
-          <p className="mt-5 font-semibold">
+          <p className="mt-5 font-medium">
             {preset.backspaceCurrentWord
               ? uiLang === 'hi'
                 ? 'बैकस्पेस केवल उसी शब्द में चलता है जिसे अभी टाइप किया जा रहा है। स्पेस के बाद वह शब्द अंतिम है।'
@@ -773,30 +771,21 @@ function ExamDone({
   }, [s.qualified, onCheer])
   return (
     <div className="space-y-10">
-      {s.qualified && <Confetti />}
       <div>
-        <TrainScene
-          progress={s.qualified ? 0.86 : 0.35}
-          height="h-[20rem]"
-          className="rounded-[2rem]"
-          sign={
-            <Sign big stamp>
-              {s.qualified ? copy.qualified : copy.notQualified}
-            </Sign>
-          }
-        >
-          <h1 className="title relative z-20 max-w-[14em] px-6 pt-6 text-2xl text-ink sm:px-9 sm:pt-8 sm:text-4xl">
-            {uiLang === 'hi' ? preset.nameHi : mock.presetName}
-          </h1>
-        </TrainScene>
+        <h1 className="title text-3xl text-ink sm:text-4xl">
+          {uiLang === 'hi' ? preset.nameHi : mock.presetName}
+        </h1>
+        <p data-result className={`mt-2 text-xl ${s.qualified ? 'text-correct' : 'text-coral'}`}>
+          {s.qualified ? copy.qualified : copy.notQualified}
+        </p>
         <div className="mt-6 grid items-start gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]">
           <div>
             <p className="flex items-end gap-3 text-ink">
-              <span className="big-number text-[6rem] sm:text-[8rem]">{s.netWpm}</span>
-              <span className="pb-2 text-xl font-bold leading-tight sm:pb-4">{copy.netWpm}</span>
+              <span className="big-number text-[5rem] sm:text-[6.5rem]">{s.netWpm}</span>
+              <span className="pb-2 text-lg leading-tight text-ink-soft sm:pb-3">{copy.netWpm}</span>
             </p>
             {!s.qualified && s.failReasons.length > 0 && (
-              <p className="mt-3 text-xl font-semibold leading-snug text-ink">
+              <p className="mt-3 text-xl font-medium leading-snug text-ink">
                 {s.failReasons.join('. ')}
               </p>
             )}
@@ -840,7 +829,7 @@ function ExamDone({
                 />
               ) : null}
             </dl>
-            <p className="mt-5 border-t-2 border-edge pt-4 text-base text-ink-soft">
+            <p className="mt-5 border-t border-edge pt-4 text-base text-ink-soft">
               {s.formulaNote || copy.formulaExam}
             </p>
           </div>
@@ -884,7 +873,7 @@ function NumField({
   }
   return (
     <label className="flex items-center justify-between gap-2 rounded-2xl bg-panel-muted px-4 py-2">
-      <span className="font-semibold">
+      <span className="font-medium">
         {label}{' '}
         <span className="font-medium">
           ({min}–{max})
@@ -901,7 +890,7 @@ function NumField({
         onKeyDown={(e) => {
           if (e.key === 'Enter') commit()
         }}
-        className="w-20 rounded-xl bg-white px-2.5 py-1.5 text-right text-lg font-bold"
+        className="w-20 rounded-lg border border-edge bg-desk px-2.5 py-1.5 text-right text-lg"
       />
     </label>
   )

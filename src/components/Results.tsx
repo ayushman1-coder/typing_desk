@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect } from 'react'
-import { Confetti } from './Confetti'
 import { formatKeyLabel, type TestResult } from '../lib/stats'
 import { t, type UiLang } from '../lib/i18n'
 
@@ -59,7 +58,7 @@ export function Results({
   if (result.counted === false) {
     return (
       <section className="py-6">
-        <h2 className="title text-3xl text-ink">{copy.tooShort}</h2>
+        <h2 className="title text-2xl text-ink">{copy.tooShort}</h2>
         <p className="mt-3 max-w-xl text-lg text-ink-soft">
           {copy.notSaved}. {result.tip}
         </p>
@@ -77,7 +76,7 @@ export function Results({
   const change = (now: number, before: number) => {
     const diff = now - before
     return (
-      <span className={`ml-2 font-bold ${diff >= 0 ? 'text-correct' : 'text-coral'}`}>
+      <span className={`ml-2 font-mono text-sm ${diff >= 0 ? 'text-correct' : 'text-coral'}`}>
         {diff >= 0 ? '+' : ''}
         {diff}
       </span>
@@ -86,23 +85,22 @@ export function Results({
 
   return (
     <section className="rise-in py-2">
-      {cheer && <Confetti />}
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div>
           <h2 className="sr-only">
             {idleEnded ? copy.scoreLocked : timerEnded ? copy.timesUp : copy.certificate}
           </h2>
           <p className="flex items-end gap-3 text-ink">
-            <span className="big-number text-[7rem] sm:text-[9.5rem]">{result.netWpm}</span>
-            <span className="title pb-3 text-3xl sm:pb-5">{copy.wpmShort}</span>
+            <span className="big-number text-[5rem] sm:text-[6.5rem]">{result.netWpm}</span>
+            <span className="pb-2 text-xl text-ink-soft sm:pb-3">{copy.wpmShort}</span>
           </p>
           {newBest && (
-            <p className="sun-block mt-3 inline-block rounded-2xl px-4 py-1.5 text-lg font-bold">
+            <p className="mt-2 text-lg text-correct">
               {copy.newBest}
             </p>
           )}
           {unlockedKeys && (
-            <p role="status" className="mt-4 text-xl font-bold text-ink">
+            <p role="status" className="mt-4 text-base font-medium text-ink">
               {copy.newKeyUnlocked}:{' '}
               <span className="uppercase text-brand">
                 {unlockedKeys.replace(/[^a-z;]/gi, '').split('').join(' ')}
@@ -146,7 +144,7 @@ export function Results({
             <Stat label={copy.duration} value={duration} />
             <Stat label={copy.raw} value={String(result.rawWpm)} />
           </dl>
-          <dl className="mt-6 space-y-2 border-t-2 border-edge pt-5">
+          <dl className="mt-6 space-y-2 border-t border-edge pt-5">
             <Row label={copy.previousSession}>
               {previous ? (
                 <>
@@ -191,7 +189,7 @@ export function Results({
         <div className="mt-8 grid gap-8 sm:grid-cols-2">
           {mistyped.length > 0 && (
             <div>
-              <h3 className="text-xl font-bold text-ink">{copy.mistypedThisRun}</h3>
+              <h3 className="text-base font-medium text-ink">{copy.mistypedThisRun}</h3>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {mistyped.slice(0, 24).map((w, i) => (
                   <li key={`${w}-${i}`} className="rounded-xl bg-panel px-3 py-1.5 font-mono text-ink">
@@ -203,14 +201,14 @@ export function Results({
           )}
           {result.weakKeys.length > 0 && (
             <div>
-              <h3 className="text-xl font-bold text-ink">{copy.weakThisRun}</h3>
+              <h3 className="text-base font-medium text-ink">{copy.weakThisRun}</h3>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {result.weakKeys.map((k) => (
                   <li
                     key={k.key}
                     className="inline-flex items-center gap-2.5 rounded-xl bg-panel px-3 py-1.5"
                   >
-                    <span className="font-bold text-ink">{formatKeyLabel(k.key)}</span>
+                    <span className="font-medium text-ink">{formatKeyLabel(k.key)}</span>
                     <span className="text-ink-soft">
                       {k.misses} {k.misses === 1 ? copy.miss : copy.misses}
                     </span>
@@ -225,7 +223,7 @@ export function Results({
       <button
         type="button"
         onClick={onDiscard}
-        className="mt-8 min-h-11 font-semibold text-ink-soft underline decoration-2 underline-offset-4 hover:text-coral"
+        className="mt-8 min-h-11 font-medium text-ink-soft underline decoration-edge underline-offset-4 hover:text-coral"
       >
         {copy.discardRun}
       </button>
@@ -246,7 +244,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
       <dt className="text-ink-soft">{label}</dt>
-      <dd className="font-bold tabular-nums text-ink">{children}</dd>
+      <dd className="font-medium tabular-nums text-ink">{children}</dd>
     </div>
   )
 }

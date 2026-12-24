@@ -23,10 +23,10 @@ function AccountPageInner() {
   const signInReady = account.configured && !account.loading
 
   return (
-    <div className="pb-24 md:pb-10">
+    <div className="pb-24 lg:pb-10">
       <TopBar uiLang={uiLang} />
       <main className="mx-auto max-w-3xl px-4 pt-6 text-[1.0625rem] sm:px-6 sm:pt-10">
-      <h1 className="title text-4xl text-ink sm:text-5xl">
+      <h1 className="title text-2xl text-ink sm:text-4xl">
         {copy.accountTitle}
       </h1>
       <p className="mt-4 max-w-2xl text-xl text-ink-soft">
@@ -43,7 +43,7 @@ function AccountPageInner() {
 
       {signInReady && (
         <section className="mt-8 space-y-3 leading-relaxed text-ink-soft">
-          <h2 className="title text-2xl text-ink">
+          <h2 className="title text-xl text-ink">
             {uiLang === 'hi' ? 'क्या सिंक होता है' : 'What syncs'}
           </h2>
           <ul className="list-disc space-y-2 pl-5">

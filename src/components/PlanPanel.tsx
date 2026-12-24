@@ -38,7 +38,6 @@ import { loadHistory } from '../lib/storage'
 import { weakestKey } from '../lib/weakestKey'
 import { FingerChart } from './FingerChart'
 import { PlanSetup } from './PlanSetup'
-import { Sign, TrainScene } from './TrainScene'
 
 const NO_MOCKS: ExamMock[] = []
 const NO_RUNS: TestResult[] = []
@@ -105,18 +104,16 @@ export function PlanPanel({ uiLang }: { uiLang: UiLang }) {
 }
 
 const card = 'desk-panel p-5 sm:p-8'
-const heading = 'title text-2xl sm:text-3xl text-ink'
+const heading = 'title text-xl text-ink'
 
-/** The exam at the end of the line. The train moves on as today's tasks are done. */
-function TargetScene({
+/** The exam and the days left. */
+function TargetCard({
   target,
   uiLang,
-  progress,
   onChange,
 }: {
   target: Onboarding
   uiLang: UiLang
-  progress: number
   onChange: () => void
 }) {
   const text = PLAN_TEXT[uiLang]
@@ -124,46 +121,33 @@ function TargetScene({
   const preset = getPreset(target.presetId)
   const left = daysUntil(target.examDate)
   return (
-    <TrainScene
-      progress={progress}
-      height="h-[20rem] sm:h-[19rem]"
-      className="rounded-[2rem]"
-      sign={
-        left == null || left < 0 ? (
-          <Sign>{copy.nav.exam}</Sign>
-        ) : left === 0 ? (
-          <Sign>{text.today}</Sign>
-        ) : (
-          <Sign big>
-            <span className="big-number block text-6xl sm:text-7xl">{left}</span>
-            <span className="block text-lg sm:text-xl">{left === 1 ? text.dayLeft : text.daysLeft}</span>
-          </Sign>
-        )
-      }
-    >
-      <div className="relative z-20 max-w-xl px-5 pt-5 text-ink sm:px-8 sm:pt-7">
-        <h2 className="title text-2xl sm:text-4xl">{uiLang === 'hi' ? preset.nameHi : preset.name}</h2>
-        <p className="mt-1.5 flex flex-wrap items-center gap-x-4 font-semibold">
+    <section className={`${card} flex flex-wrap items-end justify-between gap-x-10 gap-y-5`}>
+      <div>
+        <h2 className="title text-2xl text-ink">{uiLang === 'hi' ? preset.nameHi : preset.name}</h2>
+        <p className="mt-1 flex flex-wrap items-center gap-x-4 text-ink-soft">
           <span>
             {target.language === 'hindi' ? copy.hindi : copy.english}
             {target.examDate ? `, ${formatDayMonthYear(target.examDate, uiLang)}` : ''}
           </span>
-          <button
-            type="button"
-            onClick={onChange}
-            className="min-h-11 font-bold underline decoration-2 underline-offset-4"
-          >
+          <button type="button" onClick={onChange} className="link min-h-11">
             {text.change}
           </button>
         </p>
         {left == null && (
-          <p className="max-w-xs font-medium">
+          <p className="max-w-md text-ink-soft">
             {text.noDate} {text.addDate}
           </p>
         )}
-        {left != null && left < 0 && <p className="max-w-xs font-medium">{text.passed}</p>}
+        {left != null && left < 0 && <p className="max-w-md text-ink-soft">{text.passed}</p>}
       </div>
-    </TrainScene>
+      {left === 0 && <p className="text-2xl text-ink">{text.today}</p>}
+      {left != null && left > 0 && (
+        <p className="flex items-baseline gap-2.5 text-ink">
+          <span className="big-number text-6xl sm:text-7xl">{left}</span>
+          <span className="text-ink-soft">{left === 1 ? text.dayLeft : text.daysLeft}</span>
+        </p>
+      )}
+    </section>
   )
 }
 
@@ -226,23 +210,18 @@ function TodayCard({
 
   return (
     <>
-      <TargetScene
-        target={target}
-        uiLang={uiLang}
-        progress={rows.length ? done / rows.length : 0}
-        onChange={onChange}
-      />
+      <TargetCard target={target} uiLang={uiLang} onChange={onChange} />
       <section className={card}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className={heading}>{text.tasksTitle}</h2>
-        <p className="text-lg font-bold text-ink" role="status">
+        <p className="text-base font-medium text-ink" role="status">
           {fill(text.doneOf, { n: done, m: rows.length })}
         </p>
       </div>
       {examDay ? (
-        <p className="mt-2 text-lg font-medium text-ink">{text.examDay}</p>
+        <p className="mt-2 text-base font-medium text-ink">{text.examDay}</p>
       ) : done === rows.length ? (
-        <p className="mt-2 text-lg font-bold text-correct">{text.allDone}</p>
+        <p className="mt-2 text-lg font-medium text-correct">{text.allDone}</p>
       ) : null}
 
       <ul className="mt-5 space-y-3">
@@ -268,8 +247,8 @@ function TodayCard({
                   className="-m-2 flex h-11 w-11 shrink-0 items-center justify-center"
                 >
                   <span
-                    className={`flex h-8 w-8 items-center justify-center rounded-full border-[3px] ${
-                      isDone ? 'border-night bg-sun text-night' : 'border-ink-soft'
+                    className={`flex h-6 w-6 items-center justify-center rounded-full border ${
+                      isDone ? 'border-correct bg-correct text-on-strong' : 'border-pending'
                     }`}
                   >
                     {isDone && (
@@ -287,12 +266,12 @@ function TodayCard({
                   </span>
                 </button>
                 <div className="min-w-0">
-                  <h3 className={`text-xl font-bold ${isDone ? 'text-ink-soft line-through decoration-2' : 'text-ink'}`}>
+                  <h3 className={`text-xl font-medium ${isDone ? 'text-ink-soft line-through' : 'text-ink'}`}>
                     {words.title}
                   </h3>
                   <p className="mt-0.5 text-ink-soft">{words.why}</p>
                   {progress && (
-                    <p className="mt-1 font-bold tabular-nums text-ink">
+                    <p className="mt-1 font-medium tabular-nums text-ink">
                       {fill(progress.unit === 'min' ? text.minutesOf : text.mocksOf, {
                         have: Math.min(progress.have, progress.need),
                         need: progress.need,
@@ -317,7 +296,7 @@ function TodayCard({
 
       <p className="mt-5 text-ink-soft">
         {streak.count > 0 && (
-          <span className="font-bold text-ink">
+          <span className="font-medium text-ink">
             {streak.count === 1 ? text.streakOne : fill(text.streak, { n: streak.count })}
             {'. '}
           </span>
@@ -412,9 +391,9 @@ function GapCard({
       {(marking === 'speed-only' || marking === 'epfo-correct') && (
         <p className="mt-4 text-ink-soft">{text.noErrorRule}</p>
       )}
-      <p className="mt-6 border-t-2 border-edge pt-4 text-ink-soft">
+      <p className="mt-6 border-t border-edge pt-4 text-ink-soft">
         {last.length > 0 && (
-          <span className="font-semibold text-ink">
+          <span className="font-medium text-ink">
             {last.length === 1
               ? passed
                 ? text.passedLast
@@ -464,15 +443,15 @@ function GoalRow({ goal, value, uiLang }: { goal: ExamGoal; value: number | null
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <h3 className="text-xl font-bold text-ink">{name}</h3>
+        <h3 className="text-base font-medium text-ink">{name}</h3>
         {status && (
-          <p className={`text-lg font-bold ${met ? 'text-correct' : 'text-coral'}`}>{status}</p>
+          <p className={`text-lg font-medium ${met ? 'text-correct' : 'text-coral'}`}>{status}</p>
         )}
       </div>
       <div className="relative mt-2.5 h-5 rounded-full bg-panel-muted" aria-hidden="true">
         {value != null && (
           <div
-            className={`h-full rounded-full ${met ? 'bg-correct' : 'bg-train'}`}
+            className={`h-full rounded-full ${met ? 'bg-correct' : 'bg-amber'}`}
             style={{ width: `${Math.min(100, Math.max(1.5, (value / scale) * 100))}%` }}
           />
         )}
@@ -518,7 +497,7 @@ function MistakesCard({ mocks, uiLang }: { mocks: ExamMock[]; uiLang: UiLang }) 
           return (
             <li key={row.kind} className="flex flex-wrap items-center justify-between gap-3 py-4">
               <div className="min-w-0 flex-1 basis-64">
-                <h3 className="text-xl font-bold text-ink">
+                <h3 className="text-base font-medium text-ink">
                   {uiLang === 'hi' ? rule.labelHi : rule.label}
                 </h3>
                 <p className="mt-0.5 text-ink-soft">
@@ -543,7 +522,7 @@ function MistakesCard({ mocks, uiLang }: { mocks: ExamMock[]; uiLang: UiLang }) 
           )
         })}
       </ul>
-      <p className="border-t-2 border-edge pt-3">
+      <p className="border-t border-edge pt-3">
         <Link
           href="/analysis"
           className="link inline-flex min-h-11 items-center"
@@ -569,7 +548,7 @@ function Basics({
   const text = PLAN_TEXT[uiLang]
   const hindiLayout = useStored<HindiLayout>(loadHindiLayout, 'inscript')
   const summary =
-    'flex min-h-14 cursor-pointer items-center justify-between gap-3 py-3 text-xl font-bold text-ink'
+    'flex min-h-14 cursor-pointer items-center justify-between gap-3 py-3 text-base font-medium text-ink'
   return (
     <section className={card}>
       <h2 className={heading}>{text.basicsTitle}</h2>
@@ -606,7 +585,7 @@ function Basics({
                 ] as const
               ).map(([title, lines]) => (
                 <div key={title}>
-                  <h3 className="text-lg font-bold text-ink">{title}</h3>
+                  <h3 className="text-base font-medium text-ink">{title}</h3>
                   <ul className="mt-2 list-disc space-y-1.5 pl-5 leading-relaxed text-ink-soft">
                     {lines.map((line) => (
                       <li key={line}>{line}</li>

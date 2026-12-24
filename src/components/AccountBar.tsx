@@ -76,7 +76,7 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
         text: 'signin_with',
         shape: 'rectangular',
         logo_alignment: 'left',
-        width: 220,
+        width: 212,
       })
     }
     mountButton()
@@ -110,7 +110,7 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
           />
         ) : null}
         <div className="min-w-0">
-          <p className="truncate text-base font-semibold leading-tight text-ink">{label}</p>
+          <p className="truncate text-base font-medium leading-tight text-ink">{label}</p>
           <p className="truncate text-[13px] leading-tight text-ink-soft">
             {account.syncing
               ? copy.accountSyncing
@@ -123,14 +123,14 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
           type="button"
           onClick={() => void account.syncLocalProgress()}
           disabled={account.syncing}
-          className="min-h-11 rounded-xl px-2.5 font-semibold text-brand hover:bg-panel-muted disabled:opacity-50"
+          className="min-h-11 rounded-xl px-2.5 font-medium text-brand hover:bg-panel-muted disabled:opacity-50"
         >
           {copy.accountSync}
         </button>
         <button
           type="button"
           onClick={() => void account.signOut()}
-          className="min-h-11 rounded-xl px-2.5 font-semibold text-ink-soft hover:bg-panel-muted hover:text-ink"
+          className="min-h-11 rounded-xl px-2.5 font-medium text-ink-soft hover:bg-panel-muted hover:text-ink"
         >
           {copy.accountSignOut}
         </button>
