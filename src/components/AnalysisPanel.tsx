@@ -101,7 +101,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
       {empty ? (
         <section className="sun-block rounded-2xl px-6 py-10 sm:px-10 sm:py-14">
           <h2 className="title text-2xl">{copy.emptyTitle}</h2>
-          <p className="mt-3 max-w-lg text-xl font-medium">{copy.emptyBody}</p>
+          <p className="mt-3 max-w-lg text-lg text-ink-soft">{copy.emptyBody}</p>
           <Link href="/" className="btn btn-main mt-7 text-lg">
             {copy.emptyCta}
           </Link>

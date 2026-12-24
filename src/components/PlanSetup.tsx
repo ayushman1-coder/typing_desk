@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { getPreset, type ExamLangCode, type ExamPresetId } from '../data/examPresets'
 import { localDay } from '../lib/dates'
 import { saveOnboarding, type Onboarding } from '../lib/examStorage'
@@ -25,11 +25,12 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
   const [level, setLevel] = useState<'new' | 'knows'>(current?.level ?? 'knows')
   const [late, setLate] = useState(false)
   const preset = presetId ? getPreset(presetId) : null
+  const nextRef = useRef<HTMLDivElement>(null)
 
   return (
     <form
       noValidate
-      className="max-w-4xl"
+      className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem]"
       onSubmit={(e) => {
         e.preventDefault()
         if (!preset) return
@@ -48,13 +49,26 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
         onSaved()
       }}
     >
-      {!current && <p className="mb-7 max-w-2xl text-xl leading-relaxed text-ink">{text.intro}</p>}
-      <ExamPicker value={presetId} onChange={setPresetId} uiLang={uiLang} />
+      {!current && <p className="max-w-2xl text-lg text-ink-soft lg:col-span-2">{text.intro}</p>}
+      <ExamPicker
+        value={presetId}
+        onChange={(id) => {
+          setPresetId(id)
+          // The next step can be below the list, or cut off at its end. Move to it then.
+          requestAnimationFrame(() => {
+            const top = nextRef.current?.getBoundingClientRect().top ?? 0
+            if (top < 0 || top > window.innerHeight / 2) {
+              nextRef.current?.scrollIntoView({ block: 'start' })
+            }
+          })
+        }}
+        uiLang={uiLang}
+      />
 
       {!preset ? (
-        <p className="mt-8 text-base font-medium text-ink-soft">{text.pickFirst}</p>
+        <p className="desk-panel p-6 text-ink-soft lg:sticky lg:top-6">{text.pickFirst}</p>
       ) : (
-        <div className="sun-block mt-10 space-y-7 rounded-2xl p-6 sm:p-9">
+        <div ref={nextRef} className="sun-block scroll-mt-4 space-y-6 p-6 lg:sticky lg:top-6">
           <h2 className="title text-2xl text-ink">
             {uiLang === 'hi' ? preset.nameHi : preset.name}
           </h2>
@@ -78,7 +92,7 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
           )}
           <fieldset>
             <legend className="text-base font-medium text-ink">{text.level}</legend>
-            <div className="mt-2 grid gap-2 sm:max-w-xl sm:grid-cols-2">
+            <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
               {(
                 [
                   ['new', text.levelNew, text.levelNewNote],
@@ -92,8 +106,8 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
                   onClick={() => setLevel(id)}
                   className="chip"
                 >
-                  <span className="block text-lg font-medium">{title}</span>
-                  <span className="font-medium">{note}</span>
+                  <span className="block font-medium">{title}</span>
+                  <span>{note}</span>
                 </button>
               ))}
             </div>

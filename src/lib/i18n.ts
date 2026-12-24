@@ -17,7 +17,7 @@ const EN = {
   wpmShort: 'WPM',
   correctShort: 'correct',
   emptyTitle: 'Nothing here yet',
-  emptyBody: 'Type for a minute. Your speed, weak keys and progress will show up here.',
+  emptyBody: 'Type for 15 seconds or more in Learn or Practice, then come back. Your speed and weak keys will show here. Shorter runs are not saved.',
   emptyCta: 'Start typing',
   yourProgress: 'Your progress stays on this device.',
   independent:
@@ -238,7 +238,7 @@ const HI: typeof EN = {
   wpmShort: 'WPM',
   correctShort: 'सही',
   emptyTitle: 'अभी यहाँ कुछ नहीं है',
-  emptyBody: 'एक मिनट टाइप करें। आपकी गति, कमज़ोर कुंजियाँ और प्रगति यहाँ दिखेगी।',
+  emptyBody: 'सीखें या अभ्यास में कम से कम 15 सेकंड टाइप करें, फिर यहाँ आएँ। आपकी गति और कमज़ोर कुंजियाँ यहाँ दिखेंगी। इससे छोटे रन सेव नहीं होते।',
   emptyCta: 'टाइप शुरू करें',
   yourProgress: 'आपकी प्रगति इसी उपकरण पर रहती है।',
   independent:

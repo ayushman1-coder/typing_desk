@@ -2,7 +2,7 @@ import type { UiLang } from './i18n'
 
 const EN = {
   intro: 'Pick your exam once. You then get three small tasks every day, matched to your own mistakes.',
-  pickFirst: 'Choose an exam above to continue.',
+  pickFirst: 'Choose an exam to continue.',
   language: 'Typing language',
   date: 'Exam date (leave empty if you do not know it yet)',
   datePast: 'That date has passed. Choose a coming date, or leave it empty.',
@@ -18,7 +18,7 @@ const EN = {
   daysLeft: 'days left',
   dayLeft: 'day left',
   today: 'Exam today',
-  noDate: 'No exam date yet',
+  noDate: 'No exam date yet.',
   addDate: 'Add a date to see a countdown. Mocks then come more often as it gets closer.',
   passed: 'Your exam date has passed. If you have another attempt, set the new date.',
   tasksTitle: 'Today’s tasks',
@@ -119,7 +119,7 @@ const EN = {
 
 const HI: typeof EN = {
   intro: 'एक बार अपनी परीक्षा चुनें। फिर हर दिन आपकी गलतियों के हिसाब से तीन छोटे काम मिलेंगे।',
-  pickFirst: 'आगे बढ़ने के लिए ऊपर से परीक्षा चुनें।',
+  pickFirst: 'आगे बढ़ने के लिए परीक्षा चुनें।',
   language: 'टाइपिंग की भाषा',
   date: 'परीक्षा की तारीख (पता न हो तो खाली छोड़ें)',
   datePast: 'यह तारीख बीत चुकी है। आने वाली तारीख चुनें, या खाली छोड़ें।',
@@ -135,7 +135,7 @@ const HI: typeof EN = {
   daysLeft: 'दिन बाकी',
   dayLeft: 'दिन बाकी',
   today: 'आज परीक्षा है',
-  noDate: 'परीक्षा की तारीख नहीं दी',
+  noDate: 'परीक्षा की तारीख नहीं दी।',
   addDate: 'तारीख जोड़ें तो बाकी दिन दिखेंगे। परीक्षा पास आने पर मॉक ज़्यादा मिलेंगे।',
   passed: 'आपकी परीक्षा की तारीख बीत चुकी है। अगली परीक्षा हो तो नई तारीख डालें।',
   tasksTitle: 'आज के काम',
