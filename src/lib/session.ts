@@ -13,7 +13,7 @@ export type SessionClaims = {
 
 function secretKey(): Uint8Array | null {
   const raw = process.env.AUTH_SECRET?.trim()
-  if (!raw || raw.length < 16) return null
+  if (!raw || raw.length < 32) return null
   return new TextEncoder().encode(raw)
 }
 
@@ -81,7 +81,12 @@ export function parseCookieHeader(
   if (!header) return null
   for (const part of header.split(';')) {
     const [rawKey, ...rest] = part.trim().split('=')
-    if (rawKey === name) return decodeURIComponent(rest.join('=') || '')
+    if (rawKey !== name) continue
+    try {
+      return decodeURIComponent(rest.join('='))
+    } catch {
+      return null
+    }
   }
   return null
 }

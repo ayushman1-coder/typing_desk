@@ -30,6 +30,13 @@ const MAX_TIP_LEN = 400
 const MAX_SAMPLES = 80
 const MAX_BODY_BYTES = 96 * 1024
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/** Postgres cannot store the null character. */
+function cleanText(raw: string, max: number): string {
+  return raw.replaceAll('\u0000', '').slice(0, max)
+}
+
 function sanitizeSession(raw: unknown): SessionInput | null {
   if (!raw || typeof raw !== 'object') return null
   const s = raw as Record<string, unknown>
@@ -62,15 +69,15 @@ function sanitizeSession(raw: unknown): SessionInput | null {
   }
 
   const mode =
-    typeof s.mode === 'string' ? s.mode.slice(0, MAX_MODE_LEN) : 'unknown'
-  const tip = typeof s.tip === 'string' ? s.tip.slice(0, MAX_TIP_LEN) : ''
+    typeof s.mode === 'string' ? cleanText(s.mode, MAX_MODE_LEN) : 'unknown'
+  const tip = typeof s.tip === 'string' ? cleanText(s.tip, MAX_TIP_LEN) : ''
   const weakKeys = Array.isArray(s.weakKeys)
     ? s.weakKeys
         .slice(0, 10)
         .map((w) => {
           if (!w || typeof w !== 'object') return null
           const row = w as Record<string, unknown>
-          const key = typeof row.key === 'string' ? row.key.slice(0, 8) : ''
+          const key = typeof row.key === 'string' ? cleanText(row.key, 8) : ''
           const misses = Number(row.misses)
           if (!key || !Number.isFinite(misses)) return null
           return {
@@ -83,7 +90,7 @@ function sanitizeSession(raw: unknown): SessionInput | null {
 
   return {
     id,
-    at: Math.round(at),
+    at: Math.max(0, Math.min(Date.now() + DAY_MS, Math.round(at))),
     mode,
     durationSec: Math.max(0, Math.min(86_400, Math.round(durationSec))),
     rawWpm: Math.max(0, Math.min(500, Math.round(rawWpm))),
@@ -103,9 +110,9 @@ function sanitizeKeyStat(raw: unknown): KeyStatInput | null {
   const row = raw as Record<string, unknown>
   const key =
     typeof row.key === 'string'
-      ? row.key.slice(0, 8)
+      ? cleanText(row.key, 8)
       : typeof row.key_id === 'string'
-        ? row.key_id.slice(0, 8)
+        ? cleanText(row.key_id, 8)
         : ''
   if (!key) return null
   const correct = Number(row.correct)

@@ -45,7 +45,6 @@ export async function GET(request: Request) {
       Response.json(
         {
           signedIn: true,
-          simulated: identity.simulated === true,
           stage: identity.stage,
           provider: identity.provider,
           viewer: {
@@ -75,7 +74,6 @@ export async function GET(request: Request) {
     Response.json(
       {
         signedIn: true,
-        simulated: identity.simulated === true,
         stage: identity.stage,
         provider: identity.provider,
         viewer: {

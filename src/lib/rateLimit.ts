@@ -1,6 +1,6 @@
 /**
- * In-memory sliding-window rate limiter for API routes.
- * Suitable for a single Node process; use an edge/shared store at higher scale.
+ * Sliding-window rate limiter for API routes. It counts per server instance, so with
+ * many instances running the real limit is higher than the number given.
  */
 
 type Bucket = { hits: number[] }
@@ -58,9 +58,7 @@ export function rateLimit(
  */
 export function clientKey(request: Request, suffix = ''): string {
   const platformIp =
-    request.headers.get('cf-connecting-ip')?.trim() ||
-    request.headers.get('x-vercel-forwarded-for')?.split(',')[0]?.trim() ||
-    ''
+    request.headers.get('cf-connecting-ip')?.trim() || ''
   const hops = (request.headers.get('x-forwarded-for') || '')
     .split(',')
     .map((part) => part.trim())

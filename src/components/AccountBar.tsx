@@ -27,6 +27,21 @@ declare global {
   }
 }
 
+const GOOGLE_SCRIPT = 'https://accounts.google.com/gsi/client'
+
+/** Loaded only when sign-in is offered, so nobody else's browser contacts Google. */
+function loadGoogleScript(onReady: () => void): () => void {
+  let script = document.querySelector<HTMLScriptElement>(`script[src="${GOOGLE_SCRIPT}"]`)
+  if (!script) {
+    script = document.createElement('script')
+    script.src = GOOGLE_SCRIPT
+    script.async = true
+    document.head.append(script)
+  }
+  script.addEventListener('load', onReady)
+  return () => script.removeEventListener('load', onReady)
+}
+
 type Props = {
   uiLang?: UiLang
   hideNote?: boolean
@@ -40,28 +55,21 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
 
   useEffect(() => {
     if (!configured || !clientId || signedIn) return
-    if (typeof window === 'undefined') return
-
-    let cancelled = false
-    let tries = 0
 
     const mountButton = () => {
-      if (cancelled || !buttonHost.current || !window.google?.accounts?.id) {
-        return false
-      }
+      const google = window.google?.accounts?.id
+      if (!buttonHost.current || !google) return
       buttonHost.current.replaceChildren()
-      window.google.accounts.id.initialize({
+      google.initialize({
         client_id: clientId,
         callback: (response) => {
-          if (response?.credential) {
-            void completeGoogleSignIn(response.credential)
-          }
+          if (response?.credential) void completeGoogleSignIn(response.credential)
         },
         ux_mode: 'popup',
         auto_select: false,
         cancel_on_tap_outside: true,
       })
-      window.google.accounts.id.renderButton(buttonHost.current, {
+      google.renderButton(buttonHost.current, {
         type: 'standard',
         theme: 'outline',
         size: 'large',
@@ -70,19 +78,9 @@ export function AccountBar({ uiLang = 'en', hideNote = false }: Props) {
         logo_alignment: 'left',
         width: 220,
       })
-      return true
     }
-
-    const tick = () => {
-      if (mountButton()) return
-      tries += 1
-      if (tries < 40) window.setTimeout(tick, 150)
-    }
-    tick()
-
-    return () => {
-      cancelled = true
-    }
+    mountButton()
+    return loadGoogleScript(mountButton)
   }, [clientId, completeGoogleSignIn, configured, signedIn])
 
   if (account.loading && !account.signedIn && !account.configured) {

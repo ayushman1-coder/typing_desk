@@ -1,6 +1,7 @@
 /**
  * Guards for mutating API routes: same-origin, JSON size, content-type.
  */
+import { SECURITY_HEADERS } from './securityHeaders'
 
 const DEFAULT_MAX_BYTES = 64 * 1024 // 64 KiB
 
@@ -85,6 +86,26 @@ export function sameOriginOrFail(request: Request): Response | null {
   )
 }
 
+/** Stops reading as soon as the limit is passed. Returns null when the body is too large. */
+async function readLimited(request: Request, maxBytes: number): Promise<string | null> {
+  if (Number(request.headers.get('content-length')) > maxBytes) return null
+  if (!request.body) return ''
+  const reader = request.body.getReader()
+  const decoder = new TextDecoder()
+  let size = 0
+  let text = ''
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return text + decoder.decode()
+    size += value.byteLength
+    if (size > maxBytes) {
+      await reader.cancel()
+      return null
+    }
+    text += decoder.decode(value, { stream: true })
+  }
+}
+
 export async function readJsonBody<T = unknown>(
   request: Request,
   maxBytes = DEFAULT_MAX_BYTES,
@@ -100,8 +121,8 @@ export async function readJsonBody<T = unknown>(
     }
   }
 
-  const raw = await request.text().catch(() => '')
-  if (raw.length > maxBytes) {
+  const raw = await readLimited(request, maxBytes)
+  if (raw == null) {
     return {
       ok: false,
       response: Response.json(
@@ -116,27 +137,18 @@ export async function readJsonBody<T = unknown>(
   }
 
   try {
-    return { ok: true, data: JSON.parse(raw) as T }
+    const data: unknown = JSON.parse(raw)
+    if (typeof data !== 'object' || data === null || Array.isArray(data)) throw new Error('not an object')
+    return { ok: true, data: data as T }
   } catch {
     return {
       ok: false,
       response: Response.json(
-        { error: 'bad_json', message: 'Body must be valid JSON.' },
+        { error: 'bad_json', message: 'Body must be a JSON object.' },
         { status: 400, headers: { 'cache-control': 'no-store' } },
       ),
     }
   }
-}
-
-export const SECURITY_HEADERS: Record<string, string> = {
-  'X-Content-Type-Options': 'nosniff',
-  'Referrer-Policy': 'strict-origin-when-cross-origin',
-  'X-Frame-Options': 'DENY',
-  'Permissions-Policy':
-    'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()',
-  'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
-  'Cross-Origin-Resource-Policy': 'same-origin',
-  'X-DNS-Prefetch-Control': 'off',
 }
 
 export function withSecurityHeaders(

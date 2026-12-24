@@ -14,7 +14,6 @@ export type AppPerson = {
   name: string
   picture: string
   provider: 'google'
-  simulated: boolean
   stage: IdentityStage
 }
 
@@ -27,7 +26,7 @@ function hostStage(request: Request): IdentityStage {
     request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
     request.headers.get('host')?.trim() ||
     ''
-  if (/preview/i.test(host) || process.env.VERCEL_ENV === 'preview') {
+  if (/preview/i.test(host)) {
     return 'preview'
   }
   return 'production'
@@ -54,7 +53,6 @@ export async function getAppPerson(request: Request): Promise<AppIdentity> {
     name: google.name,
     picture: google.picture ?? '',
     provider: 'google',
-    simulated: false,
     stage: hostStage(request),
   }
 }

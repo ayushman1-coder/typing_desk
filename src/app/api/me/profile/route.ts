@@ -40,7 +40,7 @@ export async function PATCH(request: Request) {
   const body = parsed.data
 
   const name =
-    typeof body.name === 'string' ? body.name.trim().slice(0, 80) : undefined
+    typeof body.name === 'string' ? body.name.replace(/\p{Cc}/gu, '').trim().slice(0, 80) : undefined
   const phone =
     typeof body.phone === 'string'
       ? body.phone.replace(/[^\d+\s()-]/g, '').trim().slice(0, 24)

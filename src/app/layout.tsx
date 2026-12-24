@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next'
 import { connection } from 'next/server'
-import Script from 'next/script'
 import { headers } from 'next/headers'
 import { Anek_Devanagari, Anek_Latin, Spline_Sans_Mono } from 'next/font/google'
 import { BOOT_SCRIPT } from '../lib/bootScript'
@@ -114,11 +113,6 @@ export default async function RootLayout({
           nonce={nonce}
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }}
-        />
-        <Script
-          src="https://accounts.google.com/gsi/client"
-          strategy="afterInteractive"
-          nonce={nonce}
         />
       </head>
       <body>

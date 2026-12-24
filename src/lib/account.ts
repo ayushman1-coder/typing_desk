@@ -177,6 +177,9 @@ export async function listSessions(sub: string, limit = 50) {
   )
 }
 
+/** Fits a Postgres integer column. */
+const MAX_COUNT = 2_000_000_000
+
 export type KeyStatInput = {
   key: string
   correct: number
@@ -200,8 +203,8 @@ export async function mergeKeyStats(sub: string, stats: KeyStatInput[]) {
     const curSamples = parseJsonArray(cur?.samples)
     const curOutcomes = parseJsonArray(cur?.outcomes)
     const next = {
-      correct: (cur?.correct ?? 0) + k.correct,
-      incorrect: (cur?.incorrect ?? 0) + k.incorrect,
+      correct: Math.min(MAX_COUNT, (cur?.correct ?? 0) + k.correct),
+      incorrect: Math.min(MAX_COUNT, (cur?.incorrect ?? 0) + k.incorrect),
       correctMs: (cur?.correct_ms ?? 0) + k.correctMs,
       samples: [...curSamples, ...k.samples].slice(-80),
       outcomes: [...curOutcomes, ...k.outcomes].slice(-80),
