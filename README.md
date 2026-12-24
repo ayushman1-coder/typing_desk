@@ -5,11 +5,11 @@ Typing practice and mock tests for Indian government exams, in English and Hindi
 **[Open Typing Desk](https://typing-desk.ayushmany845.workers.dev)**. It is free and needs no account.
 
 [![Checks](https://github.com/ayushman1-coder/typing_desk/actions/workflows/checks.yml/badge.svg)](https://github.com/ayushman1-coder/typing_desk/actions/workflows/checks.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-1f3bff)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/practice-night.png">
-  <img src="docs/screenshots/practice.png" alt="A practice round: the train moves along the track as you type" width="800">
+  <img src="docs/screenshots/practice.png" alt="A practice round: speed and accuracy above the text, and the next key in yellow on the keyboard" width="800">
 </picture>
 
 ## What it does
@@ -81,10 +81,12 @@ It is built with Next.js, React, TypeScript and Tailwind CSS.
 
 ## Contributing
 
-Bug reports, exam corrections and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). For security problems, see [SECURITY.md](SECURITY.md).
+Students are welcome to fix things here, and a first pull request is fine. [CONTRIBUTING.md](CONTRIBUTING.md) explains each step and shows which file to change.
+
+For security problems, see [SECURITY.md](SECURITY.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## License
 
 [MIT](LICENSE)
 
-The fonts are Anek Latin, Anek Devanagari and Spline Sans Mono, under the [SIL Open Font License](https://openfontlicense.org/).
+The fonts are Geist, Geist Mono and IBM Plex Sans Devanagari, under the [SIL Open Font License](https://openfontlicense.org/).

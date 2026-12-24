@@ -1,0 +1,30 @@
+name: Something does not work
+description: A page, a button, typing or a result is wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Say what you did, what you expected and what you saw. A screenshot helps.
+    validations:
+      required: true
+  - type: input
+    id: page
+    attributes:
+      label: Which page?
+      placeholder: My Plan
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Which device?
+      options: [Computer, Phone, Tablet]
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Which browser?
+      placeholder: Chrome on Windows
