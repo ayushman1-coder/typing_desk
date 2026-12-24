@@ -26,6 +26,8 @@ Hindi works from a normal English keyboard, in InScript or Remington Gail. The s
 | --- | --- |
 | ![Choosing an exam](docs/screenshots/exam.png) | ![Countdown and daily tasks](docs/screenshots/plan.png) |
 
+Typing Desk is an independent project. It is not connected with SSC, CPCT, any court or any other exam body. The passages in the mocks were written for this site.
+
 Exam rules change. Always check the official notice for your exam. If a mock is out of date, please [open an issue](https://github.com/ayushman1-coder/typing_desk/issues).
 
 ## Run it on your computer
@@ -84,3 +86,5 @@ Bug reports, exam corrections and pull requests are welcome. See [CONTRIBUTING.m
 ## License
 
 [MIT](LICENSE)
+
+The fonts are Anek Latin, Anek Devanagari and Spline Sans Mono, under the [SIL Open Font License](https://openfontlicense.org/).

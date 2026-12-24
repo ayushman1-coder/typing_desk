@@ -22,6 +22,8 @@ const EN = {
   emptyBody: 'Type for a minute. Your speed, weak keys and progress will show up here.',
   emptyCta: 'Start typing',
   yourProgress: 'Your progress stays on this device.',
+  independent:
+    'Typing Desk is an independent practice site. It is not connected with SSC, CPCT, any court or any other exam body. Exam names only show which test a mock prepares you for.',
   startTypingHint:
     'Just start typing. No click needed.',
   boxInactiveHint: 'Box inactive — click here to type again. Esc leaves the box.',
@@ -243,6 +245,8 @@ const HI: typeof EN = {
   emptyBody: 'एक मिनट टाइप करें। आपकी गति, कमज़ोर कुंजियाँ और प्रगति यहाँ दिखेगी।',
   emptyCta: 'टाइप शुरू करें',
   yourProgress: 'आपकी प्रगति इसी उपकरण पर रहती है।',
+  independent:
+    'टाइपिंग डेस्क एक स्वतंत्र अभ्यास साइट है। इसका SSC, CPCT, किसी न्यायालय या किसी और परीक्षा संस्था से कोई संबंध नहीं है। परीक्षा के नाम सिर्फ़ यह बताते हैं कि मॉक किस टेस्ट की तैयारी के लिए है।',
   startTypingHint:
     'बस टाइप करना शुरू करें। क्लिक करने की ज़रूरत नहीं।',
   boxInactiveHint: 'बॉक्स बंद है — फिर टाइप करने के लिए यहाँ क्लिक करें। Esc बॉक्स छोड़ता है।',

@@ -18,6 +18,7 @@ const TEXT = {
     report: 'Report an issue',
     email: 'Email',
     emailBody: 'For private feedback, partnerships or account questions, write to this address.',
+    about: 'About this site',
     how: 'How to contribute',
     steps: [
       'Open the repo and read the README for the steps to run it.',
@@ -35,6 +36,7 @@ const TEXT = {
     report: 'समस्या बताएँ',
     email: 'ईमेल',
     emailBody: 'निजी सुझाव, साझेदारी या खाते से जुड़े सवालों के लिए इस पते पर लिखें।',
+    about: 'इस साइट के बारे में',
     how: 'योगदान कैसे करें',
     steps: [
       'रिपॉज़िटरी खोलें और चलाने के चरणों के लिए README पढ़ें।',
@@ -97,6 +99,10 @@ export function ContactBody() {
             <li key={step}>{step}</li>
           ))}
         </ol>
+      </section>
+      <section className="mt-10 space-y-3">
+        <h2 className={heading}>{c.about}</h2>
+        <p className={body}>{t(uiLang).independent}</p>
       </section>
       <p className="mt-8">
         <Link href="/privacy" className="link">

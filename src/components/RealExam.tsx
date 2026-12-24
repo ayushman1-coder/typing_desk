@@ -735,6 +735,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
             ? 'ये नमूना अभ्यास पत्र हैं। इन्हें सूचना या कोचिंग अनुच्छेद से नहीं लिया गया है। असली अनुच्छेद परीक्षा के दिन दिए जाते हैं।'
             : 'These are original sample papers for practice. They are not copied from a notice or a coaching passage. The real passage is given on the exam day.'}
         </p>
+        <p>{copy.independent}</p>
       </div>
     </div>
   )
