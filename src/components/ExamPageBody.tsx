@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect } from 'react'
+import { Fragment, useEffect } from 'react'
 import { EXAM_PAGES, examPath, type ExamPage } from '../data/examPages'
 import { EXAM_GROUPS, getPreset } from '../data/examPresets'
 import { saveUiLang } from '../lib/examStorage'
@@ -101,10 +101,11 @@ export function ExamPageBody({ page, lang }: { page: ExamPage; lang: UiLang }) {
         <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
           <div>
             <h1 className="title text-4xl text-ink sm:text-5xl">
-              {headingParts(copy.h1).map((part) => (
-                <span key={part} className="inline-block">
-                  {part}
-                </span>
+              {headingParts(copy.h1).map((part, i) => (
+                <Fragment key={part}>
+                  {i > 0 && ' '}
+                  <span className="inline-block">{part}</span>
+                </Fragment>
               ))}
             </h1>
             <p className="mt-4 max-w-2xl text-xl text-ink-soft">{copy.intro}</p>
@@ -200,7 +201,7 @@ function headingParts(h1: string): string[] {
   const at = [/ for /, /(?<=टेस्ट,) /, / (?=typing test)/, / (?=टाइपिंग टेस्ट)/, / (?=skill test)/, / (?=कौशल परीक्षा)/]
     .map((r) => h1.search(r))
     .find((i) => i > 0)
-  return at ? [h1.slice(0, at + 1), h1.slice(at + 1)] : [h1]
+  return at ? [h1.slice(0, at), h1.slice(at + 1)] : [h1]
 }
 
 /** Links to every exam page, in the same groups as the exam list. */
