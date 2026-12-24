@@ -1,112 +1,86 @@
 # Typing Desk
 
-**Adaptive typing practice and real-exam mocks** for SSC, CPCT, High Court, railway, and other clerk and court typing exams — English and Hindi.
+Typing practice and mock tests for Indian government exams, in English and Hindi.
 
-[![Live demo](https://img.shields.io/badge/live-typing--desk.workers.dev-1f5c4a?style=flat-square)](https://typing-desk.ayushmany845.workers.dev)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
-[![Next.js](https://img.shields.io/badge/Next.js-16-black?style=flat-square)](https://nextjs.org/)
-[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?style=flat-square)](https://workers.cloudflare.com/)
+**[Open Typing Desk](https://typing-desk.ayushmany845.workers.dev)**. It is free and needs no account.
 
-**Live:** [typing-desk.ayushmany845.workers.dev](https://typing-desk.ayushmany845.workers.dev)  
-**Source:** [github.com/ayushman1-coder/typing_desk](https://github.com/ayushman1-coder/typing_desk)
+[![Checks](https://github.com/ayushman1-coder/typing_desk/actions/workflows/checks.yml/badge.svg)](https://github.com/ayushman1-coder/typing_desk/actions/workflows/checks.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-1f3bff)](LICENSE)
 
-<p align="center">
-  <img src="docs/screenshots/practice-adaptive.png" alt="Typing Desk — Adaptive practice" width="900" />
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/practice-night.png">
+  <img src="docs/screenshots/practice.png" alt="A practice round: the train moves along the track as you type" width="800">
+</picture>
 
-No account required. Progress stays in the browser. Install as a PWA for offline use after the first visit.
+## What it does
 
----
+- **Learn** starts with six keys and adds a new one when you type the old ones fast and accurately enough.
+- **Practice** has mixed words and ten chapters that go from easy to hard.
+- **Exam** has 18 mock tests, for SSC CGL and CHSL, CPCT, railways, High Courts and more. Each one uses that exam's time limit and marking rules.
+- **My Plan** counts down to your exam date and gives you three tasks a day, based on your own mistakes.
+- **Analysis** shows your speed, your accuracy and the keys you miss most.
 
-## Features
+Hindi works from a normal English keyboard, in InScript or Remington Gail. The site can be installed as an app and works offline after the first visit.
 
-| Area | What you get |
+| Exam | My Plan |
 | --- | --- |
-| **Learn** | Adaptive unlock path — words from unlocked keys (home row → full alphabet at ~95% accuracy) |
-| **Practice** | Mixed words (both upper / lower / mix) and chapter drills for speed after keys unlock |
-| **Exam** | Real-exam mocks — Start mock shows a short marking warning, then a full exam screen. Each exam uses an original sample paper at that exam’s length |
-| **Hindi** | Remington Gail + InScript typed from a normal English keyboard, Hindi UI |
-| **My Plan** | Target exam, countdown, three daily tasks, gap to qualifying, top mistakes and typing basics |
-| **Analysis** | Heatmaps, improved-this-week / still-weak keys, streaks |
-| **Optional sync** | Google Sign-In + Postgres when configured |
+| ![Choosing an exam](docs/screenshots/exam.png) | ![Countdown and daily tasks](docs/screenshots/plan.png) |
 
----
+Exam rules change. Always check the official notice for your exam. If a mock is out of date, please [open an issue](https://github.com/ayushman1-coder/typing_desk/issues).
 
-## Quick start
+## Run it on your computer
+
+You need Node.js 22.19 or newer.
 
 ```bash
+git clone https://github.com/ayushman1-coder/typing_desk.git
+cd typing_desk
 npm install
-cp .env.example .env.local   # optional — app runs without secrets
 npm run dev
 ```
 
-Open [http://localhost:3847](http://localhost:3847).
+Then open <http://localhost:3847>. No settings or keys are needed.
 
-```bash
-npm run build && npm start
-npm run selftest
-```
+| Command | What it does |
+| --- | --- |
+| `npm test` | Checks exam scoring, Hindi typing, sync and request safety |
+| `npm run typecheck` | Checks types |
+| `npm run lint` | Checks code style |
+| `npm run build` | Makes a production build |
 
----
+## Accounts (optional)
 
-## Environment
+Progress is saved in the browser. To let people sign in with Google and sync between devices, copy `.env.example` to `.env.local` and set:
 
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `GOOGLE_CLIENT_ID` | No | Google OAuth Web client ID |
-| `AUTH_SECRET` | With Google | Session cookie signing secret (≥16 chars) |
-| `DATABASE_URL` | No | Postgres URL; falls back to local in-memory DB |
+| Variable | Purpose |
+| --- | --- |
+| `GOOGLE_CLIENT_ID` | Web client ID from the [Google Cloud Console](https://console.cloud.google.com/) |
+| `AUTH_SECRET` | Signs the login cookie. Use a random value of at least 32 characters, for example from `openssl rand -base64 32` |
+| `DATABASE_URL` | Postgres address. Without it, `npm run dev` uses a local database in `.data` |
 
-Create a Web client in [Google Cloud Console](https://console.cloud.google.com/), add your origins (including `http://localhost:3847`), then set the variables on your host. **Never commit secrets.**
+## Deploy
 
----
+The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Every push to `main` goes live.
 
-## Deploy (Cloudflare Workers)
+To host your own copy, change the Worker name in `wrangler.jsonc` in both places, then run `npx wrangler login` and `npm run deploy`. Add the variables above as Worker secrets if you want accounts.
 
-Worker name: **`typing-desk`** → [typing-desk.ayushmany845.workers.dev](https://typing-desk.ayushmany845.workers.dev)
-
-```bash
-git pull
-npm install
-npx wrangler login    # once
-npm run deploy        # OpenNext build + wrangler deploy
-```
-
-Or in the Cloudflare dashboard → Workers → **typing-desk** → Settings → Builds:
-
-- Build / deploy command: `npm run deploy`
-- Branch: `main`
-
-Set Worker secrets (not in git): `GOOGLE_CLIENT_ID`, `AUTH_SECRET`, and optionally `DATABASE_URL`.
-
-Authorized JavaScript origin for Google OAuth:  
-`https://typing-desk.ayushmany845.workers.dev`
-
----
-
-## Privacy
-
-- Guest progress: browser storage only  
-- Signed-in: profile + sessions + key stats under `google:<id>`  
-- Delete cloud data from `/privacy`
-
----
-
-## Project layout
+## Project structure
 
 ```
 src/app          Pages and API routes
-src/components   UI
-src/data         Passages, presets, key unlock path
-src/lib          Scoring, storage, adaptive lessons, auth
-migrations       SQL schema
-public           Icons, PWA, OG image
-docs             Screenshots and notes
-scripts          Generators and selftests
+src/components   Interface
+src/data         Words, passages and exam rules
+src/lib          Scoring, lessons, storage and sign-in
+migrations       Database tables
+tests            Checks run by npm test
 ```
 
----
+It is built with Next.js, React, TypeScript and Tailwind CSS.
+
+## Contributing
+
+Bug reports, exam corrections and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). For security problems, see [SECURITY.md](SECURITY.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+[MIT](LICENSE)
