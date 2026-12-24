@@ -158,24 +158,6 @@ export const FINGER_KEYBOARD: string[][] = [
   [' '],
 ]
 
-export function latinNeedsShift(char: string): boolean {
-  if (char >= 'A' && char <= 'Z') return true
-  return Object.prototype.hasOwnProperty.call(SHIFT_TO_BASE, char)
-}
-
-/** Opposite-hand Shift: left-hand letters use the right Shift key. */
-export function preferredShiftKey(base: string): 'shift-l' | 'shift-r' {
-  return fingerFor(base)?.hand === 'right' ? 'shift-l' : 'shift-r'
-}
-
-export function fingerKeyLabel(key: string): string {
-  if (key === ' ') return 'space'
-  if (key === '`') return '`'
-  if (key === "'") return "'"
-  if (key === '\\') return '\\'
-  return key
-}
-
 /** Finger order for the compact legend (left → right). */
 export const FINGER_LEGEND_ORDER: FingerId[] = [
   'left-pinky',

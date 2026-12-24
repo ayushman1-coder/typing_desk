@@ -113,29 +113,9 @@ export const EXAM_MISTAKE_RULES: Record<MistakeKind, MistakeRule> = {
   },
 }
 
-export const FULL_MISTAKE_KINDS: MistakeKind[] = [
-  'omitted',
-  'substituted',
-  'extra',
-  'spelling',
-  'incomplete',
-  'repeated',
-]
-
-export const HALF_MISTAKE_KINDS: MistakeKind[] = [
-  'capital',
-  'spacing',
-  'punctuation',
-  'paragraph',
-]
-
 /** Official-notification reminder shown on every preset. */
 export const OFFICIAL_NOTICE_URL = 'https://ssc.gov.in/'
 export const CGL_NOTICE_URL =
   'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_cgl_2026.pdf'
 export const CHSL_NOTICE_URL =
   'https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_adv_chsl_2026.pdf'
-
-export function mistakeWeight(kind: MistakeKind): number {
-  return EXAM_MISTAKE_RULES[kind].severity === 'full' ? 1 : 0.5
-}

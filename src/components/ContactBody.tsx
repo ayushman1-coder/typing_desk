@@ -10,7 +10,7 @@ import { TopBar } from './TopBar'
 const TEXT = {
   en: {
     title: 'Contact',
-    lead: 'Questions, ideas or fixes for Typing Desk? Reach out here, or go straight to the open-source repo.',
+    lead: 'Questions, ideas or fixes for Typing Desk? The whole project is open on GitHub, so that is the best place to reach us.',
     source: 'Open source',
     sourceBody:
       'Typing Desk is open for contributions. Browse the code, open an issue for a bug or idea, or send a pull request to improve lessons, exams, Hindi support or the design.',
@@ -18,7 +18,6 @@ const TEXT = {
     report: 'Report an issue',
     email: 'Email',
     emailBody: 'For private feedback, partnerships or account questions, write to this address.',
-    noEmail: 'A public contact email will be listed here soon. Until then, use GitHub Issues for bugs and requests.',
     how: 'How to contribute',
     steps: [
       'Open the repo and read the README for the steps to run it.',
@@ -28,7 +27,7 @@ const TEXT = {
   },
   hi: {
     title: 'संपर्क',
-    lead: 'टाइपिंग डेस्क के लिए कोई सवाल, सुझाव या सुधार है? यहाँ संपर्क करें, या सीधे ओपन-सोर्स रिपॉज़िटरी देखें।',
+    lead: 'टाइपिंग डेस्क के लिए कोई सवाल, सुझाव या सुधार है? पूरा प्रोजेक्ट GitHub पर खुला है, इसलिए संपर्क की सबसे अच्छी जगह वही है।',
     source: 'ओपन सोर्स',
     sourceBody:
       'टाइपिंग डेस्क में कोई भी योगदान दे सकता है। कोड देखें, किसी गड़बड़ी या सुझाव के लिए इश्यू खोलें, या पाठ, परीक्षा, हिंदी या डिज़ाइन सुधारने के लिए पुल रिक्वेस्ट भेजें।',
@@ -36,7 +35,6 @@ const TEXT = {
     report: 'समस्या बताएँ',
     email: 'ईमेल',
     emailBody: 'निजी सुझाव, साझेदारी या खाते से जुड़े सवालों के लिए इस पते पर लिखें।',
-    noEmail: 'सार्वजनिक ईमेल पता जल्द यहाँ दिखेगा। तब तक गड़बड़ी और सुझाव के लिए GitHub Issues का उपयोग करें।',
     how: 'योगदान कैसे करें',
     steps: [
       'रिपॉज़िटरी खोलें और चलाने के चरणों के लिए README पढ़ें।',
@@ -82,18 +80,15 @@ export function ContactBody() {
         </div>
       </section>
 
-      <section className="mt-10 space-y-3">
-        <h2 className={heading}>{c.email}</h2>
-        <p className={body}>{email ? c.emailBody : c.noEmail}</p>
-        {email && (
-          <a
-            href={`mailto:${email}`}
-            className="btn btn-plain"
-          >
+      {email && (
+        <section className="mt-10 space-y-3">
+          <h2 className={heading}>{c.email}</h2>
+          <p className={body}>{c.emailBody}</p>
+          <a href={`mailto:${email}`} className="btn btn-plain">
             {email}
           </a>
-        )}
-      </section>
+        </section>
+      )}
 
       <section className="mt-10 space-y-3">
         <h2 className={heading}>{c.how}</h2>

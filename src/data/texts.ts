@@ -131,35 +131,6 @@ export const LEARN_LESSONS = [
 
 export type TextMode = 'practice' | 'common' | 'real' | 'learn' | 'exam'
 
-function shuffle<T>(arr: T[]): T[] {
-  const copy = [...arr]
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[copy[i], copy[j]] = [copy[j], copy[i]]
-  }
-  return copy
-}
-
-export function generateWordText(mode: 'common' | 'real', count = 80): string {
-  const pool = mode === 'common' ? COMMON_WORDS : REAL_WORDS
-  const words: string[] = []
-  while (words.length < count) {
-    words.push(...shuffle(pool))
-  }
-  return words.slice(0, count).join(' ')
-}
-
 export function getLesson(id: string) {
   return LEARN_LESSONS.find((l) => l.id === id) ?? LEARN_LESSONS[0]
-}
-
-/** Short burst for Learn — few words, then auto-refresh. */
-export function generateLearnBurst(lessonId: string, count = 4): string {
-  const lesson = getLesson(lessonId)
-  const picks = shuffle(lesson.words)
-  const words: string[] = []
-  while (words.length < count) {
-    words.push(...shuffle(picks))
-  }
-  return words.slice(0, count).join(' ')
 }

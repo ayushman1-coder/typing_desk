@@ -64,27 +64,8 @@ function labelFor(ch: string): string {
   return ch.toUpperCase()
 }
 
-/** All letters unlocked through `stageId` (inclusive), plus space. */
-export function lettersThroughStage(stageId: number): Set<string> {
-  const set = new Set<string>([' '])
-  const max = Math.max(0, Math.min(stageId, KEY_STAGES.length - 1))
-  for (let i = 0; i <= max; i++) {
-    for (const ch of KEY_STAGES[i].add) set.add(ch)
-  }
-  return set
-}
-
 export function totalLetterCount(): number {
   return STARTER_KEYS.length + UNLOCK_ORDER.length
-}
-
-export function unlockedLetterCount(stageId: number): number {
-  let n = 0
-  const max = Math.max(0, Math.min(stageId, KEY_STAGES.length - 1))
-  for (let i = 0; i <= max; i++) {
-    n += KEY_STAGES[i].add.replace(/[^a-z]/g, '').length
-  }
-  return n
 }
 
 /** Next letters still locked, in curriculum order (up to `limit`). */

@@ -74,12 +74,6 @@ export function examCount(lang: ExamLang): number {
   return BANKS[lang].length
 }
 
-export function examPassage(lang: ExamLang, index: number): ExamPassage {
-  const bank = BANKS[lang]
-  const i = ((index % bank.length) + bank.length) % bank.length
-  return bank[i]
-}
-
 /** Suggested word count from exam minutes (~40 wpm competition pace). */
 export function suggestedExamWords(minutes: number): number {
   const m = Math.min(60, Math.max(1, Math.round(minutes)))

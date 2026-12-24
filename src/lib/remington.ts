@@ -128,14 +128,6 @@ const SHIFT: Record<string, Emit> = {
   '?': { kind: 'half', ch: 'घ' },
 }
 
-export const REMINGTON_ROWS: string[][] = [
-  ['`', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', '-', '='],
-  ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p', '[', ']', '\\'],
-  ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l', ';', "'"],
-  ['z', 'x', 'c', 'v', 'b', 'n', 'm', ',', '.', '/'],
-  [' '],
-]
-
 export function remingtonLabel(key: string, shift: boolean): string {
   const table = shift ? SHIFT : UNSHIFT
   const lookupKey = shift ? (key.length === 1 ? key.toUpperCase() : key) : key
@@ -445,14 +437,6 @@ const CONJUNCTS: Array<{ uni: string; keys: string }> = [
   { uni: 'द्ध', keys: '*' },
 ]
 
-export function remainingAfterTyped(passage: string, typed: string): string {
-  const p = Array.from(passage)
-  const t = Array.from(typed)
-  let i = 0
-  while (i < p.length && i < t.length && p[i] === t[i]) i += 1
-  return p.slice(i).join('')
-}
-
 function takeCluster(chars: string[]): { cluster: string; rest: string[] } {
   if (chars.length === 0) return { cluster: '', rest: chars }
   if (!CONS_SET.has(chars[0]) && chars[0] !== 'र') {
@@ -554,14 +538,6 @@ export function remingtonSequenceForRemaining(remaining: string): {
         .join(' then ')} for ${cluster}`
     : `Next ${cluster}`
   return { strokes, spoken, cluster }
-}
-
-export function remingtonKeysForChar(ch: string): RemingtonStroke[] {
-  return remingtonSequenceForRemaining(ch).strokes
-}
-
-export function remingtonKeysForText(text: string): RemingtonStroke[] {
-  return remingtonSequenceForRemaining(text).strokes
 }
 
 export function runRemingtonAcceptance(): string[] {

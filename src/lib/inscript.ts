@@ -67,25 +67,3 @@ for (const [key, label] of Object.entries(INSCRIPT_BY_KEY)) {
     CHAR_TO_KEY.set(label.shift, key)
   }
 }
-
-/** Map a typed/target character to the physical key (Latin or InScript). */
-/** True when this InScript character is the shifted glyph on its key (for example अ). */
-export function inscriptUsesShift(char: string): boolean {
-  const key = physicalKeyForChar(char)
-  if (!key) return false
-  const label = INSCRIPT_BY_KEY[key]
-  return !!label && label.shift === char && label.primary !== char
-}
-
-export function physicalKeyForChar(char: string): string | null {
-  if (!char) return null
-  if (char === ' ' || char === '\n') return ' '
-  const fromInscript = CHAR_TO_KEY.get(char)
-  if (fromInscript) return fromInscript
-  // Latin / punctuation fall through to baseKey in fingers.ts
-  return null
-}
-
-export function isDevanagari(char: string): boolean {
-  return /[\u0900-\u097F]/.test(char)
-}

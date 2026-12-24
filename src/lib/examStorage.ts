@@ -1,19 +1,9 @@
 import { type ExamCategory, type ExamLangCode, type ExamPresetId } from '../data/examPresets'
 import type { ExamScore, MinuteSample } from './examScore'
-import { clearKeyStats, loadKeyStats, saveKeyStats, type KeyPerfMap } from './keyStats'
-import {
-  clearHistory,
-  loadHistory,
-  type ProgressExport,
-} from './storage'
-import {
-  readStorage,
-  removeStorage,
-  STORAGE,
-  writeStorage,
-} from './storageKeys'
-import type { TestResult } from './stats'
-import { bumpStreak, loadStreak, type Streak } from './streak'
+
+import { readStorage, STORAGE, writeStorage } from './storageKeys'
+
+import { bumpStreak, loadStreak } from './streak'
 
 const MAX_MOCKS = 80
 
@@ -137,104 +127,6 @@ export function detectPhone(): boolean {
     window.matchMedia &&
     window.matchMedia('(pointer: coarse)').matches
   return coarse || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
-}
-
-export type ProgressExportV2 = {
-  version: 2
-  exportedAt: number
-  history: TestResult[]
-  keyStats: KeyPerfMap
-  mocks: ExamMock[]
-  onboarding: Onboarding | null
-  uiLang: UiLang
-  hindiLayout: HindiLayout
-  streak: Streak
-}
-
-export function exportAllProgress(): ProgressExportV2 {
-  return {
-    version: 2,
-    exportedAt: Date.now(),
-    history: loadHistory(),
-    keyStats: loadKeyStats(),
-    mocks: loadMocks(),
-    onboarding: loadOnboarding(),
-    uiLang: loadUiLang(),
-    hindiLayout: loadHindiLayout(),
-    streak: loadStreak(),
-  }
-}
-
-export function importAllProgress(
-  data: ProgressExportV2 | ProgressExport,
-): { ok: true } | { ok: false; error: string } {
-  if (!data || (data.version !== 1 && data.version !== 2)) {
-    return { ok: false, error: 'Unsupported file version' }
-  }
-  if (!Array.isArray(data.history)) return { ok: false, error: 'Invalid history' }
-  if (
-    !data.keyStats ||
-    typeof data.keyStats !== 'object' ||
-    Array.isArray(data.keyStats) ||
-    Object.getPrototypeOf(data.keyStats) !== Object.prototype
-  ) {
-    return { ok: false, error: 'Invalid key stats' }
-  }
-  // Drop prototype-polluting keys before writing localStorage.
-  const safeHistory = data.history.slice(0, 50).filter((row) => row && typeof row === 'object')
-  writeStorage(
-    STORAGE.history,
-    JSON.stringify(safeHistory),
-    STORAGE.historyLegacy,
-  )
-  const safeKeys: KeyPerfMap = {}
-  for (const [key, value] of Object.entries(data.keyStats)) {
-    if (key === '__proto__' || key === 'constructor' || key === 'prototype') continue
-    if (!value || typeof value !== 'object') continue
-    safeKeys[key.slice(0, 8)] = value as KeyPerfMap[string]
-  }
-  saveKeyStats(safeKeys)
-  if (data.version === 2) {
-    const v2 = data as ProgressExportV2
-    if (Array.isArray(v2.mocks)) {
-      writeStorage(
-        STORAGE.mocks,
-        JSON.stringify(v2.mocks.slice(0, MAX_MOCKS)),
-        STORAGE.mocksLegacy,
-      )
-    }
-    if (v2.onboarding && typeof v2.onboarding === 'object') saveOnboarding(v2.onboarding)
-    if (v2.uiLang === 'en' || v2.uiLang === 'hi') saveUiLang(v2.uiLang)
-    if (v2.hindiLayout === 'inscript' || v2.hindiLayout === 'remington') {
-      saveHindiLayout(v2.hindiLayout)
-    }
-    if (v2.streak && typeof v2.streak === 'object') {
-      writeStorage(STORAGE.streak, JSON.stringify(v2.streak), STORAGE.streakLegacy)
-    }
-  }
-  return { ok: true }
-}
-
-export function clearExamProgress(): void {
-  removeStorage(
-    STORAGE.mocks,
-    STORAGE.mocksLegacy,
-    STORAGE.onboarding,
-    STORAGE.onboardingLegacy,
-    STORAGE.streak,
-    STORAGE.streakLegacy,
-  )
-}
-
-export function clearEverything(): void {
-  clearHistory()
-  clearKeyStats()
-  clearExamProgress()
-}
-
-export function mocksByLang(mocks: ExamMock[], lang?: ExamLangCode): ExamMock[] {
-  if (!lang) return mocks
-  return mocks.filter((m) => m.language === lang)
 }
 
 /** Average exam net speed over the last five mocks in each language. */

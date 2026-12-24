@@ -6,20 +6,6 @@ export function localDay(d = new Date()): string {
   return `${d.getFullYear()}-${m}-${String(d.getDate()).padStart(2, '0')}`
 }
 
-/** Parse DD/MM/YYYY into YYYY-MM-DD. Returns '' if empty, null if invalid. */
-export function parseDayMonthYear(raw: string): string | null {
-  const text = raw.trim()
-  if (!text) return ''
-  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text)
-  if (!m) return null
-  const d = Number(m[1])
-  const mo = Number(m[2])
-  const y = Number(m[3])
-  const dt = new Date(y, mo - 1, d)
-  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return null
-  return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`
-}
-
 export function formatDayMonthYear(value: string | number | Date): string {
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
     const [y, m, d] = value.split('-')

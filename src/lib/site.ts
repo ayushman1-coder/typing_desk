@@ -1,6 +1,5 @@
 /**
- * Public site links shown on Contact and related pages.
- * Set contactEmail when the maintainer publishes a support address.
+ * Public links shown on Contact and related pages.
  */
 export const SITE = {
   brand: 'Typing Desk',
@@ -8,6 +7,6 @@ export const SITE = {
   url: (process.env.SITE_URL || 'https://typing-desk.ayushmany845.workers.dev').replace(/\/$/, ''),
   repoUrl: 'https://github.com/ayushman1-coder/typing_desk',
   issuesUrl: 'https://github.com/ayushman1-coder/typing_desk/issues',
-  /** Leave empty until the owner provides a public contact address. */
+  /** Shown on Contact when set. */
   contactEmail: '',
 }

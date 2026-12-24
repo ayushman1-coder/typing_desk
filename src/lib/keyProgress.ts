@@ -105,18 +105,6 @@ export function loadKeyStage(): number {
   return Math.min(extra, KEY_STAGES.length - 1)
 }
 
-export function saveKeyStage(stageId: number): void {
-  // Rebuild unlocked set from contiguous stages (used rarely; prefer saveUnlockedKeys).
-  const set = new Set<string>([' '])
-  const max = Math.max(0, Math.min(KEY_STAGES.length - 1, Math.floor(stageId)))
-  for (let i = 0; i <= max; i++) {
-    for (const ch of KEY_STAGES[i].add) {
-      if (/[a-z]/.test(ch)) set.add(ch)
-    }
-  }
-  saveUnlockedKeys(set)
-}
-
 export function clearKeyStage(): void {
   try {
     localStorage.removeItem(UNLOCKED_KEY)

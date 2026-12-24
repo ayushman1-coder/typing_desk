@@ -1,8 +1,3 @@
-export type CharStat = {
-  correct: number
-  incorrect: number
-}
-
 export type KeyErrorMap = Record<string, number>
 
 export type TestResult = {
