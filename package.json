@@ -2,7 +2,7 @@
   "name": "typing-desk",
   "version": "1.0.0",
   "private": true,
-  "description": "Adaptive typing practice and real-exam mocks for SSC, CPCT, High Court and railway exams.",
+  "description": "Typing practice and mock tests for SSC, CPCT, High Court and railway exams, in English and Hindi.",
   "homepage": "https://typing-desk.ayushmany845.workers.dev",
   "repository": {
     "type": "git",
@@ -12,6 +12,9 @@
     "url": "https://github.com/ayushman1-coder/typing_desk/issues"
   },
   "license": "MIT",
+  "engines": {
+    "node": ">=22.19"
+  },
   "author": "Typing Desk",
   "keywords": [
     "typing",
@@ -28,35 +31,34 @@
     "build": "next build && node scripts/migrate.mjs",
     "start": "next start --port 3847",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "tsx tests/selftest.ts && tsx tests/requests.ts && tsx tests/session-limit.ts",
     "migrate": "node scripts/migrate.mjs",
-    "selftest": "npx tsx scripts/selftest.ts",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.3.14",
-    "@opennextjs/cloudflare": "^1.20.19",
-    "jose": "^6.2.19",
-    "nanoid": "^6.0.2",
-    "next": "16.4.6",
+    "@opennextjs/cloudflare": "^1.21.2",
+    "jose": "^6.3.1",
+    "next": "16.5.3",
     "pg": "^8.16.3",
-    "react": "19.3.0",
-    "react-dom": "19.3.0",
-    "zod": "^4.6.7"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
+    "@tailwindcss/turbopack": "4.3.5",
     "@types/node": "^20",
     "@types/pg": "^8.15.6",
-    "@types/react": "^19",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.6",
-    "tailwindcss": "4.3.3",
+    "eslint-config-next": "16.5.3",
+    "tailwindcss": "4.3.5",
+    "tsx": "^4.23.16",
     "typescript": "^5",
-    "wrangler": "^4.170.0"
+    "wrangler": "^4.177.0"
   },
   "overrides": {
     "terser": "^5.51.4"

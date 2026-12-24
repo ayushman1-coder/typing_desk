@@ -1,12 +1,16 @@
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import {
   listSessions,
   saveSessions,
-  trimSessions,
   upsertProfile,
   MAX_SESSIONS_PER_ACCOUNT,
 } from '../src/lib/account'
 
+/** An account keeps its newest sessions only. Runs against a throwaway local database. */
 async function main() {
+  process.env.PGLITE_DATA_DIR = mkdtempSync(path.join(tmpdir(), 'typing-desk-'))
   const sub = 'test-cap-user'
   await upsertProfile({ sub, email: 'cap@example.com', name: 'Cap Tester' })
 
@@ -33,20 +37,7 @@ async function main() {
     await saveSessions(sub, slice)
   }
 
-  const rows = await listSessions(sub, 1000)
-  const extraPrune = await trimSessions(sub, MAX_SESSIONS_PER_ACCOUNT)
   const after = await listSessions(sub, 1000)
-
-  console.log(
-    JSON.stringify({
-      afterInsertCount: rows.length,
-      extraPrune,
-      finalCount: after.length,
-      cap: MAX_SESSIONS_PER_ACCOUNT,
-      newest: after[0]?.id,
-      oldestKept: after[after.length - 1]?.id,
-    }),
-  )
 
   if (after.length > MAX_SESSIONS_PER_ACCOUNT) {
     console.error('FAIL: over cap')
@@ -60,7 +51,7 @@ async function main() {
     console.error('FAIL: newest session missing')
     process.exit(1)
   }
-  console.log('session-cap PASS')
+  console.log('session limit PASS')
 }
 
 main().catch((err) => {
