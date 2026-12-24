@@ -32,8 +32,8 @@ function AccountPageInner() {
       <p className="mt-4 max-w-2xl text-xl text-ink-soft">
         {signInReady
           ? uiLang === 'hi'
-            ? 'अभ्यास सत्र और कुंजी आँकड़े सहेजने के लिए साइन इन करें। बिना साइन इन के भी टाइपिंग चलती है — प्रगति इसी उपकरण पर रहती है।'
-            : 'Sign in to save practice sessions and key stats. Typing still works without signing in — progress stays on this device until you sync.'
+            ? 'अभ्यास सत्र और कुंजी आँकड़े सहेजने के लिए साइन इन करें। बिना साइन इन के भी टाइपिंग चलती है। प्रगति इसी उपकरण पर रहती है।'
+            : 'Sign in to save practice sessions and key stats. Typing still works without signing in. Progress stays on this device until you sync.'
           : copy.accountNotConfigured}
       </p>
 

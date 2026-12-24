@@ -22,7 +22,11 @@ export function goalsFor(preset: ExamPreset, language: ExamLangCode): ExamGoal[]
     case 'speed-only':
     case 'epfo-correct':
     case 'upsssc-free5':
+    case 'cpct-correct':
+    case 'rrb-net':
       return [net]
+    case 'ssc-error':
+      return [error(preset.maxErrorPct.UR)]
     case 'court-mistakes':
     case 'jja-mistakes':
     case 'delhi-mistakes':

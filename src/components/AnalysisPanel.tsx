@@ -211,7 +211,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                   total === 0
                     ? `${displayKey(key)}: no data yet`
                     : total < MIN_KEY_HITS
-                      ? `${displayKey(key)}: ${total}/${MIN_KEY_HITS} hits — keep typing`
+                      ? `${displayKey(key)}: ${total}/${MIN_KEY_HITS} hits. Keep typing`
                       : `${displayKey(key)} · ${strengthTierLabel(tier)} · ${keyAccuracy(perf!).toFixed(0)}% · ${wpm.toFixed(1)} wpm`
 
                 return (

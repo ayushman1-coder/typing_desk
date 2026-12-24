@@ -256,6 +256,7 @@ export function compareExamText(
     for (let i = anchors[k - 1][0] + 1; i < ai; i++) gapA.push(i)
     for (let j = anchors[k - 1][1] + 1; j < bj; j++) gapB.push(j)
     const usedB = new Set<number>()
+    const found: Array<[number, number]> = []
     for (const i of gapA) {
       const hit = gapB.find((j) => !usedB.has(j) && similar(a[i], b[j]))
       if (hit != null) {
@@ -265,7 +266,22 @@ export function compareExamText(
         matchedA.add(i)
         matchedB.add(hit)
         pairs.push([i, hit])
+        found.push([i, hit])
       }
+    }
+    // A different word typed in place of the right one is one mistake, not a
+    // missing word and an extra word.
+    for (const i of gapA) {
+      if (matchedA.has(i)) continue
+      const hit = gapB.find(
+        (j) => !usedB.has(j) && found.every(([x, y]) => (x < i ? y < j : y > j)),
+      )
+      if (hit == null) continue
+      usedB.add(hit)
+      matchedA.add(i)
+      matchedB.add(hit)
+      pairs.push([i, hit])
+      found.push([i, hit])
     }
   }
   pairs.sort((x, y) => x[0] - y[0])
@@ -579,7 +595,7 @@ export function scoreExam(opts: {
   const onTypedWords = opts.preset.errorBase === 'attempted' || opts.preset.id === 'custom'
   let untypedCounted = false
 
-  if (marking === 'ssc-net' || opts.preset.id === 'custom') {
+  if (marking === 'ssc-net' || marking === 'ssc-error' || opts.preset.id === 'custom') {
     if (onTypedWords) {
       shownFull = attempt.fullMistakes
       shownHalf = attempt.halfMistakes
@@ -612,9 +628,33 @@ export function scoreExam(opts: {
         grossWpm,
       },
       customMaxError: opts.customMaxError,
-      customWpm: opts.customWpm,
+      // SSC looks only at the error percentage. The length of its passage sets the speed.
+      customWpm: marking === 'ssc-error' ? 0 : opts.customWpm,
     })
     reasons.push(...verdict.failReasons)
+  } else if (marking === 'cpct-correct') {
+    correctWords = exactCorrectWords(attempt)
+    shownFull = attempt.fullMistakes
+    shownHalf = attempt.halfMistakes
+    shownComparison = comparisonForDisplay(opts.passage, attempt, false)
+    shownError = attemptError
+    netWpm = Math.floor(correctWords / minutes)
+    formulaNote = 'CPCT net speed = correct words ÷ minutes.'
+    if (netWpm < target) {
+      reasons.push(`Net speed ${netWpm} is below the ${target} WPM target`)
+    }
+  } else if (marking === 'rrb-net') {
+    const charged = Math.max(0, attemptUnits - typedWords * 0.05)
+    shownFull = attempt.fullMistakes
+    shownHalf = attempt.halfMistakes
+    shownComparison = comparisonForDisplay(opts.passage, attempt, false)
+    shownError = attemptError
+    netWpm = Math.max(0, Math.floor((typedWords - 10 * charged) / minutes + 1e-9))
+    formulaNote =
+      'Railway net speed = (words typed − 10 × mistakes above 5% of the words typed) ÷ minutes. Full mistake 1, half mistake 0.5.'
+    if (netWpm < target) {
+      reasons.push(`Net speed ${netWpm} is below the ${target} WPM target`)
+    }
   } else if (marking === 'speed-only') {
     netWpm = Math.max(0, Math.round(kd / 5 / minutes - attemptUnits / minutes))
     shownFull = attempt.fullMistakes
@@ -754,19 +794,19 @@ export const ACCEPTANCE_TYPED = 'the  extra Portal opened today.'
 export function runAcceptanceChecks(): string[] {
   const fails: string[] = []
   const c = compareExamText(ACCEPTANCE_PASSAGE, ACCEPTANCE_TYPED, 'passage')
-  if (c.fullMistakes !== 2 || c.halfMistakes !== 2) {
+  if (c.fullMistakes !== 1 || c.halfMistakes !== 2) {
     fails.push(
-      `expected 2 full + 2 half, got ${c.fullMistakes} full + ${c.halfMistakes} half (${c.mistakes.map((m) => m.kind).join(', ')})`,
+      `expected 1 full + 2 half, got ${c.fullMistakes} full + ${c.halfMistakes} half (${c.mistakes.map((m) => m.kind).join(', ')})`,
     )
   }
   const kinds = c.mistakes.map((m) => m.kind).sort()
-  const want = ['capital', 'extra', 'omitted', 'spacing'].sort()
+  const want = ['capital', 'spacing', 'substituted'].sort()
   if (kinds.join() !== want.join()) {
     fails.push(`kinds ${kinds.join(',')} != ${want.join(',')}`)
   }
   const portal = c.expectedAlign.find((r) => r.expected.core === 'Portal')
   if (!portal?.typed || portal.typed.core !== 'Portal') {
-    fails.push('words after the skipped word were not aligned')
+    fails.push('words after the wrong word were not aligned')
   }
 
   const preset = getPreset('ssc-cgl-dest')

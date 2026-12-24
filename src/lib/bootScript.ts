@@ -15,7 +15,9 @@ export const BOOT_SCRIPT = `try {
     localStorage.getItem('typing-desk-history-v1') ||
     localStorage.getItem('meridian-history-v1')
   if (h && h.length > 2) c.add('returning')
+  // Exam pages have their language in the address.
   if (
+    !/\\/exam\\/./.test(location.pathname) &&
     (localStorage.getItem('typing-desk-ui-lang') ||
       localStorage.getItem('meridian-ui-lang')) === 'hi'
   )

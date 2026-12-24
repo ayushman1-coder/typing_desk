@@ -49,6 +49,7 @@ export function proxy(request: NextRequest) {
   const headers = new Headers(request.headers)
   headers.set('x-nonce', nonce)
   headers.set('Content-Security-Policy', policy)
+  headers.set('x-page-lang', request.nextUrl.pathname.startsWith('/hi/') ? 'hi' : 'en')
 
   const response = NextResponse.next({ request: { headers } })
   response.headers.set('Content-Security-Policy', policy)

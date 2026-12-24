@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import {
   useEffect,
   useEffectEvent,
@@ -29,6 +30,8 @@ import { pickSamplePaper } from '../data/examSamplePapers'
 import { useStored } from '../hooks/useStored'
 import { Confetti } from './Confetti'
 import { ExamCompare } from './ExamCompare'
+import { examPath, pageForPreset } from '../data/examPages'
+import { ExamPageLinks } from './ExamPageBody'
 import { ExamPicker } from './ExamPicker'
 import { MinuteChart, detectFatigue } from './ProgressCharts'
 import { ScorecardShare } from './ScorecardShare'
@@ -101,6 +104,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
   const [confirmSubmit, setConfirmSubmit] = useState(false)
 
   const preset = getPreset(presetId)
+  const rulesPage = pageForPreset(presetId)
   const language: ExamLangCode = preset.language === 'either' ? chosenLanguage : preset.language
   const hindiExam = language === 'hindi'
   const backspaceAllowed = presetId === 'custom' ? custom.backspace : preset.backspace
@@ -618,7 +622,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
               <span className="big-number text-6xl">{durationMin}</span>
               <span className="font-semibold">{copy.minutes.toLowerCase()}</span>
             </span>
-            {(marking === 'ssc-net' || presetId === 'custom') && (
+            {(marking === 'ssc-net' || marking === 'ssc-error' || presetId === 'custom') && (
               <span className="flex items-baseline gap-1.5">
                 <span className="big-number text-6xl">
                   {presetId === 'custom' ? custom.maxErrorPct : maxErrorFor(preset, SCORE_CATEGORY)}%
@@ -729,6 +733,14 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
           <a href={preset.noticeUrl} target="_blank" rel="noreferrer" className="link">
             {copy.checkNotice}
           </a>
+          {rulesPage && (
+            <>
+              {' '}
+              <Link href={examPath(rulesPage.slug, uiLang)} className="link">
+                {uiLang === 'hi' ? 'नियम और अंकन समझें' : 'See the rules and marking'}
+              </Link>
+            </>
+          )}
         </p>
         <p>
           {uiLang === 'hi'
@@ -737,6 +749,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
         </p>
         <p>{copy.independent}</p>
       </div>
+      <ExamPageLinks lang={uiLang} title={uiLang === 'hi' ? 'हर परीक्षा के नियम' : 'Rules for each exam'} />
     </div>
   )
 }

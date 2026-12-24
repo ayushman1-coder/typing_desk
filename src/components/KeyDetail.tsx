@@ -192,7 +192,7 @@ function SparkBars({
       {shown.map((v, i) => (
         <div
           key={i}
-          className={`min-w-0 flex-1 rounded-sm ${color} transition-all`}
+          className={`min-w-0 flex-1 rounded-sm ${color} transition-opacity`}
           style={{ height: `${Math.max(6, (v / max) * 100)}%`, opacity: 0.45 + (v / max) * 0.55 }}
           title={`${v.toFixed(1)}`}
         />

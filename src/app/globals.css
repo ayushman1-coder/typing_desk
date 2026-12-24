@@ -182,7 +182,7 @@
     text-wrap: balance;
   }
 
-  html[lang='hi'] .title {
+  [lang='hi'] .title {
     letter-spacing: 0;
     line-height: 1.2;
   }

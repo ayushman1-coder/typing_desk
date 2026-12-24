@@ -32,7 +32,7 @@
     "start": "next start --port 3847",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "tsx tests/selftest.ts && tsx tests/requests.ts && tsx tests/session-limit.ts",
+    "test": "tsx tests/selftest.ts && tsx tests/exam-pages.ts && tsx tests/requests.ts && tsx tests/session-limit.ts",
     "migrate": "node scripts/migrate.mjs",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",

@@ -100,7 +100,7 @@ export default async function RootLayout({
 
   return (
     <html
-      lang="en"
+      lang={headerList.get('x-page-lang') === 'hi' ? 'hi' : 'en'}
       suppressHydrationWarning
       data-scroll-behavior="smooth"
       className={`${anek.variable} ${splineMono.variable} ${anekDeva.variable}`}

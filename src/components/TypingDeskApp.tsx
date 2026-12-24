@@ -1,7 +1,6 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { getChapter, PRACTICE_CHAPTERS } from '../data/chapters'
 import type { ExamLangCode, ExamPresetId } from '../data/examPresets'
@@ -18,6 +17,7 @@ import { LearnKeyboard } from './LearnKeyboard'
 import { PhoneNotice } from './PhoneNotice'
 import { RealExam } from './RealExam'
 import { Results } from './Results'
+import { SiteFooter } from './SiteFooter'
 import { TopBar } from './TopBar'
 import { Sign, TrainScene } from './TrainScene'
 import { TypingArea } from './TypingArea'
@@ -523,7 +523,7 @@ function TypingDeskAppInner({
                     disabled={
                       test.status === 'running' || test.status === 'paused'
                     }
-                    aria-label="Exam length in minutes — type a number from 1 to 60"
+                    aria-label="Exam length in minutes, from 1 to 60"
                     onChange={(e) => setExamMinutesInput(e.target.value)}
                     onBlur={(e) => commitExamMinutes(e.target.value)}
                     onKeyDown={(e) => {
@@ -549,7 +549,7 @@ function TypingDeskAppInner({
                     disabled={
                       test.status === 'running' || test.status === 'paused'
                     }
-                    aria-label="How many words in the exam paragraph — 20 to 2500"
+                    aria-label="How many words in the exam paragraph, 20 to 2500"
                     onChange={(e) => setExamWordsInput(e.target.value)}
                     onBlur={(e) => commitExamWords(e.target.value)}
                     onKeyDown={(e) => {
@@ -718,7 +718,7 @@ function TypingDeskAppInner({
               {forceText && (
                 <p className="mt-3 text-ink-soft">
                   <span className="font-semibold text-ink">{copy.replayMistakes}</span>
-                  {' — '}
+                  {': '}
                   {copy.mistypedThisRun}
                 </p>
               )}
@@ -1124,26 +1124,7 @@ function TypingDeskAppInner({
           </main>
         )}
 
-        <footer className="mx-auto mt-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 pb-6 pt-14 text-base text-ink-soft sm:px-6">
-          <p>{copy.yourProgress}</p>
-          <p className="flex flex-wrap gap-x-6">
-            {(
-              [
-                ['/account', copy.accountTitle],
-                ['/contact', copy.contact],
-                ['/privacy', copy.privacy],
-              ] as const
-            ).map(([href, label]) => (
-              <Link
-                key={href}
-                href={href}
-                className="inline-flex min-h-11 items-center font-semibold hover:text-ink hover:underline"
-              >
-                {label}
-              </Link>
-            ))}
-          </p>
-        </footer>
+        <SiteFooter lang={uiLang} />
       </div>
     </UiLangProvider>
   )

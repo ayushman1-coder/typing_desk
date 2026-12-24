@@ -31,11 +31,13 @@ export function TopBar({ uiLang, sound, onLang, account }: Props) {
   const pathname = usePathname()
   const { theme, toggle } = useTheme()
   const here = pathname === '/learn' ? '/' : pathname
+  const current = (href: string) =>
+    here === href ? 'page' : href === '/exam' && here.includes('/exam/') ? 'true' : undefined
 
   return (
     <>
       <header className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 sm:px-6">
-        <Link href="/" className="flex items-center gap-2.5 text-ink">
+        <Link href="/" className="min-h-11 flex items-center gap-2.5 text-ink">
           <Logo />
           <span className="title whitespace-nowrap text-xl">{copy.brand}</span>
         </Link>
@@ -44,8 +46,8 @@ export function TopBar({ uiLang, sound, onLang, account }: Props) {
             <Link
               key={id}
               href={href}
-              aria-current={here === href ? 'page' : undefined}
-              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-[0.9rem] px-3.5 font-semibold text-ink transition hover:bg-panel aria-[current=page]:bg-night aria-[current=page]:text-white dark:aria-[current=page]:bg-white dark:aria-[current=page]:text-night"
+              aria-current={current(href)}
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-[0.9rem] px-3.5 font-semibold text-ink transition hover:bg-panel aria-[current]:bg-night aria-[current]:text-white dark:aria-[current]:bg-white dark:aria-[current]:text-night"
             >
               {copy.nav[id]}
             </Link>
@@ -96,10 +98,10 @@ export function TopBar({ uiLang, sound, onLang, account }: Props) {
           <Link
             key={id}
             href={href}
-            aria-current={here === href ? 'page' : undefined}
-            className="group flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold text-ink-soft aria-[current=page]:text-ink"
+            aria-current={current(href)}
+            className="group flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-semibold text-ink-soft aria-[current]:text-ink"
           >
-            <span className="flex h-7 w-12 items-center justify-center rounded-full group-aria-[current=page]:bg-sun group-aria-[current=page]:text-night">
+            <span className="flex h-7 w-12 items-center justify-center rounded-full group-aria-[current]:bg-sun group-aria-[current]:text-night">
               <Icon name={id} />
             </span>
             <span className="max-w-full truncate px-0.5">{copy.nav[id]}</span>
