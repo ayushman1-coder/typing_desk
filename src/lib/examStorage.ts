@@ -50,12 +50,21 @@ export const DEFAULT_ONBOARDING: Onboarding = {
   examDate: '',
 }
 
+/** One damaged entry must not take down the pages that list the mocks. */
+function isMock(mock: ExamMock | null | undefined): mock is ExamMock {
+  return (
+    typeof mock?.id === 'string' &&
+    [mock.at, mock.score?.netWpm, mock.score?.errorPercent].every(Number.isFinite) &&
+    Array.isArray(mock.minutes)
+  )
+}
+
 export function loadMocks(): ExamMock[] {
   try {
     const raw = readStorage(STORAGE.mocks, STORAGE.mocksLegacy)
     if (!raw) return []
     const parsed = JSON.parse(raw) as ExamMock[]
-    return Array.isArray(parsed) ? parsed : []
+    return Array.isArray(parsed) ? parsed.filter(isMock) : []
   } catch {
     return []
   }

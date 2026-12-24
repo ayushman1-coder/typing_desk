@@ -15,12 +15,21 @@ import {
 
 const MAX_HISTORY = 50
 
+/** One damaged entry must not take down the pages that list the runs. */
+function isRun(run: TestResult | null | undefined): run is TestResult {
+  return (
+    typeof run?.id === 'string' &&
+    typeof run.mode === 'string' &&
+    [run.at, run.netWpm, run.accuracy, run.durationSec].every(Number.isFinite)
+  )
+}
+
 export function loadHistory(): TestResult[] {
   try {
     const raw = readStorage(STORAGE.history, STORAGE.historyLegacy)
     if (!raw) return []
     const parsed = JSON.parse(raw) as TestResult[]
-    return Array.isArray(parsed) ? parsed : []
+    return Array.isArray(parsed) ? parsed.filter(isRun) : []
   } catch {
     return []
   }
