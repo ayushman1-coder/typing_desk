@@ -130,7 +130,7 @@ async function drawCard(mock: ExamMock, lang: UiLang): Promise<Blob | null> {
   box(signX, 790, wide + 110, 168, 34, '#ffd02e')
   say(pass, signX + 55, 902, 82, '#10123a', true)
 
-  say(formatDayMonthYear(mock.at), 72, 1305, 38, '#ffffff')
+  say(formatDayMonthYear(mock.at, lang), 72, 1305, 38, '#ffffff')
   ctx.textAlign = 'right'
   say(window.location.host, W - 72, 1305, 38, '#ffffff')
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'))

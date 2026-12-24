@@ -75,9 +75,10 @@ export function Sign({
   )
 }
 
+/** Kept above or to the right of the headings, so none sits behind a letter. */
 const STARS: [number, number, number][] = [
-  [90, 40, 2], [210, 84, 1.5], [330, 30, 2], [470, 70, 1.5], [560, 26, 2.5], [690, 58, 1.5],
-  [800, 22, 2], [930, 78, 1.5], [1010, 36, 2], [1290, 30, 2], [1390, 72, 1.5],
+  [90, 9, 2], [210, 13, 1.5], [330, 7, 2], [470, 12, 1.5], [560, 8, 2.5], [690, 11, 1.5],
+  [800, 9, 2], [930, 78, 1.5], [1040, 36, 2], [1290, 30, 2], [1390, 72, 1.5],
 ]
 
 function Sky() {
@@ -93,9 +94,10 @@ function Sky() {
           <circle key={x} cx={x} cy={y} r={r} />
         ))}
       </g>
-      <circle cx="1130" cy="70" r="34" fill="var(--orb)" />
+      {/* Between the heading and the sign. Narrow screens have no free sky for it. */}
+      <circle cx="940" cy="66" r="34" fill="var(--orb)" className="max-lg:hidden" />
       <g fill="var(--cloud)">
-        <path d="M930 66a18 18 0 0133-10 24 24 0 0145-4 17 17 0 0128 14 13 13 0 01-4 25h-98a13 13 0 01-4-25z" />
+        <path transform="translate(26 26)" d="M930 66a18 18 0 0133-10 24 24 0 0145-4 17 17 0 0128 14 13 13 0 01-4 25h-98a13 13 0 01-4-25z" />
         <path d="M1262 118a14 14 0 0126-8 19 19 0 0136-3 13 13 0 0122 11 10 10 0 01-3 19h-78a10 10 0 01-3-19z" />
       </g>
     </svg>

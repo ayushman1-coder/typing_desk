@@ -11,7 +11,11 @@ export function weakestKey(stats: KeyPerfMap, script: 'english' | 'hindi'): stri
   })
   if (rows.length === 0) return null
   const top = Math.max(1, ...rows.map(([, perf]) => keySpeedWpm(perf)))
-  rows.sort((a, b) => keyStrength(a[1], top) - keyStrength(b[1], top))
+  // The most missed key first. Between equals, the slower one.
+  rows.sort(
+    (a, b) =>
+      keyAccuracy(a[1]) - keyAccuracy(b[1]) || keyStrength(a[1], top) - keyStrength(b[1], top),
+  )
   return rows[0]![0]
 }
 

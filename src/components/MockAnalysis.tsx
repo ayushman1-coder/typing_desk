@@ -28,10 +28,10 @@ export function MockAnalysis({ uiLang = 'en' }: { uiLang?: UiLang }) {
             <button
               type="button"
               onClick={() => setOpenId(m.id === openId ? null : m.id)}
-              className="chip grid w-full grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 rounded-2xl py-3 sm:grid-cols-[7rem_1fr_auto_auto_auto]"
+              className="chip grid w-full grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 rounded-2xl py-3 sm:grid-cols-[10.5rem_1fr_auto_auto_auto]"
             >
               <span className="tabular-nums text-ink-soft">
-                {formatDayMonthYear(m.at)}
+                {formatDayMonthYear(m.at, uiLang)}
               </span>
               <span className="truncate text-ink">
                 {m.presetName}, {m.language === 'hindi' ? copy.hindi : copy.english}

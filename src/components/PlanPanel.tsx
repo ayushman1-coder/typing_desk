@@ -146,7 +146,7 @@ function TargetScene({
         <p className="mt-1.5 flex flex-wrap items-center gap-x-4 font-semibold">
           <span>
             {target.language === 'hindi' ? copy.hindi : copy.english}
-            {target.examDate ? `, ${formatDayMonthYear(target.examDate)}` : ''}
+            {target.examDate ? `, ${formatDayMonthYear(target.examDate, uiLang)}` : ''}
           </span>
           <button
             type="button"

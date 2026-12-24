@@ -634,7 +634,11 @@ function TypingDeskAppInner({
                     label={copy.chaptersMode}
                   />
                   {practiceStyle === 'lessons' && !forceText && (
-                    <>
+                    // One row that scrolls sideways on phones, so the text to type stays near the top.
+                    <div
+                      ref={showActiveChip}
+                      className="flex gap-2 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none] sm:contents"
+                    >
                       <span className="mx-1 hidden h-7 w-0.5 bg-edge lg:block" aria-hidden="true" />
                       {LEARN_LESSONS.map((lesson) => (
                         <ModeChip
@@ -645,7 +649,7 @@ function TypingDeskAppInner({
                           label={lessonChipLabel(lesson.id, lesson.title, uiLang)}
                         />
                       ))}
-                    </>
+                    </div>
                   )}
                 </div>
                 {practiceStyle === 'chapters' && !forceText && (
@@ -785,6 +789,7 @@ function TypingDeskAppInner({
                 <KeyDetail
                   keyId={selectedLearnKey}
                   perf={keySnap[selectedLearnKey] ?? emptyPerf()}
+                  lang={uiLang}
                   onClose={() => setSelectedLearnKey(null)}
                 />
               )}
@@ -852,7 +857,7 @@ function TypingDeskAppInner({
             {view === 'learn' ? (
               <>
                 <h1 className="title text-ink">
-                  <span className="block max-w-[13em] text-[2.1rem] returning:hidden sm:text-[3.1rem]">
+                  <span className="block whitespace-pre-line text-[clamp(1.3rem,7vw,2.1rem)] returning:hidden sm:text-[3.1rem]">
                     {copy.headline}
                   </span>
                   <span className="hidden flex-wrap items-baseline gap-x-4 returning:flex">
@@ -888,7 +893,10 @@ function TypingDeskAppInner({
               {!test.boxArmed ? (
                 <p className="text-xl font-bold text-amber">{copy.boxInactiveHint}</p>
               ) : test.status === 'idle' ? (
-                <p className="text-xl font-bold text-brand sm:text-2xl">{copy.startTypingHint}</p>
+                <p className="text-xl font-bold text-brand sm:text-2xl">
+                  <span className="pointer-coarse:hidden">{copy.startTypingHint}</span>
+                  <span className="hidden pointer-coarse:inline">{copy.startTypingTouch}</span>
+                </p>
               ) : (
                 <>
                   <LiveStat label={copy.wpmShort} value={String(test.liveNet)} />
@@ -1140,6 +1148,12 @@ function lessonChipLabel(id: string, fallback: string, uiLang: UiLang) {
   return fallback
 }
 
+/** Brings the chosen drill into view when the row starts scrolled away from it. */
+function showActiveChip(row: HTMLDivElement | null) {
+  const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]')
+  if (row && chip) row.scrollLeft = chip.offsetLeft - row.offsetLeft - 16
+}
+
 function ModeChip({
   active,
   onClick,
@@ -1157,7 +1171,7 @@ function ModeChip({
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      className="chip whitespace-nowrap"
+      className="chip shrink-0 whitespace-nowrap"
     >
       {label}
     </button>

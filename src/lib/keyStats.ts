@@ -188,40 +188,23 @@ export type StrengthTier =
   | 'more-weak'
   | 'insufficient'
 
-export function strengthTierLabel(tier: StrengthTier): string {
-  switch (tier) {
-    case 'super-strong':
-      return 'Super strong'
-    case 'strong':
-      return 'Strong'
-    case 'average':
-      return 'Less strong'
-    case 'weak':
-      return 'Weak'
-    case 'more-weak':
-      return 'More weak'
-    default:
-      return 'Need 30+ hits'
-  }
+/** A key below this accuracy is on the list to practise. */
+export const WEAK_ACCURACY = 92
+
+/** Whole percent, rounded down so that 91.7% never reads as 92%. */
+export function accuracyPct(perf: KeyPerf): number {
+  return Math.floor(keyAccuracy(perf) + 1e-9)
 }
 
-/** Assign graduated tiers from relative rank among keys with enough data. */
-export function assignStrengthTiers(
-  rankedAsc: { key: string; strength: number }[],
-): Record<string, StrengthTier> {
-  const out: Record<string, StrengthTier> = {}
-  const n = rankedAsc.length
-  if (n === 0) return out
-
-  rankedAsc.forEach((row, index) => {
-    const pct = n === 1 ? 0.5 : index / (n - 1) // 0 = weakest, 1 = strongest
-    if (pct >= 0.8) out[row.key] = 'super-strong'
-    else if (pct >= 0.6) out[row.key] = 'strong'
-    else if (pct >= 0.4) out[row.key] = 'average'
-    else if (pct >= 0.2) out[row.key] = 'weak'
-    else out[row.key] = 'more-weak'
-  })
-  return out
+/** Colour band of a key, from its own accuracy and not from its rank among the others. */
+export function keyTier(perf: KeyPerf | undefined): StrengthTier {
+  if (!perf || perf.correct + perf.incorrect < MIN_KEY_HITS) return 'insufficient'
+  const acc = accuracyPct(perf)
+  if (acc >= 99) return 'super-strong'
+  if (acc >= 96) return 'strong'
+  if (acc >= WEAK_ACCURACY) return 'average'
+  if (acc >= 85) return 'weak'
+  return 'more-weak'
 }
 
 export function tierFill(tier: StrengthTier): {

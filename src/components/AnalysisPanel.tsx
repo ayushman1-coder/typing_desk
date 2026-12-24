@@ -5,14 +5,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { KeyDetail } from './KeyDetail'
 import { displayKey, KEYBOARD_ROWS } from '../lib/keyLayout'
 import {
-  assignStrengthTiers,
+  accuracyPct,
   emptyPerf,
-  keyAccuracy,
   keySpeedWpm,
-  keyStrength,
+  keyTier,
   loadKeyStats,
   MIN_KEY_HITS,
-  strengthTierLabel,
   tierFill,
   type KeyPerfMap,
   type StrengthTier,
@@ -25,6 +23,7 @@ import {
   loadHistory,
   personalBest,
 } from '../lib/storage'
+import { formatDayMonth, formatDuration } from '../lib/dates'
 import type { TestResult } from '../lib/stats'
 import { MockAnalysis } from './MockAnalysis'
 import { t, type UiLang } from '../lib/i18n'
@@ -73,36 +72,6 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
     }
     return base
   }, [stored, sessionKeyStats])
-
-  const maxWpm = useMemo(() => {
-    let max = 1
-    for (const perf of Object.values(merged)) {
-      const hits = perf.correct + perf.incorrect
-      if (hits >= MIN_KEY_HITS) max = Math.max(max, keySpeedWpm(perf))
-    }
-    return max
-  }, [merged])
-
-  const ranked = useMemo(() => {
-    return Object.entries(merged)
-      .map(([key, perf]) => {
-        const total = perf.correct + perf.incorrect
-        return {
-          key,
-          perf,
-          strength: keyStrength(perf, maxWpm),
-          accuracy: keyAccuracy(perf),
-          wpm: keySpeedWpm(perf),
-          total,
-        }
-      })
-      .filter((r) => r.total >= MIN_KEY_HITS)
-  }, [merged, maxWpm])
-
-  const tiers = useMemo(
-    () => assignStrengthTiers(ranked.map((r) => ({ key: r.key, strength: r.strength }))),
-    [ranked],
-  )
 
   const best = personalBest(history)
   const avg = averageWpm(history)
@@ -168,9 +137,9 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                   className="chip inline-flex items-center gap-2.5"
                 >
                   <span className="text-xl font-bold uppercase text-ink">
-                    {displayKey(row.key)}
+                    {displayKey(row.key, uiLang)}
                   </span>
-                  <span className="tabular-nums text-ink-soft">{row.accuracy.toFixed(0)}%</span>
+                  <span className="tabular-nums text-ink-soft">{Math.floor(row.accuracy + 1e-9)}%</span>
                 </button>
               </li>
             ))}
@@ -185,11 +154,11 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
             <p className="mt-1.5 text-ink-soft">{copy.keyMapHint}</p>
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-ink-soft">
-            <Legend swatch="more-weak" label={copy.moreWeak} />
-            <Legend swatch="weak" label={copy.weak} />
-            <Legend swatch="average" label={copy.lessStrong} />
-            <Legend swatch="strong" label={copy.strong} />
-            <Legend swatch="super-strong" label={copy.superStrong} />
+            <Legend swatch="more-weak" label={copy.accBelow.replace('{n}', '85')} />
+            <Legend swatch="weak" label="85–91%" />
+            <Legend swatch="average" label="92–95%" />
+            <Legend swatch="strong" label="96–98%" />
+            <Legend swatch="super-strong" label={copy.accFrom.replace('{n}', '99')} />
           </div>
         </div>
 
@@ -203,16 +172,14 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
               {row.map((key) => {
                 const perf = merged[key]
                 const total = perf ? perf.correct + perf.incorrect : 0
-                const tier: StrengthTier =
-                  total >= MIN_KEY_HITS ? (tiers[key] ?? 'insufficient') : 'insufficient'
-                const style = tierFill(tier)
-                const wpm = perf ? keySpeedWpm(perf) : 0
+                const tier = keyTier(perf)
+                const name = displayKey(key, uiLang)
                 const title =
                   total === 0
-                    ? `${displayKey(key)}: no data yet`
-                    : total < MIN_KEY_HITS
-                      ? `${displayKey(key)}: ${total}/${MIN_KEY_HITS} hits. Keep typing`
-                      : `${displayKey(key)} · ${strengthTierLabel(tier)} · ${keyAccuracy(perf!).toFixed(0)}% · ${wpm.toFixed(1)} wpm`
+                    ? `${name}: ${copy.keyNoData}`
+                    : tier === 'insufficient'
+                      ? `${name}: ${copy.keyMore.replace('{n}', String(MIN_KEY_HITS - total))}`
+                      : `${name}: ${accuracyPct(perf!)}%, ${Math.round(keySpeedWpm(perf!))} ${copy.wpmShort}`
 
                 return (
                   <button
@@ -223,9 +190,10 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                     className={`flex h-10 min-w-0 items-center justify-center rounded-[0.6rem] text-base font-bold transition hover:scale-105 sm:h-12 sm:text-lg ${
                       key === ' ' ? 'w-1/2 font-semibold' : 'flex-1 uppercase'
                     } ${selectedKey === key ? 'outline outline-3 outline-offset-2 outline-ink' : ''}`}
-                    style={style}
+                    style={tierFill(tier)}
+                    aria-label={title}
                   >
-                    {displayKey(key)}
+                    {displayKey(key, uiLang)}
                   </button>
                 )
               })}
@@ -290,19 +258,18 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
             {history.slice(0, 12).map((h) => (
               <li
                 key={h.id}
-                className="grid grid-cols-[5.5rem_1fr_auto] items-baseline gap-x-3 rounded-2xl bg-panel-muted px-4 py-3 sm:grid-cols-[5.5rem_4rem_minmax(0,1fr)_auto]"
+                className="grid grid-cols-[5.5rem_1fr_auto] items-baseline gap-x-3 rounded-2xl bg-panel-muted px-4 py-3 sm:grid-cols-[5.5rem_4rem_minmax(0,1fr)_auto_7.5rem]"
               >
-                <span className="text-lg font-bold tabular-nums text-ink">
+                <span className="text-lg font-bold text-ink">
                   {h.netWpm} {copy.wpmShort}
                 </span>
-                <span className="font-semibold tabular-nums text-ink-soft">{h.accuracy}%</span>
-                <span className="order-last col-span-full text-ink-soft sm:order-none sm:col-span-1 sm:truncate">
+                <span className="font-semibold text-ink-soft">{h.accuracy}%</span>
+                <span className="order-last col-span-2 text-ink-soft sm:order-none sm:col-span-1 sm:truncate">
                   {formatModeLabel(h.mode, uiLang)}
                 </span>
-                <span className="tabular-nums text-ink-soft">
-                  {h.durationSec >= 60
-                    ? `${Math.floor(h.durationSec / 60)}m`
-                    : `${h.durationSec}s`}
+                <span className="text-right text-ink-soft">{formatDuration(h.durationSec, uiLang)}</span>
+                <span className="order-last text-right text-ink-soft sm:order-none">
+                  {formatDayMonth(h.at, uiLang)}
                 </span>
               </li>
             ))}
@@ -314,11 +281,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         <KeyDetail
           keyId={selectedKey}
           perf={selectedPerf}
-          tier={
-            selectedPerf.correct + selectedPerf.incorrect >= MIN_KEY_HITS
-              ? tiers[selectedKey]
-              : 'insufficient'
-          }
+          lang={uiLang}
           onClose={() => setSelectedKey(null)}
         />
       )}

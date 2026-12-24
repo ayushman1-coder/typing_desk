@@ -2,6 +2,7 @@ import { localDay } from './dates'
 import {
   keyAccuracy,
   keySpeedWpm,
+  WEAK_ACCURACY,
   loadKeyStats,
   MIN_KEY_HITS,
   type KeyPerfMap,
@@ -71,7 +72,7 @@ export function stillWeakKeys(stats: KeyPerfMap = loadKeyStats(), limit = 5) {
         wpm: keySpeedWpm(perf),
       }
     })
-    .filter((r) => r.hits >= MIN_KEY_HITS && r.accuracy < 92)
+    .filter((r) => r.hits >= MIN_KEY_HITS && r.accuracy < WEAK_ACCURACY)
     .sort((a, b) => a.accuracy - b.accuracy)
     .slice(0, limit)
 }

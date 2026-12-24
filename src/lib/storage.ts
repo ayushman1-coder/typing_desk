@@ -1,3 +1,4 @@
+import { PLAN_TEXT } from './planText'
 import { clearKeyStats } from './keyStats'
 import type { TestResult } from './stats'
 import { clearKeySnapshots } from './keySnapshots'
@@ -83,19 +84,19 @@ export function averageAccuracy(history: TestResult[], n = 10): number {
 export function formatModeLabel(mode: string, uiLang: 'en' | 'hi' = 'en'): string {
   const hi = uiLang === 'hi'
   if (mode.startsWith('learn:adaptive') || mode.startsWith('practice:adaptive')) {
-    return hi ? 'सीखें · अनुकूल' : 'Learn · Adaptive'
+    return hi ? 'सीखें' : 'Learn'
   }
   if (mode.startsWith('practice:')) {
-    const mix = mode.match(/practice:mix:([^:]+)/)
-    if (mix) {
-      const lesson = mix[1].replace(/-/g, ' ')
-      return hi ? `अभ्यास · ${lesson}` : `Practice · ${lesson}`
+    const lesson = mode.match(/practice:mix:([^:]+)/)?.[1]
+    if (lesson) {
+      const names: Record<string, string> = PLAN_TEXT[uiLang].lessons
+      return names[lesson] ?? (hi ? 'अभ्यास' : 'Practice')
     }
     const match = mode.match(/practice:ch(\d+):L(\d+)/)
     if (match) {
       return hi
-        ? `अभ्यास · अध्याय ${match[1]} L${match[2]}`
-        : `Practice · Ch ${match[1]} L${match[2]}`
+        ? `अध्याय ${match[1]}, स्तर ${match[2]}`
+        : `Chapter ${match[1]}, level ${match[2]}`
     }
     return hi ? 'अभ्यास' : 'Practice'
   }
@@ -103,36 +104,26 @@ export function formatModeLabel(mode: string, uiLang: 'en' | 'hi' = 'en'): strin
     const lesson = mode.slice('learn:'.length).replace(/-/g, ' ')
     return lesson
       ? hi
-        ? `सीखें · ${lesson}`
-        : `Learn · ${lesson}`
+        ? `सीखें, ${lesson}`
+        : `Learn, ${lesson}`
       : hi
         ? 'सीखें'
         : 'Learn'
   }
   if (mode.startsWith('exam:')) {
-    const parts = mode.split(':')
-    const langRaw = parts[1] ?? 'exam'
-    const lang = hi
-      ? langRaw === 'hindi'
-        ? 'हिंदी'
-        : langRaw === 'english'
-          ? 'अंग्रेज़ी'
-          : 'मिश्रित'
-      : langRaw[0].toUpperCase() + langRaw.slice(1)
-    const minutes = parts[2] ?? ''
-    return minutes
-      ? hi
-        ? `परीक्षा · ${lang} · ${minutes}`
-        : `Exam · ${lang} · ${minutes}`
-      : hi
-        ? `परीक्षा · ${lang}`
-        : `Exam · ${lang}`
+    const [, language, minutes = ''] = mode.split(':')
+    const names = hi
+      ? { hindi: 'हिंदी', english: 'अंग्रेज़ी', mixed: 'मिश्रित' }
+      : { hindi: 'Hindi', english: 'English', mixed: 'Mixed' }
+    const name = names[language as keyof typeof names] ?? names.mixed
+    const min = parseInt(minutes, 10)
+    return `${hi ? 'लाइव अभ्यास' : 'Live practice'}, ${name}${min ? `, ${min} ${hi ? 'मिनट' : 'min'}` : ''}`
   }
   if (mode.startsWith('real')) {
     return mode.includes('punct')
       ? hi
-        ? 'वास्तविक अंग्रेज़ी · विराम चिह्न'
-        : 'Real English · punctuation'
+        ? 'वास्तविक अंग्रेज़ी, विराम चिह्न'
+        : 'Real English, punctuation'
       : hi
         ? 'वास्तविक अंग्रेज़ी'
         : 'Real English'
@@ -140,8 +131,8 @@ export function formatModeLabel(mode: string, uiLang: 'en' | 'hi' = 'en'): strin
   if (mode.startsWith('common')) {
     return mode.includes('punct')
       ? hi
-        ? 'सामान्य शब्द · विराम चिह्न'
-        : 'Common words · punctuation'
+        ? 'सामान्य शब्द, विराम चिह्न'
+        : 'Common words, punctuation'
       : hi
         ? 'सामान्य शब्द'
         : 'Common words'

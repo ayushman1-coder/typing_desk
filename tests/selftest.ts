@@ -14,9 +14,10 @@ import { EXTRA_MARKS, typeHindiKey } from '../src/lib/hindiInput'
 import { INSCRIPT_BY_KEY } from '../src/lib/inscript'
 import { emptyRemington, remingtonTypeText } from '../src/lib/remington'
 import { mergeCloud, newKeyStats, newSessions } from '../src/lib/cloudSync'
-import { mergeKeyStats, type KeyPerfMap } from '../src/lib/keyStats'
+import { keyTier, mergeKeyStats, type KeyPerfMap } from '../src/lib/keyStats'
 import type { TestResult } from '../src/lib/stats'
-import { localDay } from '../src/lib/dates'
+import { formatModeLabel } from '../src/lib/storage'
+import { formatDayMonthYear, localDay } from '../src/lib/dates'
 
 import { goalMet, goalsFor, goalValue } from '../src/lib/examGoals'
 import { buildTasks, daysUntil, taskProgress, topMistakes } from '../src/lib/dailyPlan'
@@ -299,6 +300,19 @@ for (const preset of EXAM_PRESETS) {
   want('progress', taskProgress(warm, target(), [run('practice:mix:both-mix', 200), run('practice:mix:both-mix', 160), run('practice:mix:both-mix', 900, 1), run('practice:mix:capitals', 300)], [], now)?.have, 6)
   const perf = (correct: number, incorrect: number) => ({ correct, incorrect, correctMs: correct * 200, samples: [], outcomes: [] })
   want('weakest', weakestKey({ t: perf(60, 20), e: perf(100, 5), q: perf(3, 9), क: perf(30, 30) }, 'english'), 't')
+  // Colours come from each key's own accuracy, whatever order the keys were saved in.
+  want('same accuracy, same colour', keyTier(perf(100, 0)) === keyTier(perf(40, 0)), true)
+  want(
+    'colour bands',
+    [perf(84, 16), perf(85, 15), perf(917, 83), perf(92, 8), perf(96, 4), perf(99, 1), perf(20, 0)].map(keyTier).join(' '),
+    'more-weak weak weak average strong super-strong insufficient',
+  )
+  want('weakest is the most missed', weakestKey({ t: perf(96, 4), e: perf(85, 15) }, 'english'), 'e')
+  want('run name', formatModeLabel('practice:mix:both-up', 'hi'), 'छोटे अक्षर, ऊपरी पंक्ति')
+  want('chapter name', formatModeLabel('practice:ch2:L3', 'en'), 'Chapter 2, level 3')
+  want('live exam name', formatModeLabel('exam:english:10m:300w', 'en'), 'Live practice, English, 10 min')
+  want('date', formatDayMonthYear('2027-02-04', 'en'), '4 February 2027')
+  want('date in Hindi', formatDayMonthYear('2027-02-04', 'hi'), '4 फ़रवरी 2027')
   want('weakest none', weakestKey({ t: perf(100, 1) }, 'english'), null)
   want('lesson', ['t', 'n', 'a', ','].map(lessonForKey), ['both-up', 'both-down', 'both-mix', 'punctuation'])
 }

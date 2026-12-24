@@ -11,9 +11,8 @@ export const STARTER_MIX_WORDS = [
   'feed', 'feeds', 'need', 'needs', 'needed', 'knee', 'knees', 'kneed', 'fend',
   'fends', 'fended', 'defend', 'defends', 'defended', 'end', 'ends', 'ended',
   'den', 'dens', 'deed', 'deeds', 'fed', 'fee', 'fees', 'keen', 'keener',
-  'eke', 'eked', 'fen', 'fens',
   // J has no dictionary word in these six letters, so short names carry it.
-  'jen', 'jeff', 'ned', 'ken',
+  'jen', 'jeff', 'ken',
 ]
 
 /** Home-row friendly (a s d f j k l) — meaningful stems only. */

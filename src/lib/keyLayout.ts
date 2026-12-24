@@ -13,7 +13,7 @@ export function normalizeKey(char: string): string {
   return char.toLowerCase()
 }
 
-export function displayKey(key: string): string {
-  if (key === ' ') return 'space'
+export function displayKey(key: string, lang: 'en' | 'hi' = 'en'): string {
+  if (key === ' ') return lang === 'hi' ? 'स्पेस' : 'space'
   return key
 }
