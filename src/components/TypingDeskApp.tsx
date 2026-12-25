@@ -944,7 +944,7 @@ function TypingDeskAppInner({
 
         {test.idleSecLeft != null && test.status === 'running' && (
           <p role="status" className="sun-block mt-3 rounded-2xl px-4 py-2.5 font-medium">
-            {copy.idleWarn} {test.idleSecLeft}s. {copy.continue}
+            {copy.idleWarn.replace('{n}', String(test.idleSecLeft))}
           </p>
         )}
 

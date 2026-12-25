@@ -4,7 +4,7 @@
  * Starter mixes home anchors (F J D K) with one upper reach (E) and one
  * lower reach (N) so early drills are not stuck on a single home-row grind.
  * Further letters follow a finger-pair order (middle → ring → index → pinky,
- * upper then lower), matching common courses (TypingCoach / Learnford).
+ * upper then lower).
  */
 
 export type KeyStage = {

@@ -249,7 +249,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
           <p className="mt-3 text-ink-soft">
             {mockCount > 0
               ? uiLang === 'hi'
-                ? 'मॉक सहेजा गया है। अभ्यास रन सीखें या अभ्यास पूरा करने के बाद यहाँ दिखेंगे।'
+                ? 'आपका मॉक सहेजा गया है। "सीखें" या "अभ्यास" में टाइप करने पर वे रन यहाँ दिखेंगे।'
                 : 'A mock is saved above. Practice runs appear here after you finish Learn or Practice.'
               : copy.finishAnalysis}
           </p>
