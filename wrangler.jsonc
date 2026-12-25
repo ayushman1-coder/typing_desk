@@ -27,6 +27,7 @@
     {
       "binding": "DB",
       "database_name": "typing-desk",
+      "database_id": "42ecba97-6115-47e4-9c55-5463b0cc10b7",
       "migrations_dir": "migrations"
     }
   ],
