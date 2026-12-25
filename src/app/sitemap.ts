@@ -2,6 +2,9 @@ import type { MetadataRoute } from 'next'
 import { EXAM_PAGES, examPath } from '../data/examPages'
 import { SITE } from '../lib/site'
 
+/** Read on each request, because SITE_URL is set on the Worker and not during the build. */
+export const dynamic = 'force-dynamic'
+
 export default function sitemap(): MetadataRoute.Sitemap {
   const paths = [
     '',
@@ -10,7 +13,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/plan',
     '/analysis',
     '/contact',
+    '/feedback',
     '/privacy',
+    '/terms',
   ]
   const exams = EXAM_PAGES.flatMap((page) => {
     const en = `${SITE.url}${examPath(page.slug, 'en')}`

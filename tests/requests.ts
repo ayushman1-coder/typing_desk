@@ -1,5 +1,5 @@
-import { readJsonBody, sameOriginOrFail } from '../src/lib/requestGuard'
-import { createSessionToken, parseCookieHeader, readSessionToken } from '../src/lib/session'
+import { knownHost, readJsonBody, sameOriginOrFail } from '../src/lib/requestGuard'
+import { readCookie } from '../src/lib/session'
 
 /** What the server must refuse before a request reaches anyone's account. */
 const fails: string[] = []
@@ -37,16 +37,15 @@ async function main() {
   check('a list is refused', (await bodyStatus('[]')) === 400)
   check('a form is refused', (await bodyStatus('a=1', { 'content-type': 'text/plain' })) === 415)
 
-  check('a broken cookie reads as none', parseCookieHeader('td_session=%E0%A4%A', 'td_session') === null)
+  const at = (host: string) => knownHost(new Request(`${SITE}/api/me`, { headers: { host } }))
+  check('the live address is known', at('typing-desk.ayushmany845.workers.dev'))
+  check('a developer computer is known', at('localhost:3847'))
+  check('a test copy is refused', !at('1a2b3c-typing-desk.ayushmany845.workers.dev'))
+  check('a look-alike local name is refused', !at('localhost.evil.example'))
 
-  process.env.AUTH_SECRET = 'a'.repeat(32)
-  const claims = { sub: 'google:1', email: 'a@example.com', name: 'A', provider: 'google' as const }
-  const token = (await createSessionToken(claims)) ?? ''
-  check('a signed session is read', (await readSessionToken(token))?.sub === 'google:1')
-  process.env.AUTH_SECRET = 'b'.repeat(32)
-  check('a session signed elsewhere is refused', (await readSessionToken(token)) === null)
-  process.env.AUTH_SECRET = 'short'
-  check('a short secret turns sign-in off', (await createSessionToken(claims)) === null)
+  const jar = new Request(SITE, { headers: { cookie: 'a=1; td_session=x=y; xtd_session=z' } })
+  check('a cookie is read by its whole name', readCookie(jar, 'td_session') === 'x=y')
+  check('a missing cookie reads as none', readCookie(jar, 'session') === null)
 
   if (fails.length) {
     console.error(`FAIL\n${fails.join('\n')}`)

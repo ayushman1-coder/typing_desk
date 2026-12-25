@@ -6,7 +6,7 @@ const API_METHODS = ['GET', 'POST', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
 /**
  * Pages get a fresh nonce on every request, so only scripts this server wrote can run.
  * Next.js reads the nonce from the request header and adds it to its own scripts.
- * The accounts.google.com entries are what Google Sign-In needs.
+ * accounts.google.com is for signing in, challenges.cloudflare.com for the check on the feedback form.
  */
 function contentPolicy(nonce: string): string {
   const dev = process.env.NODE_ENV === 'development'
@@ -17,9 +17,9 @@ function contentPolicy(nonce: string): string {
     }`,
     "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
     "font-src 'self'",
-    "img-src 'self' data: blob: https://*.googleusercontent.com",
+    "img-src 'self' data: blob:",
     "connect-src 'self' https://accounts.google.com/gsi/",
-    "frame-src https://accounts.google.com/gsi/",
+    'frame-src https://accounts.google.com/gsi/ https://challenges.cloudflare.com',
     "object-src 'none'",
     "frame-ancestors 'none'",
     "base-uri 'self'",

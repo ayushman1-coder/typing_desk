@@ -19,7 +19,7 @@ const EN = {
   emptyTitle: 'Nothing here yet',
   emptyBody: 'Type for 15 seconds or more in Learn or Practice, then come back. Your speed and weak keys will show here. Shorter runs are not saved.',
   emptyCta: 'Start typing',
-  yourProgress: 'Your progress stays on this device.',
+  yourProgress: 'Without an account, your progress stays on this device.',
   independent:
     'Typing Desk is an independent practice site. It is not connected with SSC, CPCT, any court or any other exam body. Exam names only show which test a mock prepares you for.',
   startTypingHint:
@@ -107,12 +107,11 @@ const EN = {
   import: 'Import',
   privacy: 'Privacy',
   contact: 'Contact',
-  accountLoading: 'Account…',
-  accountSignedIn: 'Signed in with Google',
-  accountSyncing: 'Saving to cloud…',
-  accountSynced: 'Cloud progress updated',
-  accountSync: 'Sync now',
-  accountSignOut: 'Sign out',
+  feedback: 'Feedback',
+  terms: 'Terms',
+  accountSignIn: 'Sign in',
+  accountSaving: 'Saving…',
+  accountNotSaved: 'Not saved',
   accountNotConfigured:
     'Sign-in is not open yet. You can use everything without an account, and your progress is saved in this browser.',
   passage: 'Passage',
@@ -240,7 +239,7 @@ const HI: typeof EN = {
   emptyTitle: 'अभी यहाँ कुछ नहीं है',
   emptyBody: 'सीखें या अभ्यास में कम से कम 15 सेकंड टाइप करें, फिर यहाँ आएँ। आपकी गति और कमज़ोर कुंजियाँ यहाँ दिखेंगी। इससे छोटे रन सहेजे नहीं जाते।',
   emptyCta: 'टाइप शुरू करें',
-  yourProgress: 'आपकी प्रगति इसी उपकरण पर रहती है।',
+  yourProgress: 'बिना खाते के आपकी प्रगति इसी उपकरण पर रहती है।',
   independent:
     'टाइपिंग डेस्क एक स्वतंत्र अभ्यास साइट है। इसका SSC, CPCT, किसी न्यायालय या किसी और परीक्षा संस्था से कोई संबंध नहीं है। परीक्षा के नाम सिर्फ़ यह बताते हैं कि मॉक किस टेस्ट की तैयारी के लिए है।',
   startTypingHint:
@@ -328,12 +327,11 @@ const HI: typeof EN = {
   import: 'आयात',
   privacy: 'गोपनीयता',
   contact: 'संपर्क',
-  accountLoading: 'खाता…',
-  accountSignedIn: 'Google से साइन इन',
-  accountSyncing: 'क्लाउड में सहेजा जा रहा है…',
-  accountSynced: 'प्रगति क्लाउड में सहेजी गई',
-  accountSync: 'अभी सिंक करें',
-  accountSignOut: 'साइन आउट',
+  feedback: 'सुझाव',
+  terms: 'शर्तें',
+  accountSignIn: 'साइन इन करें',
+  accountSaving: 'सहेजा जा रहा है…',
+  accountNotSaved: 'नहीं सहेजा गया',
   accountNotConfigured:
     'साइन-इन अभी शुरू नहीं हुआ है। बिना खाते के भी सब कुछ चलता है, और आपकी प्रगति इसी ब्राउज़र में सहेजी जाती है।',
   passage: 'अनुच्छेद',

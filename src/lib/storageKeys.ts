@@ -72,6 +72,7 @@ export const STORAGE = {
   chartSeen: 'typing-desk-chart-seen',
   examDraft: 'typing-desk-exam-draft-v1',
   syncBaseline: 'typing-desk-sync-baseline-v1',
+  signedIn: 'typing-desk-signed-in',
   phoneAck: 'typing-desk-phone-ack',
   phoneAckLegacy: 'meridian-phone-ack',
   keySound: 'typing-desk-key-sound',

@@ -1,25 +1,11 @@
-import { accountRoute } from '../../../../lib/accountRoute'
 import {
   cloudCopy,
-  MAX_SESSIONS_PER_ACCOUNT,
-  mergeKeyStats,
-  saveSessions,
-  upsertProfile,
+  saveProgress,
   type KeyStatInput,
-  type SessionInput,
+  type ResultInput,
 } from '../../../../lib/account'
-import { requireAppPerson } from '../../../../lib/appIdentity'
-import {
-  identityKey,
-  rateLimit,
-  rateLimitResponse,
-} from '../../../../lib/rateLimit'
-import {
-  previewIsolationResponse,
-  readJsonBody,
-  sameOriginOrFail,
-  withSecurityHeaders,
-} from '../../../../lib/requestGuard'
+import { readJsonBody } from '../../../../lib/requestGuard'
+import { route } from '../../../../lib/route'
 
 export const dynamic = 'force-dynamic'
 
@@ -33,12 +19,12 @@ const MAX_BODY_BYTES = 96 * 1024
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** Postgres cannot store the null character. */
+/** The null character would cut a text short in the database. */
 function cleanText(raw: string, max: number): string {
   return raw.replaceAll('\u0000', '').slice(0, max)
 }
 
-function sanitizeSession(raw: unknown): SessionInput | null {
+function sanitizeSession(raw: unknown): ResultInput | null {
   if (!raw || typeof raw !== 'object') return null
   const s = raw as Record<string, unknown>
   const id = typeof s.id === 'string' ? s.id.slice(0, MAX_ID_LEN) : ''
@@ -142,64 +128,22 @@ function sanitizeKeyStat(raw: unknown): KeyStatInput | null {
   }
 }
 
-async function syncAccount(request: Request) {
-  const originFail = sameOriginOrFail(request)
-  if (originFail) return withSecurityHeaders(originFail)
-
-  const identity = await requireAppPerson(request)
-  if (identity instanceof Response) return withSecurityHeaders(identity)
-
-  const limited = rateLimit(identityKey(identity.sub, 'me-sync'), 30)
-  if (!limited.ok) return rateLimitResponse(limited.retryAfterSec)
-  const preview = previewIsolationResponse(identity.stage)
-  if (preview) return withSecurityHeaders(preview)
-
-  await upsertProfile({
-    sub: identity.sub,
-    email: identity.email || '',
-    name: identity.name || '',
-  })
-
-  const parsed = await readJsonBody<{
-    sessions?: unknown[]
-    keyStats?: unknown[]
-  }>(request, MAX_BODY_BYTES)
-  if (!parsed.ok) return withSecurityHeaders(parsed.response)
-  const body = parsed.data
-
-  const sessions = (Array.isArray(body.sessions) ? body.sessions : [])
-    .slice(0, MAX_SESSIONS)
+/** Adds what is new on this device, then sends back the merged copy. */
+export const POST = route('signedIn', 'address', async ({ request, db, person }) => {
+  const body = await readJsonBody<{ sessions?: unknown; keyStats?: unknown }>(request, MAX_BODY_BYTES)
+  if (!body.ok) return body.response
+  const rows = (value: unknown, max: number) => (Array.isArray(value) ? value.slice(0, max) : [])
+  const results = rows(body.data.sessions, MAX_SESSIONS)
     .map(sanitizeSession)
-    .filter((s): s is SessionInput => s != null)
+    .filter((s): s is ResultInput => s != null)
+  const keys = new Map<string, KeyStatInput>()
+  for (const row of rows(body.data.keyStats, MAX_KEYS)) {
+    const stat = sanitizeKeyStat(row)
+    if (stat) keys.set(stat.key, stat)
+  }
 
-  const keyStats = (Array.isArray(body.keyStats) ? body.keyStats : [])
-    .slice(0, MAX_KEYS)
-    .map(sanitizeKeyStat)
-    .filter((k): k is KeyStatInput => k != null)
-
-  let prunedSessions = 0
-  let prunedKeys = 0
-  if (sessions.length) prunedSessions = await saveSessions(identity.sub, sessions)
-  if (keyStats.length) prunedKeys = await mergeKeyStats(identity.sub, keyStats)
-
-  // The merged totals go back, so the device can show runs made elsewhere.
-  const cloud = await cloudCopy(identity.sub)
-
-  return withSecurityHeaders(
-    Response.json(
-      {
-        ok: true,
-        sub: identity.sub,
-        ...cloud,
-        savedSessions: sessions.length,
-        savedKeys: keyStats.length,
-        prunedSessions,
-        prunedKeys,
-        maxSessionsPerAccount: MAX_SESSIONS_PER_ACCOUNT,
-      },
-      { headers: { 'cache-control': 'private, no-store' } },
-    ),
-  )
-}
-
-export const POST = accountRoute(syncAccount)
+  if (results.length > 0 || keys.size > 0) {
+    await saveProgress(db, person.id, results, [...keys.values()])
+  }
+  return Response.json({ sub: person.id, ...(await cloudCopy(db, person.id)) })
+})

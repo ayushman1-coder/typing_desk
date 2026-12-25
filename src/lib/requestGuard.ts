@@ -1,89 +1,45 @@
 /**
- * Guards for mutating API routes: same-origin, JSON size, content-type.
+ * Checks before a request reaches anyone's data: address, origin, JSON size and type.
  */
 import { SECURITY_HEADERS } from './securityHeaders'
+import { SITE } from './site'
 
 const DEFAULT_MAX_BYTES = 64 * 1024 // 64 KiB
 
-/** Preview hosts must not read or write the production account database. */
-export function previewIsolationResponse(stage: string | undefined): Response | null {
-  if (stage !== 'preview') return null
-  return Response.json(
-    {
-      error: 'preview_isolated',
-      message: 'Preview sessions cannot read or change production account data.',
-    },
-    { status: 403, headers: { 'cache-control': 'no-store' } },
-  )
+/** A refusal in the one shape the browser code expects. */
+export function refuse(status: number, error: string, message: string): Response {
+  return Response.json({ error, message }, { status })
 }
 
+const LOCAL = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/**
+ * Accounts work only at the site's own address (SITE_URL) and on a developer's computer.
+ * A test copy at another address must not read or change people's data.
+ */
+export function knownHost(request: Request): boolean {
+  const host = request.headers.get('host')?.trim().toLowerCase()
+  if (!host) return false
+  return host === new URL(SITE.url).host || LOCAL.has(host.replace(/:\d+$/, ''))
+}
+
+/** Changes must come from a page of this site. Another site cannot send them for a visitor. */
 export function sameOriginOrFail(request: Request): Response | null {
-  const method = request.method.toUpperCase()
-  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return null
+  if (['GET', 'HEAD', 'OPTIONS'].includes(request.method.toUpperCase())) return null
+  const refused = refuse(403, 'forbidden', 'Request blocked.')
 
-  // Prefer Sec-Fetch-Site when the browser sends it (do not invent Origin≠Host
-  // checks that break reverse proxies).
   const fetchSite = request.headers.get('sec-fetch-site')?.toLowerCase()
-  if (fetchSite && fetchSite !== 'same-origin' && fetchSite !== 'none') {
-    return Response.json(
-      { error: 'forbidden', message: 'Cross-site request blocked.' },
-      { status: 403, headers: { 'cache-control': 'no-store' } },
-    )
-  }
+  if (fetchSite && fetchSite !== 'same-origin') return refused
 
-  const host =
-    request.headers.get('x-forwarded-host')?.split(',')[0]?.trim() ||
-    request.headers.get('host')?.trim()
-  if (!host) {
-    return Response.json(
-      { error: 'bad_request', message: 'Missing Host header.' },
-      { status: 400, headers: { 'cache-control': 'no-store' } },
-    )
-  }
-
+  // Every browser sends Origin with these methods, so a request without it is refused.
   const origin = request.headers.get('origin')
-  if (origin) {
-    try {
-      const originHost = new URL(origin).host
-      if (originHost !== host) {
-        return Response.json(
-          { error: 'forbidden', message: 'Cross-origin request blocked.' },
-          { status: 403, headers: { 'cache-control': 'no-store' } },
-        )
-      }
-      return null
-    } catch {
-      return Response.json(
-        { error: 'forbidden', message: 'Invalid Origin.' },
-        { status: 403, headers: { 'cache-control': 'no-store' } },
-      )
-    }
+  const host = request.headers.get('host')?.trim().toLowerCase()
+  if (!origin || !host) return refused
+  try {
+    return new URL(origin).host === host ? null : refused
+  } catch {
+    return refused
   }
-
-  // Some same-site fetches omit Origin; fall back to Referer.
-  const referer = request.headers.get('referer')
-  if (referer) {
-    try {
-      if (new URL(referer).host !== host) {
-        return Response.json(
-          { error: 'forbidden', message: 'Cross-site referer blocked.' },
-          { status: 403, headers: { 'cache-control': 'no-store' } },
-        )
-      }
-      return null
-    } catch {
-      return Response.json(
-        { error: 'forbidden', message: 'Invalid Referer.' },
-        { status: 403, headers: { 'cache-control': 'no-store' } },
-      )
-    }
-  }
-
-  // No Origin/Referer on a mutating request — reject to reduce CSRF risk.
-  return Response.json(
-    { error: 'forbidden', message: 'Origin required for this request.' },
-    { status: 403, headers: { 'cache-control': 'no-store' } },
-  )
 }
 
 /** Stops reading as soon as the limit is passed. Returns null when the body is too large. */

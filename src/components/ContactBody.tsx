@@ -1,16 +1,16 @@
 'use client'
 
 import Link from 'next/link'
-import { useStored } from '../hooks/useStored'
-import { loadUiLang } from '../lib/examStorage'
+import { useUiLang } from '../hooks/useUiLang'
 import { t, type UiLang } from '../lib/i18n'
 import { SITE } from '../lib/site'
-import { TopBar } from './TopBar'
+import { InfoPage } from './InfoPage'
 
 const TEXT = {
   en: {
     title: 'Contact',
-    lead: 'Questions, ideas or fixes for Typing Desk? The whole project is open on GitHub, so that is the best place to reach us.',
+    lead: 'Questions, ideas or fixes for Typing Desk? Send us a message. You do not need an account.',
+    write: 'Write to us',
     source: 'Open source',
     sourceBody:
       'Typing Desk is open for contributions. Browse the code, open an issue for a bug or idea, or send a pull request to improve lessons, exams, Hindi support or the design.',
@@ -28,7 +28,8 @@ const TEXT = {
   },
   hi: {
     title: 'संपर्क',
-    lead: 'टाइपिंग डेस्क के लिए कोई सवाल, सुझाव या सुधार है? पूरा प्रोजेक्ट GitHub पर खुला है, इसलिए संपर्क की सबसे अच्छी जगह वही है।',
+    lead: 'टाइपिंग डेस्क के लिए कोई सवाल, सुझाव या सुधार है? हमें संदेश भेजें। खाते की ज़रूरत नहीं है।',
+    write: 'हमें लिखें',
     source: 'ओपन सोर्स',
     sourceBody:
       'टाइपिंग डेस्क में कोई भी योगदान दे सकता है। कोड देखें, किसी गड़बड़ी या सुझाव के लिए इश्यू खोलें, या पाठ, परीक्षा, हिंदी या डिज़ाइन सुधारने के लिए पुल रिक्वेस्ट भेजें।',
@@ -47,17 +48,16 @@ const TEXT = {
 } satisfies Record<UiLang, unknown>
 
 export function ContactBody() {
-  const uiLang = useStored<UiLang>(loadUiLang, 'en')
+  const [uiLang, setUiLang] = useUiLang()
   const c = TEXT[uiLang]
   const email = SITE.contactEmail.trim()
   const heading = 'title text-xl text-ink'
   const body = 'leading-relaxed text-ink-soft'
   return (
-    <div className="pb-24 lg:pb-10">
-      <TopBar uiLang={uiLang} />
-      <main className="mx-auto max-w-3xl px-4 pt-6 text-[1.0625rem] sm:px-6 sm:pt-10" lang={uiLang}>
-      <h1 className="title text-2xl text-ink sm:text-4xl">{c.title}</h1>
-      <p className="mt-4 max-w-2xl text-xl text-ink-soft">{c.lead}</p>
+    <InfoPage uiLang={uiLang} onLang={setUiLang} title={c.title} lead={c.lead}>
+      <Link href="/feedback" className="btn btn-main mt-6">
+        {c.write}
+      </Link>
 
       <section className="mt-10 space-y-3">
         <h2 className={heading}>{c.source}</h2>
@@ -67,7 +67,7 @@ export function ContactBody() {
             href={SITE.repoUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="btn btn-main"
+            className="btn btn-plain"
           >
             {c.view}
           </a>
@@ -104,12 +104,6 @@ export function ContactBody() {
         <h2 className={heading}>{c.about}</h2>
         <p className={body}>{t(uiLang).independent}</p>
       </section>
-      <p className="mt-8">
-        <Link href="/privacy" className="link">
-          {t(uiLang).privacy}
-        </Link>
-      </p>
-      </main>
-    </div>
+    </InfoPage>
   )
 }

@@ -1,4 +1,4 @@
-const CACHE = 'typing-desk-v19'
+const CACHE = 'typing-desk-v20'
 const PRECACHE = [
   '/',
   '/learn',
@@ -14,7 +14,7 @@ const PRECACHE = [
 
 function shouldCache(url) {
   if (url.pathname.startsWith('/api/')) return false
-  if (url.pathname.startsWith('/account')) return false
+  if (/^\/(account|admin|feedback)/.test(url.pathname)) return false
   return true
 }
 

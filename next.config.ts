@@ -7,13 +7,12 @@ const isProd = process.env.NODE_ENV === 'production'
 const securityHeaders = [
   ...Object.entries(SECURITY_HEADERS).map(([key, value]) => ({ key, value })),
   ...(isProd
-    ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]
+    ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }]
     : []),
 ]
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['127.0.0.1', 'localhost'],
-  serverExternalPackages: ['@electric-sql/pglite', 'pg'],
   poweredByHeader: false,
   async headers() {
     return [

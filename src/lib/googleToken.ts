@@ -1,59 +1,45 @@
-import { createRemoteJWKSet, jwtVerify } from 'jose'
+import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from 'jose'
 
-const GOOGLE_JWKS = createRemoteJWKSet(
-  new URL('https://www.googleapis.com/oauth2/v3/certs'),
-)
+/** Google's public keys. jose downloads them when needed and keeps them for a while. */
+const googleKeys = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))
 
-export type GoogleIdClaims = {
-  sub: string
-  email: string
-  emailVerified: boolean
-  name: string
-  picture: string
-}
+export type GooglePerson = { sub: string; email: string; name: string; expiresAt: number }
 
 export function googleClientId(): string {
   return process.env.GOOGLE_CLIENT_ID?.trim() ?? ''
 }
 
-export function googleSignInConfigured(): boolean {
-  return Boolean(googleClientId())
-}
-
-/** Verify a Google Identity Services ID token. */
+/**
+ * Checks a Google ID token: signature, issuer, audience, expiry, age, nonce and verified email.
+ * The nonce ties the token to the browser that asked for it.
+ */
 export async function verifyGoogleIdToken(
   credential: string,
-): Promise<GoogleIdClaims | null> {
+  nonce: string,
+  keys: JWTVerifyGetKey = googleKeys,
+): Promise<GooglePerson | null> {
   const audience = googleClientId()
-  if (!audience) return null
-  if (!credential || credential.length > 16_000) return null
-
+  if (!audience || !nonce || !credential || credential.length > 16_000) return null
   try {
-    const { payload } = await jwtVerify(credential, GOOGLE_JWKS, {
+    const { payload } = await jwtVerify(credential, keys, {
       issuer: ['https://accounts.google.com', 'accounts.google.com'],
       audience,
       algorithms: ['RS256'],
+      requiredClaims: ['sub', 'exp', 'iat', 'nonce'],
+      maxTokenAge: '10 minutes',
       clockTolerance: 60,
     })
-
-    const sub = typeof payload.sub === 'string' ? payload.sub : ''
-    const email = typeof payload.email === 'string' ? payload.email : ''
-    if (!sub || !email) return null
-    if (payload.email_verified !== true) return null
-
+    const { sub, email, name, azp, exp } = payload
+    if (payload.nonce !== nonce || payload.email_verified !== true) return null
+    if (azp != null && azp !== audience) return null
+    if (typeof sub !== 'string' || sub === '' || typeof email !== 'string') return null
     return {
       sub,
-      email,
-      emailVerified: true,
-      name: typeof payload.name === 'string' ? payload.name : '',
-      picture: typeof payload.picture === 'string' ? payload.picture : '',
+      email: email.slice(0, 254),
+      name: typeof name === 'string' ? name.replace(/\p{Cc}/gu, '').trim().slice(0, 80) : '',
+      expiresAt: (exp ?? 0) * 1000,
     }
   } catch {
     return null
   }
-}
-
-/** Stable DB key for a Google account. */
-export function googleUserSub(googleSub: string): string {
-  return `google:${googleSub}`
 }

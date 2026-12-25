@@ -1,191 +1,193 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
-import { useStored } from '../hooks/useStored'
-import { loadUiLang } from '../lib/examStorage'
-import { t, type UiLang } from '../lib/i18n'
-import { removeStorage, STORAGE } from '../lib/storageKeys'
-import { TopBar } from './TopBar'
+import type { UiLang } from '../lib/i18n'
+import { PolicyPage, type Policy } from './PolicyPage'
 
-const TEXT = {
+/** The times below are kept by src/lib/housekeeping.ts and src/lib/session.ts. Change them together. */
+const TEXT: Record<UiLang, Policy> = {
   en: {
     title: 'Privacy',
-    lead: 'How Typing Desk handles your typing data: no ads, no trackers, no sale of personal information.',
-    store: 'What we store',
-    device: 'On this device:',
-    deviceBody:
-      'your practice history, mocks and key stats stay in this browser. Without an account, nothing is uploaded.',
-    cloud: 'In your cloud account:',
-    cloudBody:
-      'created only when you sign in with Google. We store your Google account id, email, name, optional phone, session scores and key stats in our Postgres database.',
-    not: 'What we do not do',
-    nots: [
-      'No third-party analytics scripts or ad networks.',
-      'No selling or renting of personal data.',
-      'No reading of what you type beyond scoring the passage you see.',
+    lead: 'You can use Typing Desk without an account, and then nothing you do here is sent to us. No ads, no trackers, no selling of data.',
+    updated: 'Last changed on 25 December 2026',
+    sections: [
+      {
+        id: 'guest',
+        title: 'Without an account',
+        text: 'Your practice history, mocks, plan and settings stay in your own browser. We cannot see them. To remove them, open Analysis and choose Clear all data.',
+      },
+      {
+        id: 'account',
+        title: 'If you sign in',
+        points: [
+          'From Google we get your account number, name and email address. We never get your password, contacts or mail.',
+          'We save your practice results: date, type of test, speed, accuracy and the keys you missed. We also save how often and how fast you press each key.',
+          'We do not save the sentences you type. Exam mocks stay in your browser.',
+          'We use this only to show you your own progress on any device. The email address tells you which account you are in.',
+          'One cookie keeps you signed in. A second one is used for a few minutes while Google checks you. Neither follows you to other sites.',
+        ],
+      },
+      {
+        id: 'feedback',
+        title: 'If you send feedback',
+        text: 'We save your message, its type and the date. We save your email address only if you write it. If you are signed in, we also note that the message came from your account. We use this to fix the problem and to answer you.',
+      },
+      {
+        id: 'others',
+        title: 'Who else handles the data',
+        points: [
+          'Cloudflare runs our site and database, and sends us an alert when feedback arrives. Its servers can be outside India. Like any web host, it sees the internet address of each visit. We use that address only to stop floods of requests and do not save it.',
+          'Google checks who you are when you sign in. Its button loads only after you tick the box on the Account page.',
+          'We give your data to nobody else, unless a law makes us.',
+        ],
+      },
+      {
+        id: 'retention',
+        title: 'How long we keep it',
+        points: [
+          'Account, results and key counts: until you delete the account, or until it has not been used for 3 years. Only your newest 1000 results are kept.',
+          'Being signed in: it ends after 14 days without a visit, and after 30 days in any case.',
+          'Feedback: 1 year after the report is closed. An email address you wrote there goes after 90 days.',
+          'Old data is removed the next time someone signs in or sends feedback after its date.',
+          'Deleted data can stay in the database’s automatic backups for up to 30 days.',
+        ],
+      },
+      {
+        id: 'deletion',
+        title: 'Deleting your account',
+        text: 'Open Account and press Delete my account. We ask you to sign in once more, so that nobody else can do it. Your account, results and key counts are then deleted at once. Feedback you sent stays without your name and email, so that the problem can still be fixed. Practice in your browser stays until you clear it.',
+      },
+      {
+        id: 'rights',
+        title: 'What you can ask for',
+        points: [
+          'See and download everything we keep about you: on the Account page.',
+          'Correct your name: on the Account page. The email address comes from Google.',
+          'Stop: delete your account. That also takes back your agreement.',
+          'Ask or complain: write to us from the Feedback page and choose Something else. We answer within 90 days at the latest. If you are not satisfied, you can go to the Data Protection Board of India.',
+        ],
+      },
+      {
+        id: 'children',
+        title: 'Under 18',
+        text: 'Accounts are for people who are 18 or older. If you are younger, please use the site without an account. Everything works, and nothing is sent to us.',
+      },
+      {
+        id: 'security',
+        title: 'How we protect it',
+        points: [
+          'Everything travels over an encrypted connection, and Cloudflare encrypts the database.',
+          'Every request for saved data is checked against the signed-in account, so you see only your own.',
+          'No website is perfectly safe. If your data is ever exposed, we will tell the people affected without delay: what happened, what it can mean for you and what to do.',
+        ],
+      },
     ],
-    security: 'Security',
-    securities: [
-      'HTTPS in production with HSTS.',
-      'Content Security Policy, frame denial and locked-down browser permissions.',
-      'Changes to your account need a signed-in request from this site, and are rate-limited.',
-      'Database queries use parameters. Uploads are checked and size-capped.',
-    ],
-    controls: 'Your controls',
-    controlsBody:
-      'To clear this device, use Analysis → Clear all data. To delete your cloud profile, sign in and use the button below. One does not clear the other.',
-    del: 'Delete my cloud data',
-    delBody:
-      'Deletes your cloud profile, sessions and key stats, if any exist. Practice saved in this browser stays.',
-    button: 'Delete cloud data',
-    working: 'Deleting…',
-    confirm:
-      'Delete all Typing Desk cloud data for your signed-in account? This cannot be undone. Progress in this browser stays.',
-    signIn: 'Sign in first, then try again.',
-    failed: 'The request failed. Try again in a moment.',
-    network: 'Network error. Try again in a moment.',
-    done: 'Removed {s} sessions and {k} key stats from the cloud.',
   },
   hi: {
     title: 'गोपनीयता',
-    lead: 'टाइपिंग डेस्क आपका डेटा कैसे रखता है: कोई विज्ञापन नहीं, कोई ट्रैकर नहीं, निजी जानकारी की बिक्री नहीं।',
-    store: 'हम क्या रखते हैं',
-    device: 'इस उपकरण पर:',
-    deviceBody:
-      'आपका अभ्यास इतिहास, मॉक और कुंजी आँकड़े इसी ब्राउज़र में रहते हैं। बिना खाते के कुछ भी अपलोड नहीं होता।',
-    cloud: 'आपके क्लाउड खाते में:',
-    cloudBody:
-      'खाता तभी बनता है जब आप Google से साइन इन करते हैं। हम आपकी Google खाता आईडी, ईमेल, नाम, वैकल्पिक फ़ोन, सत्र अंक और कुंजी आँकड़े अपने Postgres डेटाबेस में रखते हैं।',
-    not: 'हम क्या नहीं करते',
-    nots: [
-      'कोई बाहरी एनालिटिक्स स्क्रिप्ट या विज्ञापन नेटवर्क नहीं।',
-      'निजी डेटा बेचना या किराए पर देना नहीं।',
-      'दिखाए गए अनुच्छेद के अंक निकालने के अलावा आपका टाइप किया नहीं पढ़ते।',
+    lead: 'टाइपिंग डेस्क बिना खाते के चलता है, और तब आपका कुछ भी हमारे पास नहीं आता। कोई विज्ञापन नहीं, कोई ट्रैकर नहीं, डेटा की बिक्री नहीं।',
+    updated: 'आखिरी बदलाव: 25 दिसंबर 2026',
+    sections: [
+      {
+        id: 'guest',
+        title: 'बिना खाते के',
+        text: 'आपका अभ्यास, मॉक, योजना और सेटिंग आपके अपने ब्राउज़र में रहती हैं। हम उन्हें नहीं देख सकते। उन्हें हटाने के लिए विश्लेषण खोलें और "सभी डेटा साफ़ करें" चुनें।',
+      },
+      {
+        id: 'account',
+        title: 'साइन इन करने पर',
+        points: [
+          'Google से हमें आपका खाता नंबर, नाम और ईमेल पता मिलता है। पासवर्ड, संपर्क या मेल हमें कभी नहीं मिलते।',
+          'हम आपके अभ्यास के परिणाम सहेजते हैं: तारीख, टेस्ट का प्रकार, गति, शुद्धता और वे कुंजियाँ जिनमें गलती हुई। हर कुंजी कितनी बार और कितनी तेज़ी से दबी, यह भी सहेजते हैं।',
+          'आप जो वाक्य टाइप करते हैं, उन्हें हम नहीं सहेजते। परीक्षा के मॉक आपके ब्राउज़र में रहते हैं।',
+          'इसका इस्तेमाल सिर्फ़ इतना है कि आप अपनी प्रगति किसी भी उपकरण पर देख सकें। ईमेल पते से आपको पता चलता है कि आप किस खाते में हैं।',
+          'एक कुकी आपको साइन इन रखती है। दूसरी कुकी कुछ मिनट के लिए होती है, जब Google आपकी पहचान जाँचता है। दोनों किसी और साइट पर आपका पीछा नहीं करतीं।',
+        ],
+      },
+      {
+        id: 'feedback',
+        title: 'सुझाव भेजने पर',
+        text: 'हम आपका संदेश, उसका प्रकार और तारीख सहेजते हैं। ईमेल पता तभी सहेजते हैं जब आप उसे लिखें। अगर आपने साइन इन किया है, तो यह भी दर्ज होता है कि संदेश आपके खाते से आया। इससे हम समस्या ठीक करते हैं और आपको जवाब देते हैं।',
+      },
+      {
+        id: 'others',
+        title: 'डेटा और कौन सँभालता है',
+        points: [
+          'Cloudflare हमारी साइट और डेटाबेस चलाता है, और सुझाव आने पर हमें सूचना भेजता है। उसके सर्वर भारत से बाहर भी हो सकते हैं। हर वेब होस्ट की तरह उसे हर विज़िट का इंटरनेट पता दिखता है। हम उस पते का इस्तेमाल सिर्फ़ अनुरोधों की बाढ़ रोकने के लिए करते हैं और उसे सहेजते नहीं।',
+          'साइन इन करते समय Google आपकी पहचान जाँचता है। उसका बटन तभी खुलता है जब आप खाता पेज पर बॉक्स पर निशान लगाते हैं।',
+          'हम आपका डेटा और किसी को नहीं देते, जब तक कोई कानून हमें मजबूर न करे।',
+        ],
+      },
+      {
+        id: 'retention',
+        title: 'हम इसे कितने समय तक रखते हैं',
+        points: [
+          'खाता, परिणाम और कुंजी आँकड़े: जब तक आप खाता न हटाएँ, या जब तक 3 साल तक उसका इस्तेमाल न हो। सिर्फ़ आपके सबसे नए 1000 परिणाम रखे जाते हैं।',
+          'साइन इन: 14 दिन तक न आने पर, और हर हाल में 30 दिन बाद अपने आप खत्म हो जाता है।',
+          'सुझाव: मामला बंद होने के 1 साल बाद तक। उसमें लिखा ईमेल पता 90 दिन बाद हटा दिया जाता है।',
+          'तारीख निकल जाने के बाद जब अगली बार कोई साइन इन करता है या सुझाव भेजता है, तब पुराना डेटा हटता है।',
+          'हटाया गया डेटा डेटाबेस के अपने आप बनने वाले बैकअप में 30 दिन तक रह सकता है।',
+        ],
+      },
+      {
+        id: 'deletion',
+        title: 'खाता हटाना',
+        text: 'खाता पेज खोलें और "मेरा खाता हटाएँ" दबाएँ। हम एक बार फिर साइन इन करने को कहते हैं, ताकि कोई और यह न कर सके। इसके बाद आपका खाता, परिणाम और कुंजी आँकड़े तुरंत हट जाते हैं। आपके भेजे सुझाव आपके नाम और ईमेल के बिना रहते हैं, ताकि समस्या ठीक हो सके। ब्राउज़र का अभ्यास तब तक रहता है जब तक आप उसे साफ़ न करें।',
+      },
+      {
+        id: 'rights',
+        title: 'आप क्या माँग सकते हैं',
+        points: [
+          'आपके बारे में हम जो कुछ रखते हैं, उसे देखना और डाउनलोड करना: खाता पेज पर।',
+          'अपना नाम ठीक करना: खाता पेज पर। ईमेल पता Google से आता है।',
+          'बंद करना: अपना खाता हटाएँ। इससे आपकी सहमति भी वापस हो जाती है।',
+          'सवाल या शिकायत: सुझाव पेज पर "कुछ और" चुनकर हमें लिखें। हम ज़्यादा से ज़्यादा 90 दिन में जवाब देते हैं। संतुष्ट न हों तो आप भारतीय डेटा संरक्षण बोर्ड के पास जा सकते हैं।',
+        ],
+      },
+      {
+        id: 'children',
+        title: '18 साल से कम उम्र',
+        text: 'खाता 18 साल या उससे ज़्यादा उम्र के लोगों के लिए है। आपकी उम्र कम है तो कृपया बिना खाते के साइट चलाएँ। सब कुछ चलता है, और हमारे पास कुछ नहीं आता।',
+      },
+      {
+        id: 'security',
+        title: 'हम इसे कैसे सुरक्षित रखते हैं',
+        points: [
+          'सब कुछ एन्क्रिप्ट किए गए कनेक्शन से आता-जाता है, और Cloudflare डेटाबेस को एन्क्रिप्ट करके रखता है।',
+          'सहेजे डेटा के हर अनुरोध को साइन इन किए खाते से मिलाया जाता है, इसलिए आपको सिर्फ़ अपना डेटा दिखता है।',
+          'कोई भी वेबसाइट पूरी तरह सुरक्षित नहीं होती। अगर कभी आपका डेटा गलत हाथों में गया, तो हम प्रभावित लोगों को बिना देर किए बताएँगे: क्या हुआ, आप पर क्या असर हो सकता है और क्या करना चाहिए।',
+        ],
+      },
     ],
-    security: 'सुरक्षा',
-    securities: [
-      'लाइव साइट पर HSTS के साथ HTTPS।',
-      'Content Security Policy, फ़्रेम पर रोक और सीमित ब्राउज़र अनुमतियाँ।',
-      'खाते में बदलाव के लिए इसी साइट से साइन-इन अनुरोध चाहिए, और उनकी संख्या सीमित है।',
-      'डेटाबेस क्वेरी में पैरामीटर लगते हैं। अपलोड की जाँच और आकार सीमा होती है।',
-    ],
-    controls: 'आपके नियंत्रण',
-    controlsBody:
-      'इस उपकरण का डेटा हटाने के लिए विश्लेषण → सभी डेटा साफ़ करें। क्लाउड प्रोफ़ाइल हटाने के लिए साइन इन करके नीचे का बटन दबाएँ। एक से दूसरा नहीं हटता।',
-    del: 'मेरा क्लाउड डेटा हटाएँ',
-    delBody:
-      'आपकी क्लाउड प्रोफ़ाइल, सत्र और कुंजी आँकड़े हटाता है, यदि हों। इस ब्राउज़र में सहेजा अभ्यास रहता है।',
-    button: 'क्लाउड डेटा हटाएँ',
-    working: 'हटाया जा रहा है…',
-    confirm:
-      'अपने साइन-इन खाते का सारा क्लाउड डेटा हटाएँ? यह वापस नहीं होगा। इस ब्राउज़र की प्रगति रहेगी।',
-    signIn: 'पहले साइन इन करें, फिर कोशिश करें।',
-    failed: 'अनुरोध पूरा नहीं हुआ। थोड़ी देर में फिर कोशिश करें।',
-    network: 'नेटवर्क त्रुटि। थोड़ी देर में फिर कोशिश करें।',
-    done: 'क्लाउड से {s} सत्र और {k} कुंजी आँकड़े हटाए गए।',
   },
-} satisfies Record<UiLang, unknown>
+}
+
+const LINKS: Record<UiLang, [string, string][]> = {
+  en: [
+    ['/account', 'Account'],
+    ['/feedback', 'Feedback'],
+    ['/terms', 'Terms'],
+  ],
+  hi: [
+    ['/account', 'खाता'],
+    ['/feedback', 'सुझाव'],
+    ['/terms', 'शर्तें'],
+  ],
+}
 
 export function PrivacyBody() {
-  const uiLang = useStored<UiLang>(loadUiLang, 'en')
-  const c = TEXT[uiLang]
-  const [status, setStatus] = useState<'idle' | 'working' | 'done' | 'error'>('idle')
-  const [detail, setDetail] = useState('')
-
-  const deleteCloudData = async () => {
-    if (!window.confirm(c.confirm)) return
-    setStatus('working')
-    setDetail('')
-    try {
-      const res = await fetch('/api/me', {
-        method: 'DELETE',
-        headers: { 'content-type': 'application/json' },
-        credentials: 'same-origin',
-      })
-      const body = (await res.json().catch(() => ({}))) as {
-        deletedSessions?: number
-        deletedKeys?: number
-      }
-      if (!res.ok) {
-        setStatus('error')
-        setDetail(res.status === 401 ? c.signIn : c.failed)
-        return
-      }
-      // The next sync starts fresh instead of comparing with the deleted copy.
-      removeStorage(STORAGE.syncBaseline)
-      setStatus('done')
-      setDetail(
-        c.done
-          .replace('{s}', String(body.deletedSessions ?? 0))
-          .replace('{k}', String(body.deletedKeys ?? 0)),
-      )
-    } catch {
-      setStatus('error')
-      setDetail(c.network)
-    }
-  }
-
-  const heading = 'title text-xl text-ink'
   return (
-    <div className="pb-24 lg:pb-10">
-      <TopBar uiLang={uiLang} />
-      <main className="mx-auto max-w-3xl px-4 pt-6 text-[1.0625rem] sm:px-6 sm:pt-10" lang={uiLang}>
-      <h1 className="title text-2xl text-ink sm:text-4xl">{c.title}</h1>
-      <p className="mt-4 max-w-2xl text-xl text-ink-soft">{c.lead}</p>
-
-      <section className="mt-8 space-y-4 leading-relaxed text-ink-soft">
-        <h2 className={heading}>{c.store}</h2>
-        <ul className="list-disc space-y-2 pl-5">
-          <li>
-            <span className="font-medium text-ink">{c.device}</span> {c.deviceBody}
-          </li>
-          <li>
-            <span className="font-medium text-ink">{c.cloud}</span> {c.cloudBody}
-          </li>
-        </ul>
-        <h2 className={heading}>{c.not}</h2>
-        <ul className="list-disc space-y-2 pl-5">
-          {c.nots.map((line) => (
-            <li key={line}>{line}</li>
+    <PolicyPage
+      text={TEXT}
+      after={(lang) => (
+        <p className="mt-10 flex flex-wrap gap-x-6 gap-y-2">
+          {LINKS[lang].map(([href, label]) => (
+            <Link key={href} href={href} className="link">
+              {label}
+            </Link>
           ))}
-        </ul>
-        <h2 className={heading}>{c.security}</h2>
-        <ul className="list-disc space-y-2 pl-5">
-          {c.securities.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
-        <h2 className={heading}>{c.controls}</h2>
-        <p>{c.controlsBody}</p>
-        <p>
-          <Link href="/account" className="link">
-            {t(uiLang).accountTitle}
-          </Link>
         </p>
-      </section>
-
-      <div className="desk-panel mt-10 p-6 sm:p-8">
-        <h2 className="title text-xl text-ink">{c.del}</h2>
-        <p className="mt-2 text-ink-soft">{c.delBody}</p>
-        <button
-          type="button"
-          disabled={status === 'working'}
-          onClick={() => void deleteCloudData()}
-          className="btn btn-danger mt-5"
-        >
-          {status === 'working' ? c.working : c.button}
-        </button>
-        {detail && (
-          <p
-            className={`mt-3 font-medium ${status === 'error' ? 'text-coral' : 'text-correct'}`}
-            role="status"
-          >
-            {detail}
-          </p>
-        )}
-      </div>
-      </main>
-    </div>
+      )}
+    />
   )
 }

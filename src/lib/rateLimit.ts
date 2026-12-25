@@ -1,87 +1,44 @@
+import { bindings } from './cloudflare'
+
 /**
- * Sliding-window rate limiter for API routes. It counts per server instance, so with
- * many instances running the real limit is higher than the number given.
+ * A whole coaching centre can share one internet address, so the limits by address are wide
+ * and the tight one counts the signed-in person. The same numbers are in wrangler.jsonc.
  */
+export type LimitName = 'address' | 'person' | 'signIn' | 'feedback'
 
-type Bucket = { hits: number[] }
+const PER_MINUTE: Record<LimitName, number> = { address: 600, person: 60, signIn: 60, feedback: 5 }
+const BINDING = {
+  address: 'LIMIT_ADDRESS',
+  person: 'LIMIT_PERSON',
+  signIn: 'LIMIT_SIGN_IN',
+  feedback: 'LIMIT_FEEDBACK',
+} as const
 
-const buckets = new Map<string, Bucket>()
+/** Used only where Cloudflare's own counter is missing. It counts per server instance. */
+const recent = new Map<string, number[]>()
 
-const MAX_KEYS = 5_000
-
-function prune(now: number) {
-  if (buckets.size < MAX_KEYS) return
-  for (const [key, bucket] of buckets) {
-    bucket.hits = bucket.hits.filter((t) => now - t < 60_000)
-    if (bucket.hits.length === 0) buckets.delete(key)
-  }
-  if (buckets.size >= MAX_KEYS) {
-    const oldest = buckets.keys().next().value
-    if (oldest != null) buckets.delete(oldest)
-  }
-}
-
-export type RateLimitResult = {
-  ok: boolean
-  remaining: number
-  retryAfterSec: number
-}
-
-export function rateLimit(
-  key: string,
-  limit: number,
-  windowMs = 60_000,
-): RateLimitResult {
+function overLocalLimit(key: string, limit: number): boolean {
   const now = Date.now()
-  prune(now)
-  const bucket = buckets.get(key) ?? { hits: [] }
-  bucket.hits = bucket.hits.filter((t) => now - t < windowMs)
-  if (bucket.hits.length >= limit) {
-    buckets.set(key, bucket)
-    const oldest = bucket.hits[0] ?? now
-    const retryAfterSec = Math.max(1, Math.ceil((windowMs - (now - oldest)) / 1000))
-    return { ok: false, remaining: 0, retryAfterSec }
-  }
-  bucket.hits.push(now)
-  buckets.set(key, bucket)
-  return {
-    ok: true,
-    remaining: Math.max(0, limit - bucket.hits.length),
-    retryAfterSec: 0,
-  }
+  if (recent.size > 5_000) recent.clear()
+  const hits = (recent.get(key) ?? []).filter((t) => now - t < 60_000)
+  if (hits.length < limit) hits.push(now)
+  else return true
+  recent.set(key, hits)
+  return false
+}
+
+/** True when this visitor or account has asked too often in the last minute. */
+export async function overLimit(name: LimitName, who: string): Promise<boolean> {
+  const counter = bindings()[BINDING[name]]
+  const key = `${name}:${who}`
+  if (!counter) return overLocalLimit(key, PER_MINUTE[name])
+  return !(await counter.limit({ key })).success
 }
 
 /**
- * Platform-set client IP only. Do not prefer spoofable client headers such as
- * a lone X-Real-IP or the leftmost X-Forwarded-For hop — browsers can set those.
- * Prefer edge-injected headers, then the rightmost XFF hop (added by the proxy).
+ * The visitor's address as Cloudflare saw it. A browser can invent other headers.
+ * It is used only for counting, and is never saved.
  */
-export function clientKey(request: Request, suffix = ''): string {
-  const platformIp =
-    request.headers.get('cf-connecting-ip')?.trim() || ''
-  const hops = (request.headers.get('x-forwarded-for') || '')
-    .split(',')
-    .map((part) => part.trim())
-    .filter(Boolean)
-  const edgeIp = hops.length > 0 ? hops[hops.length - 1] : ''
-  const ip = platformIp || edgeIp || 'unknown'
-  return `${ip}${suffix ? `:${suffix}` : ''}`
-}
-
-/** Rate-limit key for a signed-in account (preferred over IP alone). */
-export function identityKey(sub: string, suffix = ''): string {
-  return `sub:${sub}${suffix ? `:${suffix}` : ''}`
-}
-
-export function rateLimitResponse(retryAfterSec: number): Response {
-  return Response.json(
-    { error: 'rate_limited', message: 'Too many requests. Try again shortly.' },
-    {
-      status: 429,
-      headers: {
-        'cache-control': 'no-store',
-        'retry-after': String(retryAfterSec),
-      },
-    },
-  )
+export function visitorKey(request: Request): string {
+  return request.headers.get('cf-connecting-ip')?.trim() || 'unknown'
 }

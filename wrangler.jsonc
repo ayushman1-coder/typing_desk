@@ -6,6 +6,8 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-29",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Test copies of the Worker would share the live database, so they get no address.
+  "preview_urls": false,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
@@ -19,6 +21,29 @@
   "images": {
     "binding": "IMAGES"
   },
+  // Accounts and feedback. docs/DEPLOYMENT_GUIDE.md says how to create it and where the
+  // "database_id" goes. The id is not a secret.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "typing-desk",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Requests allowed per minute. ADDRESS, SIGN_IN and FEEDBACK count one internet address,
+  // which a whole coaching centre can share. PERSON counts one account.
+  "ratelimits": [
+    { "name": "LIMIT_ADDRESS", "namespace_id": "471101", "simple": { "limit": 600, "period": 60 } },
+    { "name": "LIMIT_PERSON", "namespace_id": "471102", "simple": { "limit": 60, "period": 60 } },
+    { "name": "LIMIT_SIGN_IN", "namespace_id": "471103", "simple": { "limit": 60, "period": 60 } },
+    { "name": "LIMIT_FEEDBACK", "namespace_id": "471104", "simple": { "limit": 5, "period": 60 } }
+  ],
+  // Public values only. Secrets go in the Cloudflare dashboard (docs/ENVIRONMENT_SETUP.md).
+  // Later: GOOGLE_CLIENT_ID, TURNSTILE_SITE_KEY and EMAIL_FROM.
+  "vars": {
+    "SITE_URL": "https://typing-desk.ayushmany845.workers.dev"
+  },
+  // Later, once the domain can send email: "send_email": [{ "name": "EMAIL" }],
   "observability": {
     "enabled": true
   }

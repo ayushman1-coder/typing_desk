@@ -10,8 +10,10 @@ export function SiteFooter({ lang }: { lang: UiLang }) {
         {(
           [
             ['/account', copy.accountTitle],
+            ['/feedback', copy.feedback],
             ['/contact', copy.contact],
             ['/privacy', copy.privacy],
+            ['/terms', copy.terms],
           ] as const
         ).map(([href, label]) => (
           <Link

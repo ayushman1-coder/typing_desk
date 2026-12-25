@@ -1,5 +1,0 @@
-# Copy to .dev.vars for `npm run preview`. See .env.example for what each value does.
-NEXTJS_ENV=development
-# GOOGLE_CLIENT_ID=
-# AUTH_SECRET=
-# DATABASE_URL=

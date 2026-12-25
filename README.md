@@ -45,26 +45,28 @@ Then open <http://localhost:3847>. No settings or keys are needed.
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Checks exam scoring, Hindi typing, sync and request safety |
+| `npm test` | Checks exam scoring, Hindi typing, accounts, feedback and request safety |
+| `npm run migrate` | Makes the local database |
 | `npm run typecheck` | Checks types |
 | `npm run lint` | Checks code style |
 | `npm run build` | Makes a production build |
 
-## Accounts (optional)
+## Accounts and feedback (optional)
 
-Progress is saved in the browser. To let people sign in with Google and sync between devices, copy `.env.example` to `.env.local` and fill in the copy. Git ignores `.env.local`. Never put a real value in `.env.example`, because that file is public.
+The site works without them. Progress is then saved in the browser only.
 
-| Variable | Purpose | Secret |
-| --- | --- | --- |
-| `GOOGLE_CLIENT_ID` | Web client ID from the [Google Cloud Console](https://console.cloud.google.com/) | No, browsers can see it |
-| `AUTH_SECRET` | Signs the login cookie. Use a random value of at least 32 characters, for example from `openssl rand -base64 32` | **Yes** |
-| `DATABASE_URL` | Postgres address. Without it, `npm run dev` uses a local database in `.data`. On Cloudflare it is required | **Yes** |
+`npm run migrate` makes a local database, and the feedback form works from then on. Signing in with Google also needs a client id. [ENVIRONMENT_SETUP](docs/ENVIRONMENT_SETUP.md) lists every setting and says which ones are secret.
 
 ## Deploy
 
-The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Every push to `main` goes live.
+The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Every push to `main` goes live. The [deployment guide](docs/DEPLOYMENT_GUIDE.md) has each step, also for hosting your own copy.
 
-To host your own copy, change the Worker name in `wrangler.jsonc` in both places, then run `npx wrangler login` and `npm run deploy`. If you want accounts, add the three variables above to the Worker as secrets, and run `npm run migrate` once with `DATABASE_URL` set to create the tables.
+| Document | What it covers |
+| --- | --- |
+| [LAUNCH_CHECKLIST](docs/LAUNCH_CHECKLIST.md) | What is left before the public launch |
+| [SECURITY_AUDIT](docs/SECURITY_AUDIT.md) | What was checked, fixed and left open |
+| [DATABASE_DESIGN](docs/DATABASE_DESIGN.md) | Tables and who may read them |
+| [PRIVACY_DATA_MAP](docs/PRIVACY_DATA_MAP.md) | What is kept, why and for how long |
 
 ## Project structure
 

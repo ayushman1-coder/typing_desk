@@ -7,8 +7,8 @@ type AccountApi = ReturnType<typeof useAccount>
 
 const AccountContext = createContext<AccountApi | null>(null)
 
-export function AccountProvider({ children }: { children: ReactNode }) {
-  const account = useAccount()
+export function AccountProvider({ children, always }: { children: ReactNode; always?: boolean }) {
+  const account = useAccount(always)
   return (
     <AccountContext.Provider value={account}>{children}</AccountContext.Provider>
   )

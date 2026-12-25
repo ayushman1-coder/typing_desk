@@ -1,129 +1,144 @@
-import { SignJWT, jwtVerify } from 'jose'
+import type { Database } from './db'
 
-export const SESSION_COOKIE = 'td_session'
-const SESSION_DAYS = 30
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
 
-export type SessionClaims = {
-  sub: string
-  email: string
+export const SESSION = {
+  /** Signed out after this long, however active the person is. */
+  maxAge: 30 * DAY,
+  /** Signed out after this long without a visit. */
+  maxIdle: 14 * DAY,
+  /** The last visit is written at most this often. */
+  touchEvery: HOUR,
+  /** How new a sign-in must be to delete the account. */
+  recentForDelete: 10 * MINUTE,
+  /** How new a sign-in must be for the admin page. */
+  recentForAdmin: 12 * HOUR,
+  /** Signing in on one more device ends the oldest session. */
+  maxPerUser: 10,
+}
+
+const secure = () => process.env.NODE_ENV === 'production'
+
+/** Browsers accept a `__Host-` cookie only over HTTPS and only from this exact address. */
+const cookieName = (name: string) => (secure() ? `__Host-${name}` : name)
+export const sessionCookie = () => cookieName('td_session')
+export const loginCookie = () => cookieName('td_login')
+
+export type Person = {
+  id: string
   name: string
-  picture?: string
-  provider: 'google'
+  email: string
+  admin: boolean
+  /** When this person last went through Google. */
+  signedInAt: number
+  sessionHash: string
 }
 
-function secretKey(): Uint8Array | null {
-  const raw = process.env.AUTH_SECRET?.trim()
-  if (!raw || raw.length < 32) return null
-  return new TextEncoder().encode(raw)
+/** 256 random bits, written with letters that are safe in a cookie. */
+export function randomToken(): string {
+  return Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url')
 }
 
-export function sessionConfigured(): boolean {
-  return Boolean(secretKey())
+export const isToken = (value: string | null): value is string =>
+  value != null && /^[\w-]{43}$/.test(value)
+
+export async function hashToken(token: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token))
+  return Buffer.from(digest).toString('base64url')
 }
 
-export async function createSessionToken(
-  claims: SessionClaims,
-): Promise<string | null> {
-  const key = secretKey()
-  if (!key) return null
-  return new SignJWT({
-    email: claims.email,
-    name: claims.name,
-    picture: claims.picture ?? '',
-    provider: claims.provider,
-  })
-    .setProtectedHeader({ alg: 'HS256' })
-    .setSubject(claims.sub)
-    .setIssuedAt()
-    .setExpirationTime(`${SESSION_DAYS}d`)
-    .sign(key)
+/** Starts a new session after a sign-in. Any session this browser had before is ended. */
+export async function createSession(
+  db: Database,
+  userId: string,
+  previous: string | null,
+): Promise<string> {
+  const token = randomToken()
+  const now = Date.now()
+  await db.batch([
+    db
+      .prepare('delete from sessions where token_hash = ?1')
+      .bind(isToken(previous) ? await hashToken(previous) : ''),
+    db
+      .prepare(
+        `insert into sessions (token_hash, user_id, created_at, last_seen_at, expires_at)
+         values (?1, ?2, ?3, ?3, ?4)`,
+      )
+      .bind(await hashToken(token), userId, now, now + SESSION.maxAge),
+    db
+      .prepare(
+        `delete from sessions where user_id = ?1 and token_hash in (
+           select token_hash from sessions where user_id = ?1
+           order by created_at desc, rowid desc limit -1 offset ?2)`,
+      )
+      .bind(userId, SESSION.maxPerUser),
+  ])
+  return token
 }
 
-export async function readSessionToken(
-  token: string,
-): Promise<SessionClaims | null> {
-  const key = secretKey()
-  if (!key) return null
-  try {
-    const { payload } = await jwtVerify(token, key, {
-      algorithms: ['HS256'],
-    })
-    const sub = typeof payload.sub === 'string' ? payload.sub : ''
-    if (!sub.startsWith('google:')) return null
-    if (payload.provider !== 'google') return null
-    return {
-      sub,
-      email: typeof payload.email === 'string' ? payload.email : '',
-      name: typeof payload.name === 'string' ? payload.name : '',
-      picture: typeof payload.picture === 'string' ? payload.picture : '',
-      provider: 'google',
-    }
-  } catch {
-    return null
+type SessionRow = {
+  user_id: string
+  created_at: number
+  last_seen_at: number
+  display_name: string
+  email: string
+  role: string
+}
+
+/** The signed-in person, or null. The role is read each time, so removing it works at once. */
+export async function personFromToken(db: Database, token: string | null): Promise<Person | null> {
+  if (!isToken(token)) return null
+  const now = Date.now()
+  const sessionHash = await hashToken(token)
+  const row = await db
+    .prepare(
+      `select s.user_id, s.created_at, s.last_seen_at, u.display_name, u.email, u.role
+       from sessions s join users u on u.id = s.user_id
+       where s.token_hash = ?1 and s.expires_at > ?2 and s.last_seen_at > ?3
+         and u.status = 'active'`,
+    )
+    .bind(sessionHash, now, now - SESSION.maxIdle)
+    .first<SessionRow>()
+  if (!row) return null
+  if (now - row.last_seen_at > SESSION.touchEvery) {
+    await db.batch([
+      db.prepare('update sessions set last_seen_at = ?2 where token_hash = ?1').bind(sessionHash, now),
+      db.prepare('update users set last_active_at = ?2 where id = ?1').bind(row.user_id, now),
+    ])
   }
-}
-
-export function sessionCookieOptions(maxAgeSec = SESSION_DAYS * 24 * 60 * 60) {
-  const secure = process.env.NODE_ENV === 'production'
   return {
-    httpOnly: true,
-    secure,
-    sameSite: 'lax' as const,
-    path: '/',
-    maxAge: maxAgeSec,
+    id: row.user_id,
+    name: row.display_name,
+    email: row.email,
+    admin: row.role === 'admin',
+    signedInAt: row.created_at,
+    sessionHash,
   }
 }
 
-export function parseCookieHeader(
-  header: string | null,
-  name: string,
-): string | null {
-  if (!header) return null
-  for (const part of header.split(';')) {
-    const [rawKey, ...rest] = part.trim().split('=')
-    if (rawKey !== name) continue
-    try {
-      return decodeURIComponent(rest.join('='))
-    } catch {
-      return null
-    }
+export async function endSession(db: Database, token: string | null, everywhere: boolean) {
+  if (!isToken(token)) return
+  const hash = await hashToken(token)
+  const sql = everywhere
+    ? 'delete from sessions where user_id = (select user_id from sessions where token_hash = ?1)'
+    : 'delete from sessions where token_hash = ?1'
+  await db.prepare(sql).bind(hash).run()
+}
+
+export function readCookie(request: Request, name: string): string | null {
+  for (const part of (request.headers.get('cookie') ?? '').split(';')) {
+    const at = part.indexOf('=')
+    if (at > 0 && part.slice(0, at).trim() === name) return part.slice(at + 1).trim()
   }
   return null
 }
 
-export async function sessionFromRequest(
-  request: Request,
-): Promise<SessionClaims | null> {
-  const token = parseCookieHeader(
-    request.headers.get('cookie'),
-    SESSION_COOKIE,
-  )
-  if (!token) return null
-  return readSessionToken(token)
+/** Hidden from scripts, and sent only by this site's own pages and links to them. */
+export function setCookie(name: string, value: string, maxAgeMs: number): string {
+  const age = Math.floor(maxAgeMs / 1000)
+  return `${name}=${value}; Path=/; Max-Age=${age}; SameSite=Lax; HttpOnly${secure() ? '; Secure' : ''}`
 }
 
-export function serializeSessionCookie(token: string): string {
-  const opts = sessionCookieOptions()
-  const parts = [
-    `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
-    `Path=${opts.path}`,
-    `Max-Age=${opts.maxAge}`,
-    `SameSite=${opts.sameSite}`,
-    'HttpOnly',
-  ]
-  if (opts.secure) parts.push('Secure')
-  return parts.join('; ')
-}
-
-export function clearSessionCookie(): string {
-  const opts = sessionCookieOptions(0)
-  const parts = [
-    `${SESSION_COOKIE}=`,
-    `Path=${opts.path}`,
-    'Max-Age=0',
-    `SameSite=${opts.sameSite}`,
-    'HttpOnly',
-  ]
-  if (opts.secure) parts.push('Secure')
-  return parts.join('; ')
-}
+export const clearCookie = (name: string) => setCookie(name, '', 0)

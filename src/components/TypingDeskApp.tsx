@@ -1075,7 +1075,7 @@ function TypingDeskAppInner({
             setUiLang(lang)
             saveUiLang(lang)
           }}
-          account={<AccountBar uiLang={uiLang} hideNote />}
+          account={<AccountBar uiLang={uiLang} />}
         />
         {typingView ? (
           <main>

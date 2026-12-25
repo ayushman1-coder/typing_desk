@@ -1,60 +1,18 @@
-import { sql } from './db'
+import type { Database } from './db'
+import type { GooglePerson } from './googleToken'
+import { hashToken } from './session'
 
-export type ProfileRow = {
-  user_sub: string
-  email: string
-  name: string
-  phone: string
-  created_at: string
-  updated_at: string
-}
+/** Change this date when the Terms or Privacy page changes in a way people must agree to. */
+export const POLICY_VERSION = '2026-12-25'
 
-export async function upsertProfile(input: {
-  sub: string
-  email: string
-  name: string
-}): Promise<ProfileRow> {
-  const rows = await sql<ProfileRow>(
-    `insert into profiles (user_sub, email, name)
-     values ($1, $2, $3)
-     on conflict (user_sub) do update set
-       email = excluded.email,
-       name = case
-         when profiles.name = '' then excluded.name
-         else profiles.name
-       end,
-       updated_at = now()
-     returning *`,
-    [input.sub, input.email, input.name],
-  )
-  return rows[0]
-}
+/** The oldest results are dropped beyond this many. */
+export const MAX_RESULTS = 1000
+const MAX_KEYS = 100
+/** Results sent back to the browser, which keeps the same number. */
+const RECENT_RESULTS = 50
+const MAX_COUNT = 2_000_000_000
 
-export async function updateProfileExtras(
-  sub: string,
-  patch: { name?: string; phone?: string },
-): Promise<ProfileRow | null> {
-  const rows = await sql<ProfileRow>(
-    `update profiles set
-       name = coalesce($2, name),
-       phone = coalesce($3, phone),
-       updated_at = now()
-     where user_sub = $1
-     returning *`,
-    [sub, patch.name ?? null, patch.phone ?? null],
-  )
-  return rows[0] ?? null
-}
-
-export async function getProfile(sub: string): Promise<ProfileRow | null> {
-  const rows = await sql<ProfileRow>(
-    `select * from profiles where user_sub = $1`,
-    [sub],
-  )
-  return rows[0] ?? null
-}
-
-export type SessionInput = {
+export type ResultInput = {
   id: string
   at: number
   mode: string
@@ -70,116 +28,6 @@ export type SessionInput = {
   weakKeys: { key: string; misses: number }[]
 }
 
-/** Hard ceiling per signed-in account — oldest sessions are dropped after sync. */
-export const MAX_SESSIONS_PER_ACCOUNT = 200
-
-/** Keyboard key rows per account (one row per physical key id). */
-export const MAX_KEY_STATS_PER_ACCOUNT = 100
-
-/**
- * Keep only the newest `keep` sessions for this user.
- * Returns how many older rows were deleted.
- */
-export async function trimSessions(
-  sub: string,
-  keep: number = MAX_SESSIONS_PER_ACCOUNT,
-): Promise<number> {
-  const limit = Math.max(1, Math.min(2000, Math.floor(keep)))
-  const deleted = await sql<{ id: string }>(
-    `with ranked as (
-       select id,
-              row_number() over (order by at_ms desc, id desc) as rn
-         from typing_sessions
-        where user_sub = $1
-     )
-     delete from typing_sessions
-      where user_sub = $1
-        and id in (select id from ranked where rn > $2)
-     returning id`,
-    [sub, limit],
-  )
-  return deleted.length
-}
-
-/** Drop least-used key rows when an account somehow exceeds the key map size. */
-export async function trimKeyStats(
-  sub: string,
-  keep: number = MAX_KEY_STATS_PER_ACCOUNT,
-): Promise<number> {
-  const limit = Math.max(1, Math.min(500, Math.floor(keep)))
-  const deleted = await sql<{ key_id: string }>(
-    `with ranked as (
-       select key_id,
-              row_number() over (
-                order by (correct + incorrect) desc, updated_at desc, key_id asc
-              ) as rn
-         from key_stats
-        where user_sub = $1
-     )
-     delete from key_stats
-      where user_sub = $1
-        and key_id in (select key_id from ranked where rn > $2)
-     returning key_id`,
-    [sub, limit],
-  )
-  return deleted.length
-}
-
-export async function saveSessions(sub: string, sessions: SessionInput[]) {
-  for (const s of sessions) {
-    await sql(
-      `insert into typing_sessions (
-         id, user_sub, at_ms, mode, duration_sec, raw_wpm, net_wpm, accuracy,
-         correct_chars, incorrect_chars, total_chars, consistency, tip, weak_keys
-       ) values (
-         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb
-       )
-       on conflict (user_sub, id) do nothing`,
-      [
-        s.id,
-        sub,
-        s.at,
-        s.mode,
-        s.durationSec,
-        s.rawWpm,
-        s.netWpm,
-        s.accuracy,
-        s.correctChars,
-        s.incorrectChars,
-        s.totalChars,
-        s.consistency,
-        s.tip,
-        JSON.stringify(s.weakKeys ?? []),
-      ],
-    )
-  }
-  return trimSessions(sub, MAX_SESSIONS_PER_ACCOUNT)
-}
-
-export async function listSessions(sub: string, limit = 50) {
-  return sql<{
-    id: string
-    at_ms: string
-    mode: string
-    duration_sec: number
-    raw_wpm: number
-    net_wpm: number
-    accuracy: number
-    correct_chars: number
-    incorrect_chars: number
-    total_chars: number
-    consistency: number
-    tip: string
-    weak_keys: { key: string; misses: number }[] | string
-  }>(
-    `select * from typing_sessions where user_sub = $1 order by at_ms desc limit $2`,
-    [sub, limit],
-  )
-}
-
-/** Fits a Postgres integer column. */
-const MAX_COUNT = 2_000_000_000
-
 export type KeyStatInput = {
   key: string
   correct: number
@@ -189,164 +37,289 @@ export type KeyStatInput = {
   outcomes: number[]
 }
 
-export async function mergeKeyStats(sub: string, stats: KeyStatInput[]) {
-  for (const k of stats) {
-    const existing = await sql<{
-      correct: number
-      incorrect: number
-      correct_ms: number
-      samples: number[] | string
-      outcomes: number[] | string
-    }>(`select * from key_stats where user_sub = $1 and key_id = $2`, [sub, k.key])
+/** A Google token signs someone in once. False when it was used before. */
+export async function takeLogin(db: Database, credential: string, expiresAt: number) {
+  const done = await db
+    .prepare('insert into used_logins (token_hash, expires_at) values (?1, ?2) on conflict do nothing')
+    .bind(await hashToken(credential), expiresAt + 60_000)
+    .run()
+  return done.meta.changes > 0
+}
 
-    const cur = existing[0]
-    const curSamples = parseJsonArray(cur?.samples)
-    const curOutcomes = parseJsonArray(cur?.outcomes)
-    const next = {
-      correct: Math.min(MAX_COUNT, (cur?.correct ?? 0) + k.correct),
-      incorrect: Math.min(MAX_COUNT, (cur?.incorrect ?? 0) + k.incorrect),
-      correctMs: (cur?.correct_ms ?? 0) + k.correctMs,
-      samples: [...curSamples, ...k.samples].slice(-80),
-      outcomes: [...curOutcomes, ...k.outcomes].slice(-80),
+/**
+ * Finds the account for a Google id, or makes one. Accounts are never joined by email:
+ * an address can be given to another person later, the Google id cannot.
+ */
+export async function userForGoogle(
+  db: Database,
+  google: GooglePerson,
+): Promise<{ id: string; active: boolean }> {
+  const find = () =>
+    db
+      .prepare(
+        `select u.id, u.status from oauth_accounts o join users u on u.id = o.user_id
+         where o.provider = 'google' and o.provider_sub = ?1`,
+      )
+      .bind(google.sub)
+      .first<{ id: string; status: string }>()
+  const now = Date.now()
+
+  let user = await find()
+  if (!user) {
+    const id = crypto.randomUUID()
+    try {
+      await db.batch([
+        db
+          .prepare(
+            `insert into users (id, display_name, email, agreed_version, agreed_at,
+               created_at, updated_at, last_active_at)
+             values (?1, ?2, ?3, ?5, ?4, ?4, ?4, ?4)`,
+          )
+          .bind(id, google.name, google.email, now, POLICY_VERSION),
+        db
+          .prepare(
+            `insert into oauth_accounts (provider, provider_sub, user_id, created_at)
+             values ('google', ?1, ?2, ?3)`,
+          )
+          .bind(google.sub, id, now),
+      ])
+      return { id, active: true }
+    } catch (error) {
+      // Two first sign-ins at the same moment: the other one made the account.
+      user = await find()
+      if (!user) throw error
     }
-
-    await sql(
-      `insert into key_stats (user_sub, key_id, correct, incorrect, correct_ms, samples, outcomes, updated_at)
-       values ($1,$2,$3,$4,$5,$6::jsonb,$7::jsonb, now())
-       on conflict (user_sub, key_id) do update set
-         correct = excluded.correct,
-         incorrect = excluded.incorrect,
-         correct_ms = excluded.correct_ms,
-         samples = excluded.samples,
-         outcomes = excluded.outcomes,
-         updated_at = now()`,
-      [
-        sub,
-        k.key,
-        next.correct,
-        next.incorrect,
-        next.correctMs,
-        JSON.stringify(next.samples),
-        JSON.stringify(next.outcomes),
-      ],
-    )
   }
-  return trimKeyStats(sub, MAX_KEY_STATS_PER_ACCOUNT)
+  await db
+    .prepare(
+      `update users set email = ?2, last_active_at = ?3,
+         agreed_at = case when agreed_version = ?4 then agreed_at else ?3 end,
+         agreed_version = ?4
+       where id = ?1`,
+    )
+    .bind(user.id, google.email, now, POLICY_VERSION)
+    .run()
+  return { id: user.id, active: user.status === 'active' }
 }
 
-export async function listKeyStats(sub: string) {
-  return sql<{
-    key_id: string
-    correct: number
-    incorrect: number
-    correct_ms: number
-    samples: number[] | string
-    outcomes: number[] | string
-  }>(`select * from key_stats where user_sub = $1`, [sub])
+export async function renameUser(db: Database, userId: string, name: string) {
+  await db
+    .prepare('update users set display_name = ?2, updated_at = ?3 where id = ?1')
+    .bind(userId, name, Date.now())
+    .run()
 }
 
-/** Newest sessions and all key stats, in the shape the browser stores. */
-export async function cloudCopy(sub: string) {
-  const sessions = await listSessions(sub, 50)
-  const keys = await listKeyStats(sub)
+/**
+ * Adds new results and key counts in one transaction. Each list travels as one JSON value,
+ * because the free plan allows 50 queries for each request.
+ */
+export async function saveProgress(
+  db: Database,
+  userId: string,
+  results: ResultInput[],
+  keys: KeyStatInput[],
+) {
+  const last80 = (column: string) => `(
+    select json_group_array(v) from (
+      select v from (
+        select value as v, 0 as part, key as n from json_each(key_stats.${column})
+        union all select value, 1, key from json_each(excluded.${column})
+        order by part desc, n desc limit 80
+      ) order by part, n))`
+  await db.batch([
+    db
+      .prepare(
+        `insert into typing_results (
+           user_id, id, at_ms, mode, duration_sec, raw_wpm, net_wpm, accuracy,
+           correct_chars, incorrect_chars, total_chars, consistency, tip, weak_keys)
+         select ?1, value ->> 'id', value ->> 'at', value ->> 'mode', value ->> 'durationSec',
+           value ->> 'rawWpm', value ->> 'netWpm', value ->> 'accuracy', value ->> 'correctChars',
+           value ->> 'incorrectChars', value ->> 'totalChars', value ->> 'consistency',
+           value ->> 'tip', value -> 'weakKeys'
+         from json_each(?2) where true
+         on conflict (user_id, id) do nothing`,
+      )
+      .bind(userId, JSON.stringify(results)),
+    db
+      .prepare(
+        `delete from typing_results where user_id = ?1 and id in (
+           select id from typing_results where user_id = ?1
+           order by at_ms desc, id desc limit -1 offset ?2)`,
+      )
+      .bind(userId, MAX_RESULTS),
+    db
+      .prepare(
+        `insert into key_stats (user_id, key_id, correct, incorrect, correct_ms, samples, outcomes)
+         select ?1, value ->> 'key', value ->> 'correct', value ->> 'incorrect',
+           value ->> 'correctMs', value -> 'samples', value -> 'outcomes'
+         from json_each(?2) where true
+         on conflict (user_id, key_id) do update set
+           correct = min(${MAX_COUNT}, correct + excluded.correct),
+           incorrect = min(${MAX_COUNT}, incorrect + excluded.incorrect),
+           correct_ms = correct_ms + excluded.correct_ms,
+           samples = ${last80('samples')},
+           outcomes = ${last80('outcomes')}`,
+      )
+      .bind(userId, JSON.stringify(keys)),
+    db
+      .prepare(
+        `delete from key_stats where user_id = ?1 and key_id in (
+           select key_id from key_stats where user_id = ?1
+           order by correct + incorrect desc, key_id limit -1 offset ?2)`,
+      )
+      .bind(userId, MAX_KEYS),
+  ])
+}
+
+type ResultRow = {
+  id: string
+  at_ms: number
+  mode: string
+  duration_sec: number
+  raw_wpm: number
+  net_wpm: number
+  accuracy: number
+  correct_chars: number
+  incorrect_chars: number
+  total_chars: number
+  consistency: number
+  tip: string
+  weak_keys: string
+}
+
+type KeyRow = {
+  key_id: string
+  correct: number
+  incorrect: number
+  correct_ms: number
+  samples: string
+  outcomes: string
+}
+
+/** One person's saved results and key counts, in the shape the browser stores. */
+export async function cloudCopy(db: Database, userId: string, limit = RECENT_RESULTS) {
+  const [results, keys] = await db.batch<ResultRow | KeyRow>([
+    db
+      .prepare('select * from typing_results where user_id = ?1 order by at_ms desc, id desc limit ?2')
+      .bind(userId, limit),
+    db.prepare('select * from key_stats where user_id = ?1').bind(userId),
+  ])
   return {
-    sessions: sessions.map((s) => ({
-      id: s.id,
-      at: Number(s.at_ms),
-      mode: s.mode,
-      durationSec: s.duration_sec,
-      rawWpm: s.raw_wpm,
-      netWpm: s.net_wpm,
-      accuracy: Number(s.accuracy),
-      correctChars: s.correct_chars,
-      incorrectChars: s.incorrect_chars,
-      totalChars: s.total_chars,
+    sessions: (results.results as ResultRow[]).map((r) => ({
+      id: r.id,
+      at: r.at_ms,
+      mode: r.mode,
+      durationSec: r.duration_sec,
+      rawWpm: r.raw_wpm,
+      netWpm: r.net_wpm,
+      accuracy: r.accuracy,
+      correctChars: r.correct_chars,
+      incorrectChars: r.incorrect_chars,
+      totalChars: r.total_chars,
       correctWords: 0,
       incorrectWords: 0,
-      consistency: s.consistency,
-      tip: s.tip,
-      weakKeys: parseWeakKeys(s.weak_keys),
+      consistency: r.consistency,
+      tip: r.tip,
+      weakKeys: list(r.weak_keys),
     })),
     keyStats: Object.fromEntries(
-      keys.map((k) => [
+      (keys.results as KeyRow[]).map((k) => [
         k.key_id,
         {
           correct: k.correct,
           incorrect: k.incorrect,
-          correctMs: Number(k.correct_ms),
-          samples: parseJsonArray(k.samples),
-          outcomes: parseJsonArray(k.outcomes),
+          correctMs: k.correct_ms,
+          samples: list(k.samples),
+          outcomes: list(k.outcomes),
         },
       ]),
     ),
   }
 }
 
-function parseWeakKeys(raw: unknown): { key: string; misses: number }[] {
+function list(raw: string): unknown[] {
   try {
-    const rows = typeof raw === 'string' ? (JSON.parse(raw) as unknown) : raw
+    const rows = JSON.parse(raw) as unknown
     return Array.isArray(rows) ? rows : []
   } catch {
     return []
   }
 }
 
-/** Permanently remove this user's cloud profile, sessions, and key stats. */
-export async function deleteUserData(sub: string): Promise<{
-  deletedSessions: number
-  deletedKeys: number
-  deletedProfile: boolean
-}> {
-  const sessionRows = await sql<{ id: string }>(
-    `delete from typing_sessions where user_sub = $1 returning id`,
-    [sub],
-  )
-  const keyRows = await sql<{ key_id: string }>(
-    `delete from key_stats where user_sub = $1 returning key_id`,
-    [sub],
-  )
-  const profileRows = await sql<{ user_sub: string }>(
-    `delete from profiles where user_sub = $1 returning user_sub`,
-    [sub],
-  )
+export type Dashboard = {
+  tests: number
+  bestWpm: number
+  averageWpm: number
+  averageAccuracy: number
+  seconds: number
+  /** Newest first. */
+  recent: { id: string; at: number; mode: string; wpm: number; accuracy: number; seconds: number }[]
+}
+
+export async function dashboard(db: Database, userId: string): Promise<Dashboard> {
+  const [totals, recent] = await db.batch([
+    db
+      .prepare(
+        `select count(*) as tests, coalesce(max(net_wpm), 0) as bestWpm,
+           coalesce(round(avg(net_wpm)), 0) as averageWpm,
+           coalesce(round(avg(accuracy), 1), 0) as averageAccuracy,
+           coalesce(sum(duration_sec), 0) as seconds
+         from typing_results where user_id = ?1`,
+      )
+      .bind(userId),
+    db
+      .prepare(
+        `select id, at_ms as at, mode, net_wpm as wpm, accuracy, duration_sec as seconds
+         from typing_results where user_id = ?1 order by at_ms desc, id desc limit 30`,
+      )
+      .bind(userId),
+  ])
+  return { ...(totals.results[0] as Omit<Dashboard, 'recent'>), recent: recent.results as Dashboard['recent'] }
+}
+
+/** Everything kept about one person, for their own download. */
+export async function exportUser(db: Database, userId: string) {
+  const [user, sessions, reports] = await db.batch([
+    db
+      .prepare(
+        `select u.display_name as name, u.email, u.created_at as createdAt,
+           u.last_active_at as lastActiveAt, u.agreed_version as agreedVersion, u.agreed_at as agreedAt, o.provider, o.provider_sub as googleId
+         from users u join oauth_accounts o on o.user_id = u.id where u.id = ?1`,
+      )
+      .bind(userId),
+    db
+      .prepare(
+        `select created_at as signedInAt, last_seen_at as lastSeenAt, expires_at as endsAt
+         from sessions where user_id = ?1 order by created_at desc`,
+      )
+      .bind(userId),
+    db
+      .prepare(
+        `select id, category, description, contact_email as contactEmail, status,
+           created_at as createdAt from feedback_reports where user_id = ?1 order by created_at desc`,
+      )
+      .bind(userId),
+  ])
+  const progress = await cloudCopy(db, userId, MAX_RESULTS)
   return {
-    deletedSessions: sessionRows.length,
-    deletedKeys: keyRows.length,
-    deletedProfile: profileRows.length > 0,
+    note: 'Times are milliseconds since 1 January 1970, UTC.',
+    account: user.results[0],
+    signIns: sessions.results,
+    typingResults: progress.sessions,
+    keyStats: progress.keyStats,
+    feedback: reports.results,
   }
 }
 
-export async function accountSummary(sub: string) {
-  const sessions = await listSessions(sub, MAX_SESSIONS_PER_ACCOUNT)
-  const best = sessions.reduce((m, s) => Math.max(m, s.net_wpm), 0)
-  const recent = sessions.slice(0, 10)
-  const avg =
-    recent.length === 0
-      ? 0
-      : Math.round(recent.reduce((s, r) => s + r.net_wpm, 0) / recent.length)
-  const avgAcc =
-    recent.length === 0
-      ? 0
-      : Math.round(
-          (recent.reduce((s, r) => s + Number(r.accuracy), 0) / recent.length) * 10,
-        ) / 10
-  return {
-    sessionCount: sessions.length,
-    bestNetWpm: best,
-    avgNetWpm: avg,
-    avgAccuracy: avgAcc,
-  }
-}
-
-function parseJsonArray(value: unknown): number[] {
-  if (Array.isArray(value)) return value.filter((n) => typeof n === 'number')
-  if (typeof value === 'string') {
-    try {
-      const parsed = JSON.parse(value) as unknown
-      return Array.isArray(parsed) ? parsed.filter((n) => typeof n === 'number') : []
-    } catch {
-      return []
-    }
-  }
-  return []
+/**
+ * Deletes the account. Its results, key counts and sessions go with it (see the migrations).
+ * Feedback stays without the link to the person and without the email address.
+ */
+export async function deleteUser(db: Database, userId: string) {
+  await db.batch([
+    db
+      .prepare('update feedback_reports set contact_email = null, user_id = null where user_id = ?1')
+      .bind(userId),
+    db.prepare('delete from users where id = ?1').bind(userId),
+  ])
 }
