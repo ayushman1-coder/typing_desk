@@ -114,7 +114,7 @@ const EN = {
   accountSync: 'Sync now',
   accountSignOut: 'Sign out',
   accountNotConfigured:
-    'Cloud sign-in is not set up on this host yet. Practice still works on this device.',
+    'Sign-in is not open yet. You can use everything without an account, and your progress is saved in this browser.',
   passage: 'Passage',
   typeHere: 'Type the passage here',
   again: 'Sit another mock',
@@ -335,7 +335,7 @@ const HI: typeof EN = {
   accountSync: 'अभी सिंक करें',
   accountSignOut: 'साइन आउट',
   accountNotConfigured:
-    'इस होस्ट पर क्लाउड साइन-इन अभी सेट नहीं है। अभ्यास इस डिवाइस पर चलता रहेगा।',
+    'साइन-इन अभी शुरू नहीं हुआ है। बिना खाते के भी सब कुछ चलता है, और आपकी प्रगति इसी ब्राउज़र में सहेजी जाती है।',
   passage: 'अनुच्छेद',
   typeHere: 'अनुच्छेद यहाँ टाइप करें',
   again: 'एक और मॉक दें',

@@ -52,19 +52,19 @@ Then open <http://localhost:3847>. No settings or keys are needed.
 
 ## Accounts (optional)
 
-Progress is saved in the browser. To let people sign in with Google and sync between devices, copy `.env.example` to `.env.local` and set:
+Progress is saved in the browser. To let people sign in with Google and sync between devices, copy `.env.example` to `.env.local` and fill in the copy. Git ignores `.env.local`. Never put a real value in `.env.example`, because that file is public.
 
-| Variable | Purpose |
-| --- | --- |
-| `GOOGLE_CLIENT_ID` | Web client ID from the [Google Cloud Console](https://console.cloud.google.com/) |
-| `AUTH_SECRET` | Signs the login cookie. Use a random value of at least 32 characters, for example from `openssl rand -base64 32` |
-| `DATABASE_URL` | Postgres address. Without it, `npm run dev` uses a local database in `.data` |
+| Variable | Purpose | Secret |
+| --- | --- | --- |
+| `GOOGLE_CLIENT_ID` | Web client ID from the [Google Cloud Console](https://console.cloud.google.com/) | No, browsers can see it |
+| `AUTH_SECRET` | Signs the login cookie. Use a random value of at least 32 characters, for example from `openssl rand -base64 32` | **Yes** |
+| `DATABASE_URL` | Postgres address. Without it, `npm run dev` uses a local database in `.data`. On Cloudflare it is required | **Yes** |
 
 ## Deploy
 
 The site runs on Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Every push to `main` goes live.
 
-To host your own copy, change the Worker name in `wrangler.jsonc` in both places, then run `npx wrangler login` and `npm run deploy`. Add the variables above as Worker secrets if you want accounts.
+To host your own copy, change the Worker name in `wrangler.jsonc` in both places, then run `npx wrangler login` and `npm run deploy`. If you want accounts, add the three variables above to the Worker as secrets, and run `npm run migrate` once with `DATABASE_URL` set to create the tables.
 
 ## Project structure
 

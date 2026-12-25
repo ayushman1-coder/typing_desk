@@ -1,3 +1,4 @@
+import { accountRoute } from '../../../lib/accountRoute'
 import {
   accountSummary,
   cloudCopy,
@@ -19,7 +20,7 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(request: Request) {
+async function readAccount(request: Request) {
   const ipLimited = rateLimit(clientKey(request, 'me-get'), 60)
   if (!ipLimited.ok) return rateLimitResponse(ipLimited.retryAfterSec)
 
@@ -99,7 +100,7 @@ export async function GET(request: Request) {
 }
 
 /** Delete this signed-in user's cloud profile, sessions, and key stats. */
-export async function DELETE(request: Request) {
+async function deleteAccount(request: Request) {
   const originFail = sameOriginOrFail(request)
   if (originFail) return withSecurityHeaders(originFail)
 
@@ -119,3 +120,6 @@ export async function DELETE(request: Request) {
     ),
   )
 }
+
+export const GET = accountRoute(readAccount)
+export const DELETE = accountRoute(deleteAccount)

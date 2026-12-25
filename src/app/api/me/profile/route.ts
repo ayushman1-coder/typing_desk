@@ -1,3 +1,4 @@
+import { accountRoute } from '../../../../lib/accountRoute'
 import { updateProfileExtras, upsertProfile } from '../../../../lib/account'
 import { requireAppPerson } from '../../../../lib/appIdentity'
 import {
@@ -14,7 +15,7 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-export async function PATCH(request: Request) {
+async function updateProfile(request: Request) {
   const originFail = sameOriginOrFail(request)
   if (originFail) return withSecurityHeaders(originFail)
 
@@ -54,3 +55,5 @@ export async function PATCH(request: Request) {
     ),
   )
 }
+
+export const PATCH = accountRoute(updateProfile)

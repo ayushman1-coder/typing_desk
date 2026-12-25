@@ -1,19 +1,57 @@
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { mkdir, readdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { PGlite } from '@electric-sql/pglite'
 import pg from 'pg'
 
-const databaseUrl = process.env.DATABASE_URL?.trim() ?? ''
-let pool: pg.Pool | undefined
+/** The connection of the request being handled, opened by its first query. */
+type Connection = { client?: Promise<pg.Client> }
+const requestConnection = new AsyncLocalStorage<Connection>()
 let local: Promise<PGlite> | undefined
+
+function databaseUrl(): string {
+  return process.env.DATABASE_URL?.trim() ?? ''
+}
+
+/** Cloudflare has no disk for the local database, so accounts there need DATABASE_URL. */
+export function databaseConfigured(): boolean {
+  return databaseUrl() !== '' || globalThis.navigator?.userAgent !== 'Cloudflare-Workers'
+}
+
+async function connect(): Promise<pg.Client> {
+  const client = new pg.Client({
+    connectionString: databaseUrl(),
+    connectionTimeoutMillis: 10_000,
+  })
+  // Without a listener, a connection that drops would stop the whole server.
+  client.on('error', (error) => console.error('Database connection lost:', error.message))
+  await client.connect()
+  return client
+}
+
+/**
+ * Runs one request with its own database connection and closes it at the end.
+ * Cloudflare Workers cannot use a connection that an earlier request opened.
+ */
+export async function withDatabase<T>(work: () => Promise<T>): Promise<T> {
+  const connection: Connection = {}
+  try {
+    return await requestConnection.run(connection, work)
+  } finally {
+    const client = await connection.client?.catch(() => undefined)
+    await client?.end().catch(() => undefined)
+  }
+}
 
 export async function sql<T = Record<string, unknown>>(
   text: string,
   params: unknown[] = [],
 ): Promise<T[]> {
-  if (databaseUrl !== '') {
-    pool ??= new pg.Pool({ connectionString: databaseUrl, max: 5 })
-    return (await pool.query(text, params)).rows as T[]
+  if (databaseUrl() !== '') {
+    const connection = requestConnection.getStore()
+    if (!connection) return withDatabase(() => sql<T>(text, params))
+    connection.client ??= connect()
+    return (await (await connection.client).query(text, params)).rows as T[]
   }
   local ??= startLocal().catch((error: unknown) => {
     local = undefined

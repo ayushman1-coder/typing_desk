@@ -1,3 +1,4 @@
+import { accountRoute } from '../../../../lib/accountRoute'
 import {
   cloudCopy,
   MAX_SESSIONS_PER_ACCOUNT,
@@ -141,7 +142,7 @@ function sanitizeKeyStat(raw: unknown): KeyStatInput | null {
   }
 }
 
-export async function POST(request: Request) {
+async function syncAccount(request: Request) {
   const originFail = sameOriginOrFail(request)
   if (originFail) return withSecurityHeaders(originFail)
 
@@ -200,3 +201,5 @@ export async function POST(request: Request) {
     ),
   )
 }
+
+export const POST = accountRoute(syncAccount)

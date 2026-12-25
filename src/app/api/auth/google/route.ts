@@ -1,4 +1,6 @@
+import { accountRoute } from '../../../../lib/accountRoute'
 import { upsertProfile } from '../../../../lib/account'
+import { databaseConfigured } from '../../../../lib/db'
 import {
   googleSignInConfigured,
   googleUserSub,
@@ -23,11 +25,11 @@ import {
 
 export const dynamic = 'force-dynamic'
 
-export async function POST(request: Request) {
+async function signIn(request: Request) {
   const originFail = sameOriginOrFail(request)
   if (originFail) return withSecurityHeaders(originFail)
 
-  if (!googleSignInConfigured() || !sessionConfigured()) {
+  if (!googleSignInConfigured() || !sessionConfigured() || !databaseConfigured()) {
     return withSecurityHeaders(
       Response.json(
         {
@@ -111,3 +113,5 @@ export async function POST(request: Request) {
     ),
   )
 }
+
+export const POST = accountRoute(signIn)
