@@ -1,3 +1,4 @@
+import { CODE_LINES } from './codeLines'
 import {
   assertBothHands,
   usesBothHands,
@@ -126,6 +127,12 @@ export const LEARN_LESSONS = [
     title: 'Punctuation',
     tip: 'Commas, stops, and question marks stay in the rhythm. Both hands still share each word — never a single-hand lesson.',
     words: BOTH_PUNCT,
+  },
+  {
+    id: 'code',
+    title: 'Coding',
+    tip: 'Brackets, quotes and signs from real programs. Hold Shift with the hand that is not pressing the key.',
+    words: CODE_LINES,
   },
 ]
 

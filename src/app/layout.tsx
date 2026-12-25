@@ -33,14 +33,18 @@ const siteUrl = SITE.url
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Typing Desk — SSC & CPCT typing practice',
+    default: 'Learn typing and prepare for typing exams · Typing Desk',
     template: '%s · Typing Desk',
   },
   description:
-    'Adaptive typing practice and real-exam mocks for SSC, CPCT, High Court, railway, DSSSB, EPFO, UPSSSC, RSSB and other typing exams. English and Hindi. Progress stays on this device.',
+    'Learn to type step by step, practise words and code, or take full mock tests for SSC, CPCT, railway, High Court and other typing exams. Free, in English and Hindi, no account needed.',
   applicationName: 'Typing Desk',
   keywords: [
+    'learn typing',
     'typing practice',
+    'touch typing',
+    'typing speed',
+    'coding typing practice',
     'SSC typing',
     'CPCT',
     'DEST',
@@ -56,16 +60,16 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: siteUrl,
     siteName: 'Typing Desk',
-    title: 'Typing Desk — SSC & CPCT typing practice',
+    title: 'Learn typing and prepare for typing exams · Typing Desk',
     description:
-      'Adaptive weak-key drills, chapter practice, and real-exam mocks for Indian government typing tests.',
+      'Learn to type from a few keys, practise words and code, or prepare for an Indian typing exam with full mocks.',
     images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Typing Desk' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Typing Desk',
     description:
-      'Adaptive typing practice and exam mocks for SSC, CPCT, High Court and railway.',
+      'Learn to type, practise words and code, or prepare for a typing exam.',
     images: ['/og.png'],
   },
   appleWebApp: {

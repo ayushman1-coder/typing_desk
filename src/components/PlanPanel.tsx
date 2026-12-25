@@ -1,14 +1,17 @@
 'use client'
 
 import Link from 'next/link'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { EXAM_MISTAKE_RULES } from '../data/examRules'
 import { getPreset, markingOf } from '../data/examPresets'
 import { useLocalData, useStored } from '../hooks/useStored'
 import {
+  buildGoalTasks,
   buildTasks,
   chartSeen,
   daysUntil,
+  goalKey,
+  goalProgress,
   lessonForMistake,
   loadPlan,
   markChartSeen,
@@ -26,9 +29,11 @@ import {
   loadMocks,
   loadOnboarding,
   loadStreak,
+  loadTypingGoal,
   type ExamMock,
   type HindiLayout,
   type Onboarding,
+  type TypingGoal,
 } from '../lib/examStorage'
 import { t, type UiLang } from '../lib/i18n'
 import { loadKeyStats, type KeyPerfMap } from '../lib/keyStats'
@@ -51,6 +56,7 @@ export function PlanPanel({ uiLang }: { uiLang: UiLang }) {
   const [version, setVersion] = useState(0)
   const [editing, setEditing] = useState(false)
   const target = useLocalData(loadOnboarding, null, version)
+  const goal = useLocalData(loadTypingGoal, null, version)
   const mocks = useLocalData(loadMocks, NO_MOCKS)
   const basicsRef = useRef<HTMLDivElement>(null)
   const [chartOpen, setChartOpen] = useState(false)
@@ -60,31 +66,36 @@ export function PlanPanel({ uiLang }: { uiLang: UiLang }) {
   if (!ready) return <div className="min-h-[60vh]" aria-busy="true" />
 
   const mine = targetMocks(mocks, target)
+  const change = () => setEditing(true)
+  const openChart = () => {
+    setChartOpen(true)
+    basicsRef.current?.scrollIntoView({ block: 'start' })
+  }
 
   return (
     <div className="rise-in space-y-6 sm:space-y-8">
-      {!target || editing ? (
+      {(!target && !goal) || editing ? (
         <PlanSetup
           uiLang={uiLang}
           current={target}
-          onCancel={target ? () => setEditing(false) : undefined}
+          goal={goal}
+          onCancel={target || goal ? () => setEditing(false) : undefined}
           onSaved={() => {
             setEditing(false)
             setVersion((v) => v + 1)
             window.scrollTo({ top: 0 })
           }}
         />
-      ) : (
+      ) : goal ? (
+        <GoalPlan goal={goal} uiLang={uiLang} onChange={change} onOpenChart={openChart} />
+      ) : target && (
         <>
-          <TodayCard
+          <ExamToday
             target={target}
             mocks={mocks}
             uiLang={uiLang}
-            onChange={() => setEditing(true)}
-            onOpenChart={() => {
-              setChartOpen(true)
-              basicsRef.current?.scrollIntoView({ block: 'start' })
-            }}
+            onChange={change}
+            onOpenChart={openChart}
           />
           <GapCard target={target} mocks={mine} uiLang={uiLang} />
           <MistakesCard mocks={mine.slice(0, 5)} uiLang={uiLang} />
@@ -94,7 +105,8 @@ export function PlanPanel({ uiLang }: { uiLang: UiLang }) {
       <div ref={basicsRef} className="scroll-mt-4">
         <Basics
           uiLang={uiLang}
-          hindi={target?.language === 'hindi'}
+          hindi={!goal && target?.language === 'hindi'}
+          exam={!goal}
           chartOpen={chartOpen}
           onChartToggle={setChartOpen}
         />
@@ -151,7 +163,7 @@ function TargetCard({
   )
 }
 
-function TodayCard({
+function ExamToday({
   target,
   mocks,
   uiLang,
@@ -164,15 +176,7 @@ function TodayCard({
   onChange: () => void
   onOpenChart: () => void
 }) {
-  const text = PLAN_TEXT[uiLang]
-  const history = useLocalData(loadHistory, NO_RUNS)
   const keyStats = useLocalData(loadKeyStats, NO_KEYS)
-  const streak = useLocalData(readStreak, NO_STREAK)
-  const saved = useLocalData(loadPlan, null)
-  const today = localDay()
-  const key = planKey(target)
-  const current = saved && saved.day === today && saved.target === key ? saved : null
-
   const fresh = useMemo(
     () =>
       buildTasks({
@@ -183,6 +187,103 @@ function TodayCard({
       }),
     [target, mocks, keyStats],
   )
+  return (
+    <TodayCard
+      target={target}
+      planId={planKey(target)}
+      fresh={fresh}
+      mocks={mocks}
+      uiLang={uiLang}
+      onOpenChart={onOpenChart}
+    >
+      <TargetCard target={target} uiLang={uiLang} onChange={onChange} />
+    </TodayCard>
+  )
+}
+
+/** The plan of someone who wants to type better and has no exam. */
+function GoalPlan({
+  goal,
+  uiLang,
+  onChange,
+  onOpenChart,
+}: {
+  goal: TypingGoal
+  uiLang: UiLang
+  onChange: () => void
+  onOpenChart: () => void
+}) {
+  const text = PLAN_TEXT[uiLang]
+  const keyStats = useLocalData(loadKeyStats, NO_KEYS)
+  const history = useLocalData(loadHistory, NO_RUNS)
+  const fresh = useMemo(
+    () => buildGoalTasks({ goal, weakKey: weakestKey(keyStats, 'english'), chartSeen: chartSeen() }),
+    [goal, keyStats],
+  )
+  const now = goalProgress(history)
+  const speed: ExamGoal = { id: 'net', need: goal.wpm, better: 'high' }
+  const mistakes: ExamGoal = { id: 'error', need: 5, better: 'low' }
+  const reached = now != null && goalMet(speed, now.wpm) && goalMet(mistakes, now.error)
+  return (
+    <>
+      <TodayCard
+        target={null}
+        planId={goalKey(goal)}
+        fresh={fresh}
+        mocks={NO_MOCKS}
+        uiLang={uiLang}
+        onOpenChart={onOpenChart}
+      >
+        <section className={card}>
+          <h2 className="title text-2xl text-ink">{fill(text.goalTitle, { n: goal.wpm })}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-x-4 text-ink-soft">
+            <span>{text.goalLine}</span>
+            <button type="button" onClick={onChange} className="link min-h-11">
+              {text.change}
+            </button>
+          </p>
+        </section>
+      </TodayCard>
+      <section className={card}>
+        <h2 className={heading}>{text.goalGap}</h2>
+        <p className="mt-1.5 text-ink-soft">
+          {!now ? text.goalNone : now.runs === 1 ? text.goalFromOne : fill(text.goalFrom, { n: now.runs })}
+        </p>
+        <div className="mt-5 space-y-5">
+          <GoalRow goal={speed} value={now?.wpm ?? null} uiLang={uiLang} />
+          <GoalRow goal={mistakes} value={now?.error ?? null} uiLang={uiLang} />
+        </div>
+        {reached && <p className="mt-5 font-medium text-correct">{text.goalDone}</p>}
+      </section>
+    </>
+  )
+}
+
+/** Today's three tasks. `target` is the exam, or null for a plan without one. */
+function TodayCard({
+  target,
+  planId: key,
+  fresh,
+  mocks,
+  uiLang,
+  onOpenChart,
+  children,
+}: {
+  target: Onboarding | null
+  planId: string
+  fresh: PlanTask[]
+  mocks: ExamMock[]
+  uiLang: UiLang
+  onOpenChart: () => void
+  children: ReactNode
+}) {
+  const text = PLAN_TEXT[uiLang]
+  const history = useLocalData(loadHistory, NO_RUNS)
+  const streak = useLocalData(readStreak, NO_STREAK)
+  const saved = useLocalData(loadPlan, null)
+  const today = localDay()
+  const current = saved && saved.day === today && saved.target === key ? saved : null
+
   const tasks = current?.tasks ?? fresh
   const ticks = current?.ticks ?? {}
 
@@ -201,7 +302,7 @@ function TodayCard({
   })
   const done = rows.filter((r) => r.done).length
   const next = rows.find((r) => !r.done)?.task.id
-  const examDay = daysUntil(target.examDate) === 0
+  const examDay = target != null && daysUntil(target.examDate) === 0
 
   const setTick = (task: PlanTask, value: boolean) => {
     if (task.kind === 'chart' && value) markChartSeen()
@@ -210,7 +311,7 @@ function TodayCard({
 
   return (
     <>
-      <TargetCard target={target} uiLang={uiLang} onChange={onChange} />
+      {children}
       <section className={card}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className={heading}>{text.tasksTitle}</h2>
@@ -308,15 +409,15 @@ function TodayCard({
   )
 }
 
-function hrefFor(task: PlanTask, target: Onboarding): string {
+function hrefFor(task: PlanTask, target: Onboarding | null): string {
   if (task.kind === 'learn') return '/'
   if (task.kind === 'lesson') return `/practice?lesson=${task.lesson}`
-  if (task.kind === 'live') return `/exam?live=${target.language}`
-  if (task.kind === 'mock') return `/exam?preset=${target.presetId}&lang=${target.language}`
+  if (task.kind === 'live') return `/exam?live=${target?.language ?? 'english'}`
+  if (task.kind === 'mock' && target) return `/exam?preset=${target.presetId}&lang=${target.language}`
   return '/analysis'
 }
 
-function describe(task: PlanTask, target: Onboarding, uiLang: UiLang): { title: string; why: string } {
+function describe(task: PlanTask, target: Onboarding | null, uiLang: UiLang): { title: string; why: string } {
   const text = PLAN_TEXT[uiLang]
   const keyName = (key: string) => (/[a-z]/.test(key) ? key.toUpperCase() : `“${key}”`)
   switch (task.kind) {
@@ -327,7 +428,7 @@ function describe(task: PlanTask, target: Onboarding, uiLang: UiLang): { title: 
     case 'review':
       return { title: text.tReview, why: text.wReview }
     case 'mock': {
-      const min = getPreset(target.presetId).durationMin
+      const min = target ? getPreset(target.presetId).durationMin : 10
       return {
         title: task.count > 1 ? fill(text.tMocks, { n: task.count }) : text.tMock,
         why: fill(task.first ? text.wMockFirst : text.wMock, { min }),
@@ -335,7 +436,7 @@ function describe(task: PlanTask, target: Onboarding, uiLang: UiLang): { title: 
     }
     case 'live':
       return {
-        title: target.language === 'hindi' ? text.tLiveHi : text.tLive,
+        title: !target ? text.tPassage : target.language === 'hindi' ? text.tLiveHi : text.tLive,
         why: task.key ? fill(text.wLiveKey, { key: keyName(task.key) }) : text.wLive,
       }
     case 'lesson': {
@@ -351,6 +452,7 @@ function describe(task: PlanTask, target: Onboarding, uiLang: UiLang): { title: 
           why: `${text.lessons[task.lesson]}. ${text.wDrill}`,
         }
       }
+      if (task.lesson === 'code') return { title: text.tCode, why: text.wCode }
       if (task.id === 'warm') return { title: text.tWarm, why: text.wWarm }
       return { title: fill(text.tDrill, { lesson: text.lessons[task.lesson] }), why: text.wDrill }
     }
@@ -537,11 +639,14 @@ function MistakesCard({ mocks, uiLang }: { mocks: ExamMock[]; uiLang: UiLang }) 
 function Basics({
   uiLang,
   hindi,
+  exam,
   chartOpen,
   onChartToggle,
 }: {
   uiLang: UiLang
   hindi: boolean
+  /** The marking rules matter only for an exam. */
+  exam: boolean
   chartOpen: boolean
   onChartToggle: (open: boolean) => void
 }) {
@@ -574,7 +679,7 @@ function Basics({
             ))}
           </ul>
         </details>
-        <details className="plan-details">
+        {exam && <details className="plan-details">
           <summary className={summary}>{text.bMarks}</summary>
           <div className="pb-5">
             <div className="grid gap-5 sm:grid-cols-2">
@@ -596,7 +701,7 @@ function Basics({
             </div>
             <p className="mt-4 text-ink-soft">{text.bMarksNote}</p>
           </div>
-        </details>
+        </details>}
       </div>
     </section>
   )

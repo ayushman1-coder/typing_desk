@@ -1,6 +1,6 @@
 import { keyAccuracy, keySpeedWpm, keyStrength, MIN_KEY_HITS, type KeyPerfMap } from './keyStats'
 
-export type PracticeLessonId = 'both-up' | 'both-down' | 'both-mix' | 'capitals' | 'punctuation'
+export type PracticeLessonId = 'both-up' | 'both-down' | 'both-mix' | 'capitals' | 'punctuation' | 'code'
 
 /** The key that needs work most, or null when nothing stands out yet. */
 export function weakestKey(stats: KeyPerfMap, script: 'english' | 'hindi'): string | null {

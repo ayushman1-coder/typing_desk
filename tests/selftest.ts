@@ -1,5 +1,6 @@
 import { runAcceptanceChecks } from '../src/lib/examScore'
 import { runRemingtonAcceptance } from '../src/lib/remington'
+import { CODE_LINES } from '../src/data/codeLines'
 import { PRACTICE_CHAPTERS } from '../src/data/practiceWords'
 import { ENGLISH_PASSAGES, HINDI_PASSAGES } from '../src/data/examPassages'
 import { EXAM_SAMPLE_PAPERS } from '../src/data/examSamplePapers'
@@ -20,7 +21,7 @@ import { formatModeLabel } from '../src/lib/storage'
 import { formatDayMonthYear, localDay } from '../src/lib/dates'
 
 import { goalMet, goalsFor, goalValue } from '../src/lib/examGoals'
-import { buildTasks, daysUntil, taskProgress, topMistakes } from '../src/lib/dailyPlan'
+import { buildGoalTasks, buildTasks, daysUntil, goalProgress, taskProgress, topMistakes } from '../src/lib/dailyPlan'
 import { lessonForKey, weakestKey } from '../src/lib/weakestKey'
 import type { ExamMock, Onboarding } from '../src/lib/examStorage'
 
@@ -298,6 +299,15 @@ for (const preset of EXAM_PRESETS) {
     ({ mode, durationSec, counted: true, at: new Date(2026, 11, 24 - daysAgo, 7).getTime() }) as TestResult
   const warm = buildTasks({ target: target(), mocks: [], weakKey: null, chartSeen: true, now })[0]!
   want('progress', taskProgress(warm, target(), [run('practice:mix:both-mix', 200), run('practice:mix:both-mix', 160), run('practice:mix:both-mix', 900, 1), run('practice:mix:capitals', 300)], [], now)?.have, 6)
+  const goalKinds = (level: 'new' | 'knows', code: boolean) =>
+    buildGoalTasks({ goal: { wpm: 40, level, code }, weakKey: null, chartSeen: false, now })
+      .map((x) => (x.kind === 'lesson' ? x.lesson : x.kind))
+      .join()
+  want('no exam, beginner', goalKinds('new', false), 'chart,learn,both-up')
+  want('no exam, coding', goalKinds('knows', true), 'both-mix,code,live')
+  const speed = (mode: string, netWpm: number) => ({ ...run(mode, 60), netWpm, accuracy: 96 }) as TestResult
+  want('goal leaves code out', goalProgress([speed('practice:mix:code', 9), speed('learn:adaptive', 30), speed('practice:ch1:L1', 40), speed('exam:hindi:5m:150w', 5)]), { runs: 2, wpm: 35, error: 4 })
+  if (CODE_LINES.some((line) => !/^[ -~]+$/.test(line) || line !== line.trim() || line.includes('  '))) fails.push('code lines need plain keyboard signs')
   const perf = (correct: number, incorrect: number) => ({ correct, incorrect, correctMs: correct * 200, samples: [], outcomes: [] })
   want('weakest', weakestKey({ t: perf(60, 20), e: perf(100, 5), q: perf(3, 9), क: perf(30, 30) }, 'english'), 't')
   // Colours come from each key's own accuracy, whatever order the keys were saved in.

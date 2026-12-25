@@ -4,7 +4,7 @@ import TypingDeskApp from '../../components/TypingDeskApp'
 export const metadata = pageMeta(
   '/practice',
   'Typing practice',
-  'English typing drills by row, capitals and punctuation, plus 10 chapters that get harder.',
+  'English typing drills by row, with capitals, punctuation and code, plus 10 chapters that get harder.',
 )
 
 export default async function PracticePage({

@@ -4,7 +4,7 @@ import { pageMeta } from '../../lib/pageMeta'
 export const metadata = pageMeta(
   '/plan',
   'My typing plan',
-  'Choose your typing exam and get three small tasks a day, a countdown and your gap to qualifying.',
+  'Choose a speed goal or your typing exam, and get three small tasks a day.',
 )
 
 export default function PlanPage() {

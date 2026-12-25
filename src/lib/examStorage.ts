@@ -1,7 +1,7 @@
 import { type ExamCategory, type ExamLangCode, type ExamPresetId } from '../data/examPresets'
 import type { ExamScore, MinuteSample } from './examScore'
 
-import { readStorage, STORAGE, writeStorage } from './storageKeys'
+import { readStorage, removeStorage, STORAGE, writeStorage } from './storageKeys'
 
 import { bumpStreak, loadStreak } from './streak'
 
@@ -22,6 +22,31 @@ export type Onboarding = {
   customMaxError?: number
   customMinutes?: number
   customBackspace?: boolean
+}
+
+/** For people who want to type better and have no exam. */
+export type TypingGoal = {
+  wpm: number
+  level: 'new' | 'knows'
+  /** Adds coding practice to the daily tasks. */
+  code: boolean
+}
+
+export const GOAL_SPEEDS = [25, 40, 60] as const
+
+export function loadTypingGoal(): TypingGoal | null {
+  try {
+    const goal = JSON.parse(readStorage(STORAGE.typingGoal) ?? 'null') as TypingGoal | null
+    return goal && GOAL_SPEEDS.some((wpm) => wpm === goal.wpm) ? goal : null
+  } catch {
+    return null
+  }
+}
+
+/** Null goes back to the exam plan. */
+export function saveTypingGoal(goal: TypingGoal | null): void {
+  if (goal) writeStorage(STORAGE.typingGoal, JSON.stringify(goal))
+  else removeStorage(STORAGE.typingGoal)
 }
 
 export type ExamMock = {

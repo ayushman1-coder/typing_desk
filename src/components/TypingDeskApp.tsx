@@ -1,6 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { getChapter, PRACTICE_CHAPTERS } from '../data/chapters'
 import type { ExamLangCode, ExamPresetId } from '../data/examPresets'
@@ -345,7 +346,11 @@ function TypingDeskAppInner({
 
   const clearForceText = () => setForceText(null)
   const replayMistakes = (words: string[]) => {
-    const unique = [...new Set(words.map((w) => w.replace(/[^a-zA-Z']/g, '')).filter(Boolean))]
+    // In code the signs are the point, so they stay.
+    const code = view === 'practice' && practiceStyle === 'lessons' && lessonId === 'code'
+    const unique = [
+      ...new Set(words.map((w) => (code ? w : w.replace(/[^a-zA-Z']/g, ''))).filter(Boolean)),
+    ]
     if (!unique.length) return
     const drill = Array.from({ length: 4 }, () => unique.join(' ')).join(' ')
     setForceText(drill)
@@ -841,6 +846,14 @@ function TypingDeskAppInner({
                   </span>
                 </h1>
                 <p className="mt-2.5 max-w-xl text-ink-soft returning:hidden">{copy.startHere}</p>
+                <p className="mt-4 flex flex-wrap gap-2.5 returning:hidden">
+                  <button type="button" onClick={() => test.armBox()} className="btn btn-main">
+                    {copy.homeLearn}
+                  </button>
+                  <Link href="/exam" className="btn btn-plain">
+                    {copy.homeExam}
+                  </Link>
+                </p>
               </div>
             ) : (
               <h1 className="title text-3xl text-ink sm:text-4xl">{copy.nav[view]}</h1>
@@ -1001,6 +1014,7 @@ function TypingDeskAppInner({
               }
               allOpen={view !== 'learn'}
               caption={view === 'learn' ? copy.kbCaptionLearn : copy.kbCaptionPractice}
+              signHint={{ shift: copy.signShift, plain: copy.signPlain }}
             />
           )}
           {view === 'learn' && !focusMode && (
@@ -1130,6 +1144,7 @@ function lessonChipLabel(id: string, fallback: string, uiLang: UiLang) {
   if (id === 'both-mix') return 'दोनों पंक्तियाँ'
   if (id === 'capitals') return 'बड़े अक्षर'
   if (id === 'punctuation') return 'विराम चिह्न'
+  if (id === 'code') return 'कोडिंग'
   return fallback
 }
 

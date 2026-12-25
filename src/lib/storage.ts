@@ -157,6 +157,7 @@ export function clearAllProgress(): void {
   clearKeySnapshots()
   removeStorage(
     STORAGE.plan,
+    STORAGE.typingGoal,
     STORAGE.chartSeen,
     STORAGE.examDraft,
     STORAGE.syncBaseline,

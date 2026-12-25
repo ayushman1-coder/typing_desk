@@ -69,6 +69,7 @@ export const STORAGE = {
   streak: 'typing-desk-streak-v1',
   streakLegacy: 'meridian-streak-v1',
   plan: 'typing-desk-plan-v1',
+  typingGoal: 'typing-desk-typing-goal-v1',
   chartSeen: 'typing-desk-chart-seen',
   examDraft: 'typing-desk-exam-draft-v1',
   syncBaseline: 'typing-desk-sync-baseline-v1',

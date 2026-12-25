@@ -1,5 +1,6 @@
 'use client'
 
+import { baseKey } from '../lib/fingers'
 import { KEYBOARD_ROWS, displayKey } from '../lib/keyLayout'
 
 type Props = {
@@ -9,6 +10,8 @@ type Props = {
   pressedKey: string | null
   onSelectKey?: (key: string) => void
   caption?: string
+  /** Shown for a sign made with Shift or missing from the drawing. {char} and {key} are filled in. */
+  signHint?: { shift: string; plain: string }
   allOpen?: boolean
 }
 
@@ -26,9 +29,20 @@ export function LearnKeyboard({
   pressedKey,
   onSelectKey,
   caption,
+  signHint,
   allOpen = false,
 }: Props) {
-  const target = normalizeTarget(targetKey)
+  // A sign such as ? shares a key with /, so that key lights up.
+  const sign = targetKey != null && /^[^\sA-Za-z\u0900-\u097F]$/.test(targetKey) ? targetKey : null
+  const signKey = sign ? baseKey(sign) : null
+  const target = signKey ?? normalizeTarget(targetKey)
+  const drawn = KEYBOARD_ROWS.some((row) => (row as readonly string[]).includes(target ?? ''))
+  const hint =
+    signHint && sign && signKey && (signKey !== sign || !drawn)
+      ? (signKey !== sign ? signHint.shift : signHint.plain)
+          .replace('{char}', () => sign)
+          .replace('{key}', () => signKey)
+      : null
   const pressed = normalizeTarget(pressedKey)
   const nextSet = new Set(nextLetters.map((k) => k.toLowerCase()))
   const open = new Set(
@@ -106,7 +120,7 @@ export function LearnKeyboard({
         ))}
       </div>
       <p className="mt-4 text-center text-base text-ink-soft">
-        {caption ??
+        {hint ?? caption ??
           (allOpen
             ? 'All keys are open. The accent key is the next character to type.'
             : 'Raised keys are open. Faded keys are locked. The accent key is the next character to type.')}

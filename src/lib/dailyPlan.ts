@@ -2,7 +2,7 @@ import { getPreset } from '../data/examPresets'
 import { EXAM_MISTAKE_RULES, type MistakeKind } from '../data/examRules'
 import { localDay } from './dates'
 import { finishedPassage } from './examScore'
-import type { ExamMock, Onboarding } from './examStorage'
+import type { ExamMock, Onboarding, TypingGoal } from './examStorage'
 import type { TestResult } from './stats'
 import { readStorage, runsChanged, STORAGE, writeStorage } from './storageKeys'
 import { lessonForKey, type PracticeLessonId } from './weakestKey'
@@ -167,16 +167,58 @@ export function buildTasks(opts: {
   return [warm, second, third]
 }
 
+/** Three tasks for someone with a speed goal and no exam. */
+export function buildGoalTasks(opts: {
+  goal: TypingGoal
+  weakKey: string | null
+  chartSeen: boolean
+  now?: Date
+}): PlanTask[] {
+  const { goal, weakKey, chartSeen, now = new Date() } = opts
+  if (goal.level === 'new') {
+    return [
+      chartSeen
+        ? { id: 'rows', kind: 'lesson', minutes: 5, lesson: 'both-mix' }
+        : { id: 'chart', kind: 'chart' },
+      { id: 'learn', kind: 'learn', minutes: 10 },
+      { id: 'upper', kind: 'lesson', minutes: 5, lesson: 'both-up' },
+    ]
+  }
+  const warm = weakKey ? lessonForKey(weakKey) : 'both-mix'
+  // Capitals and punctuation take turns, unless the warm-up already has them.
+  const turn = now.getDate() % 2 === 0 || warm === 'punctuation' ? 'capitals' : 'punctuation'
+  return [
+    { id: 'warm', kind: 'lesson', minutes: 5, lesson: warm, key: weakKey ?? undefined },
+    { id: 'drill', kind: 'lesson', minutes: 5, lesson: goal.code ? 'code' : turn },
+    { id: 'timed', kind: 'live', minutes: 5 },
+  ]
+}
+
+/** Speed and mistakes over the last five runs. Code is left out, because it is slower to type. */
+export function goalProgress(history: TestResult[]): { runs: number; wpm: number; error: number } | null {
+  const runs = history
+    .filter((h) => h.counted !== false && h.language !== 'hindi' && !/^exam:(hindi|mixed)|:code$/.test(h.mode))
+    .slice(0, 5)
+  if (runs.length === 0) return null
+  const mean = (read: (h: TestResult) => number) => runs.reduce((sum, h) => sum + read(h), 0) / runs.length
+  return {
+    runs: runs.length,
+    wpm: Math.round(mean((h) => h.netWpm)),
+    error: Math.round(mean((h) => 100 - h.accuracy) * 10) / 10,
+  }
+}
+
 /** What today's saved runs already cover, so tasks tick themselves. */
 export function taskProgress(
   task: PlanTask,
-  target: Onboarding,
+  target: Onboarding | null,
   history: TestResult[],
   mocks: ExamMock[],
   now = new Date(),
 ): { have: number; need: number; unit: 'min' | 'mock' } | null {
   const today = localDay(now)
   if (task.kind === 'mock') {
+    if (!target) return null
     const full = getPreset(target.presetId).durationMin * 60
     const have = targetMocks(mocks, target).filter(
       (m) =>
@@ -191,7 +233,7 @@ export function taskProgress(
     task.kind === 'learn'
       ? 'learn:adaptive'
       : task.kind === 'live'
-        ? `exam:${target.language}:`
+        ? `exam:${target?.language ?? 'english'}:`
         : `practice:mix:${task.lesson}`
   const seconds = history
     .filter(
@@ -214,6 +256,10 @@ export type SavedPlan = {
 
 export function planKey(target: Onboarding): string {
   return [target.presetId, target.language, target.examDate, target.level ?? ''].join('|')
+}
+
+export function goalKey(goal: TypingGoal): string {
+  return ['typing', goal.wpm, goal.level, goal.code ? 'code' : ''].join('|')
 }
 
 export function loadPlan(): SavedPlan | null {

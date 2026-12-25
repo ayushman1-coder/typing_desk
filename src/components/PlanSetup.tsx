@@ -3,20 +3,154 @@
 import { useRef, useState } from 'react'
 import { getPreset, type ExamLangCode, type ExamPresetId } from '../data/examPresets'
 import { localDay } from '../lib/dates'
-import { saveOnboarding, type Onboarding } from '../lib/examStorage'
+import {
+  GOAL_SPEEDS,
+  saveOnboarding,
+  saveTypingGoal,
+  type Onboarding,
+  type TypingGoal,
+} from '../lib/examStorage'
 import { t, type UiLang } from '../lib/i18n'
-import { PLAN_TEXT } from '../lib/planText'
+import { fill, PLAN_TEXT } from '../lib/planText'
 import { ExamPicker } from './ExamPicker'
 
-type Props = {
+type FormProps = {
   uiLang: UiLang
   current: Onboarding | null
   onSaved: () => void
   onCancel?: () => void
 }
 
+/** First the kind of plan: type better, or prepare for an exam. */
+export function PlanSetup({
+  goal,
+  ...form
+}: FormProps & { goal: TypingGoal | null }) {
+  const text = PLAN_TEXT[form.uiLang]
+  const [kind, setKind] = useState<'typing' | 'exam' | null>(
+    goal ? 'typing' : form.current ? 'exam' : null,
+  )
+  return (
+    <div className="space-y-8">
+      <fieldset>
+        <legend className="text-lg font-medium text-ink">{text.forWhat}</legend>
+        <div className="mt-3 grid max-w-3xl gap-3 sm:grid-cols-2">
+          {(
+            [
+              ['typing', text.forTyping, text.forTypingNote],
+              ['exam', text.forExam, text.forExamNote],
+            ] as const
+          ).map(([id, title, note]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={kind === id}
+              onClick={() => setKind(id)}
+              className="chip px-5 py-4"
+            >
+              <span className="block text-lg font-medium text-ink">{title}</span>
+              <span>{note}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {kind === 'typing' && <GoalSetup goal={goal} {...form} />}
+      {kind === 'exam' && <ExamSetup {...form} />}
+      {!kind && form.onCancel && (
+        <button type="button" onClick={form.onCancel} className="btn btn-plain">
+          {text.cancel}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function GoalSetup({ uiLang, goal, onSaved, onCancel }: FormProps & { goal: TypingGoal | null }) {
+  const text = PLAN_TEXT[uiLang]
+  const [wpm, setWpm] = useState<(typeof GOAL_SPEEDS)[number]>(
+    GOAL_SPEEDS.find((n) => n === goal?.wpm) ?? 40,
+  )
+  const [level, setLevel] = useState<TypingGoal['level']>(goal?.level ?? 'new')
+  const [code, setCode] = useState(goal?.code ?? false)
+  return (
+    <form
+      className="sun-block max-w-3xl space-y-6 p-6"
+      onSubmit={(e) => {
+        e.preventDefault()
+        saveTypingGoal({ wpm, level, code: level === 'knows' && code })
+        onSaved()
+      }}
+    >
+      <p className="text-ink-soft">{text.introGoal}</p>
+      <fieldset>
+        <legend className="font-medium text-ink">{text.level}</legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          {(
+            [
+              ['new', text.levelNew, text.levelNewNote],
+              ['knows', text.levelKnows, text.goalLevelKnowsNote],
+            ] as const
+          ).map(([id, title, note]) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={level === id}
+              onClick={() => setLevel(id)}
+              className="chip"
+            >
+              <span className="block font-medium">{title}</span>
+              <span>{note}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend className="font-medium text-ink">{text.goalSpeed}</legend>
+        <div className="mt-2 grid gap-2 sm:grid-cols-3">
+          {GOAL_SPEEDS.map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={wpm === n}
+              onClick={() => setWpm(n)}
+              className="chip"
+            >
+              <span className="block font-medium">{fill(text.perMinute, { n })}</span>
+              <span>{text.goalSpeedNames[n]}</span>
+            </button>
+          ))}
+        </div>
+      </fieldset>
+      {level === 'knows' && (
+        <label className="flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            checked={code}
+            onChange={(e) => setCode(e.target.checked)}
+            className="mt-1 h-5 w-5 shrink-0 accent-[var(--ink)]"
+          />
+          <span>
+            <span className="block font-medium text-ink">{text.goalCode}</span>
+            <span className="text-ink-soft">{text.goalCodeNote}</span>
+          </span>
+        </label>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" className="btn btn-main text-lg">
+          {goal ? text.save : text.make}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} className="btn btn-plain">
+            {text.cancel}
+          </button>
+        )}
+      </div>
+    </form>
+  )
+}
+
 /** Exam, language, date and level. The later questions appear once an exam is chosen. */
-export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
+function ExamSetup({ uiLang, current, onSaved, onCancel }: FormProps) {
   const text = PLAN_TEXT[uiLang]
   const copy = t(uiLang)
   const [presetId, setPresetId] = useState<ExamPresetId | null>(current?.presetId ?? null)
@@ -46,6 +180,7 @@ export function PlanSetup({ uiLang, current, onSaved, onCancel }: Props) {
           examDate: date,
           level,
         })
+        saveTypingGoal(null)
         onSaved()
       }}
     >

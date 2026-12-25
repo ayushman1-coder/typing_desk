@@ -1,6 +1,6 @@
 # Typing Desk
 
-Typing practice and mock tests for Indian government exams, in English and Hindi.
+A typing site for two kinds of people: anyone who wants to learn to type well, and students preparing for a typing exam. In English and Hindi.
 
 **[Open Typing Desk](https://typing-desk.ayushmany845.workers.dev)**. It is free and needs no account.
 
@@ -15,9 +15,9 @@ Typing practice and mock tests for Indian government exams, in English and Hindi
 ## What it does
 
 - **Learn** starts with six keys and adds a new one when you type the old ones fast and accurately enough.
-- **Practice** has mixed words and ten chapters that go from easy to hard.
+- **Practice** has mixed words, code for programming students, and ten chapters that go from easy to hard.
 - **Exam** has 18 mock tests, for SSC CGL and CHSL, CPCT, railways, High Courts and more. Each one uses that exam's time limit and marking rules.
-- **My Plan** counts down to your exam date and gives you three tasks a day, based on your own mistakes.
+- **My Plan** gives you three tasks a day, based on your own mistakes. Choose a speed goal, or an exam with a countdown.
 - **Analysis** shows your speed, your accuracy and the keys you miss most.
 
 Hindi works from a normal English keyboard, in InScript or Remington Gail. The site can be installed as an app and works offline after the first visit.

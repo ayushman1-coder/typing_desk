@@ -2,9 +2,13 @@ export type UiLang = 'en' | 'hi'
 
 const EN = {
   brand: 'Typing Desk',
-  headline: 'Type faster.\nClear your typing test.',
+  headline: 'Learn to type.\nThen type fast.',
   startHere:
-    'Lessons and full mock tests for SSC, CPCT, railway and court exams, in English and Hindi.',
+    'For college, coding, work or yourself. Full mock tests for SSC, CPCT, railway and court exams too, in English and Hindi.',
+  homeLearn: 'Learn typing',
+  homeExam: 'Prepare for an exam',
+  signShift: 'Next: {char}  Hold Shift and press {key}',
+  signPlain: 'Next: {char}',
   sections: 'Sections',
   keySound: 'Key sounds',
   toLight: 'Switch to light theme',
@@ -222,9 +226,13 @@ const EN = {
 
 const HI: typeof EN = {
   brand: 'टाइपिंग डेस्क',
-  headline: 'तेज़ टाइप करें।\nटाइपिंग टेस्ट पास करें।',
+  headline: 'टाइप करना सीखें।\nफिर तेज़ टाइप करें।',
   startHere:
-    'एसएससी, सीपीसीटी, रेलवे और न्यायालय की परीक्षाओं के लिए पाठ और पूरे मॉक टेस्ट, अंग्रेज़ी और हिंदी में।',
+    'कॉलेज, कोडिंग, काम या अपने शौक के लिए। एसएससी, सीपीसीटी, रेलवे और न्यायालय की परीक्षाओं के पूरे मॉक टेस्ट भी, अंग्रेज़ी और हिंदी में।',
+  homeLearn: 'टाइपिंग सीखें',
+  homeExam: 'परीक्षा की तैयारी करें',
+  signShift: 'अगला: {char}  Shift दबाकर {key} दबाएँ',
+  signPlain: 'अगला: {char}',
   sections: 'भाग',
   keySound: 'कुंजी की आवाज़',
   toLight: 'लाइट थीम चुनें',

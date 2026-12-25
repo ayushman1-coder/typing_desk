@@ -136,6 +136,9 @@ function takeWords(pool: string[], count: number, uniqueFirst = false): string[]
   return words.slice(0, count)
 }
 
+/** A code line is about three words long. */
+const lessonCount = (id: string, words: number) => (id === 'code' ? Math.max(4, Math.round(words / 3)) : words)
+
 function cycleWords(pool: string[], count: number): string[] {
   if (pool.length === 0) return []
   const words: string[] = []
@@ -216,7 +219,7 @@ export function buildFillText(config: FillConfig): {
     }
     if (config.practiceStyle === 'lessons') {
       const lesson = getLesson(config.lessonId)
-      const words = takeWords(lesson.words, count)
+      const words = takeWords(lesson.words, lessonCount(lesson.id, count), lesson.id === 'code')
       return {
         text: words.join(' '),
         source: `Practice · ${lesson.title}`,
@@ -287,7 +290,7 @@ export function buildStarterFill(config: {
     }
     if (config.practiceStyle === 'lessons') {
       const lesson = getLesson(config.lessonId)
-      const slice = cycleWords(lesson.words, Math.min(count, 24))
+      const slice = cycleWords(lesson.words, lessonCount(lesson.id, Math.min(count, 24)))
       return {
         text: slice.join(' '),
         source: `Practice · ${lesson.title}`,
