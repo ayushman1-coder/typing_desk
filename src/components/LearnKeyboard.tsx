@@ -166,7 +166,7 @@ export function LearnKeyboard({
           <>
             <span className={`mr-2 text-ink ${shifted ? 'font-mono font-medium' : 'font-medium uppercase'}`}>
               {char === ' ' ? signHint.space : char}
-            </span>
+            </span>{' '}
             {shifted
               ? signHint.shift.replace('{key}', () => target!.toUpperCase())
               : names[finger.id]}

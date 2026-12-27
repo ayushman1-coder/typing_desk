@@ -40,7 +40,7 @@ export function ExamPicker({ value, onChange, uiLang }: Props) {
   })).filter((group) => group.presets.length > 0)
 
   return (
-    <div className="min-w-0">
+    <div className="exam-list min-w-0">
       <label className="block font-medium text-ink">
         <span className="block">{copy.preset}</span>
         <input
@@ -69,9 +69,9 @@ export function ExamPicker({ value, onChange, uiLang }: Props) {
             </span>
             {i === 0 && group.id !== 'custom' && (
               <>
-                <span className="max-sm:hidden">{copy.pickLanguage}</span>
-                <span className="max-sm:hidden">{copy.time}</span>
-                <span className="max-sm:hidden">{copy.pickTarget}</span>
+                <span className="exam-head">{copy.pickLanguage}</span>
+                <span className="exam-head">{copy.time}</span>
+                <span className="exam-head">{copy.pickTarget}</span>
               </>
             )}
           </div>
@@ -99,7 +99,7 @@ export function ExamPicker({ value, onChange, uiLang }: Props) {
                     {value === p.id && <Icon name="check" className="h-4 w-4" />}
                   </span>
                   {p.id === 'custom' ? (
-                    <span className="text-ink-soft sm:col-span-3">{copy.pickCustom}</span>
+                    <span className="exam-note text-ink-soft">{copy.pickCustom}</span>
                   ) : (
                     <span id={`${nameId}-facts`} className="exam-facts">
                       <span>{lang}</span>

@@ -407,9 +407,26 @@
     padding-inline: 0.75rem;
   }
 
-  @media (min-width: 640px) {
+  /* The columns depend on the room the list has, not on the size of the window. */
+  .exam-list {
+    container-type: inline-size;
+  }
+
+  .exam-head {
+    display: none;
+  }
+
+  @container (min-width: 37rem) {
+    .exam-head {
+      display: inline;
+    }
+
     .exam-row {
       grid-template-columns: minmax(0, 1fr) 8rem 4rem 9rem;
+    }
+
+    .exam-row > .exam-note {
+      grid-column: span 3;
     }
 
     .exam-facts {
