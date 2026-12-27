@@ -164,7 +164,7 @@ function ExamSetup({ uiLang, current, onSaved, onCancel }: FormProps) {
   return (
     <form
       noValidate
-      className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem]"
+      className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]"
       onSubmit={(e) => {
         e.preventDefault()
         if (!preset) return

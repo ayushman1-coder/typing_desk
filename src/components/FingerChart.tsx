@@ -1,30 +1,8 @@
 import { FINGER_KEYBOARD, FINGER_LEGEND_ORDER, FINGERS, fingerFor } from '../lib/fingers'
+import { FINGER_NAMES } from '../lib/fingerNames'
 import { INSCRIPT_BY_KEY } from '../lib/inscript'
 import { remingtonLabel } from '../lib/remington'
 import type { UiLang } from '../lib/i18n'
-
-const HI: Record<string, string> = {
-  'left-pinky': 'बाईं कनिष्ठा',
-  'left-ring': 'बाईं अनामिका',
-  'left-middle': 'बाईं मध्यमा',
-  'left-index': 'बाईं तर्जनी',
-  thumb: 'अँगूठा',
-  'right-index': 'दाईं तर्जनी',
-  'right-middle': 'दाईं मध्यमा',
-  'right-ring': 'दाईं अनामिका',
-  'right-pinky': 'दाईं कनिष्ठा',
-}
-const EN: Record<string, string> = {
-  'left-pinky': 'Left little finger',
-  'left-ring': 'Left ring finger',
-  'left-middle': 'Left middle finger',
-  'left-index': 'Left first finger',
-  thumb: 'Thumb',
-  'right-index': 'Right first finger',
-  'right-middle': 'Right middle finger',
-  'right-ring': 'Right ring finger',
-  'right-pinky': 'Right little finger',
-}
 
 type Props = { uiLang: UiLang; layout: 'english' | 'inscript' | 'remington' }
 
@@ -33,7 +11,7 @@ const shown = (glyph: string) => (/^[\u0900-\u0903\u093C\u093E-\u094F]/.test(gly
 
 /** Which finger presses which key. Hindi layouts show the plain and Shift letters. */
 export function FingerChart({ uiLang, layout }: Props) {
-  const names = uiLang === 'hi' ? HI : EN
+  const names = FINGER_NAMES[uiLang]
   // The number row is a later step for a beginner, so the chart starts at the letters.
   const rows = [...FINGER_KEYBOARD.slice(layout === 'english' ? 1 : 0, 4), [' ']]
   return (

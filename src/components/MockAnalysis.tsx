@@ -22,13 +22,13 @@ export function MockAnalysis({ uiLang = 'en' }: { uiLang?: UiLang }) {
   return (
     <section className="desk-panel p-5 sm:p-8">
       <h2 className="title text-xl text-ink">{copy.mockHistory}</h2>
-      <ul className="mt-5 space-y-2">
+      <ul className="mt-3 divide-y divide-edge">
         {rows.map((m) => (
           <li key={m.id}>
             <button
               type="button"
               onClick={() => setOpenId(m.id === openId ? null : m.id)}
-              className="chip grid w-full grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 rounded-2xl py-3 sm:grid-cols-[10.5rem_1fr_auto_auto_auto]"
+              className="grid w-full grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-1 py-3 text-left hover:text-ink sm:grid-cols-[10.5rem_1fr_auto_auto_auto]"
             >
               <span className="tabular-nums text-ink-soft">
                 {formatDayMonthYear(m.at, uiLang)}

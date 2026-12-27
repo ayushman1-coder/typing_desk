@@ -133,7 +133,7 @@ function TargetCard({
   const preset = getPreset(target.presetId)
   const left = daysUntil(target.examDate)
   return (
-    <section className={`${card} flex flex-wrap items-end justify-between gap-x-10 gap-y-5`}>
+    <section className={`flex flex-wrap items-end justify-between gap-x-10 gap-y-5`}>
       <div>
         <h2 className="title text-2xl text-ink">{uiLang === 'hi' ? preset.nameHi : preset.name}</h2>
         <p className="mt-1 flex flex-wrap items-center gap-x-4 text-ink-soft">
@@ -234,7 +234,7 @@ function GoalPlan({
         uiLang={uiLang}
         onOpenChart={onOpenChart}
       >
-        <section className={card}>
+        <section>
           <h2 className="title text-2xl text-ink">{fill(text.goalTitle, { n: goal.wpm })}</h2>
           <p className="mt-1 flex flex-wrap items-center gap-x-4 text-ink-soft">
             <span>{text.goalLine}</span>
@@ -325,7 +325,7 @@ function TodayCard({
         <p className="mt-2 text-lg font-medium text-correct">{text.allDone}</p>
       ) : null}
 
-      <ul className="mt-5 space-y-3">
+      <ul className="mt-3 divide-y divide-edge border-b border-edge">
         {rows.map(({ task, progress, done: isDone }) => {
           const words = describe(task, target, uiLang)
           const action = `btn shrink-0 ${task.id === next ? 'btn-main' : 'btn-plain'}`
@@ -336,7 +336,7 @@ function TodayCard({
                 ? text.again
                 : text.start
           return (
-            <li key={task.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-2xl bg-panel-muted px-4 py-4 sm:px-5">
+            <li key={task.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-5">
               <div className="flex min-w-0 flex-1 basis-72 items-start gap-3">
                 <button
                   type="button"
@@ -367,7 +367,7 @@ function TodayCard({
                   </span>
                 </button>
                 <div className="min-w-0">
-                  <h3 className={`text-xl font-medium ${isDone ? 'text-ink-soft line-through' : 'text-ink'}`}>
+                  <h3 className={`text-lg font-medium leading-snug ${isDone ? 'text-ink-soft line-through' : 'text-ink'}`}>
                     {words.title}
                   </h3>
                   <p className="mt-0.5 text-ink-soft">{words.why}</p>
@@ -550,7 +550,7 @@ function GoalRow({ goal, value, uiLang }: { goal: ExamGoal; value: number | null
           <p className={`text-lg font-medium ${met ? 'text-correct' : 'text-coral'}`}>{status}</p>
         )}
       </div>
-      <div className="relative mt-2.5 h-5 rounded-full bg-panel-muted" aria-hidden="true">
+      <div className="relative mt-3 h-2 rounded-full bg-edge" aria-hidden="true">
         {value != null && (
           <div
             className={`h-full rounded-full ${met ? 'bg-correct' : 'bg-amber'}`}
@@ -558,7 +558,7 @@ function GoalRow({ goal, value, uiLang }: { goal: ExamGoal; value: number | null
           />
         )}
         <span
-          className="absolute -top-1.5 h-8 w-1.5 -translate-x-1/2 rounded-full bg-ink"
+          className="absolute -top-1.5 h-5 w-1 -translate-x-1/2 rounded-full bg-ink"
           style={{ left: `${(goal.need / scale) * 100}%` }}
         />
       </div>
@@ -581,7 +581,7 @@ function MistakesCard({ mocks, uiLang }: { mocks: ExamMock[]; uiLang: UiLang }) 
       <p className="mt-1.5 text-ink-soft">
         {mocks.length === 1 ? text.mistakesFromOne : fill(text.mistakesFrom, { n: mocks.length })}
       </p>
-      <ul className="mt-2 divide-y-2 divide-edge">
+      <ul className="mt-2 divide-y divide-edge">
         {rows.map((row) => {
           const rule = EXAM_MISTAKE_RULES[row.kind]
           const { expected, typed } = row.example ?? {}
@@ -655,9 +655,9 @@ function Basics({
   const summary =
     'flex min-h-14 cursor-pointer items-center justify-between gap-3 py-3 text-base font-medium text-ink'
   return (
-    <section className={card}>
+    <section>
       <h2 className={heading}>{text.basicsTitle}</h2>
-      <div className="mt-2 divide-y-2 divide-edge">
+      <div className="mt-2 divide-y divide-edge border-y border-edge">
         <details
           className="plan-details"
           open={chartOpen}

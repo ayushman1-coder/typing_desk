@@ -25,6 +25,7 @@ import {
 } from '../lib/storage'
 import { formatDayMonth, formatDuration } from '../lib/dates'
 import type { TestResult } from '../lib/stats'
+import { SpeedTrend } from './ProgressCharts'
 import { MockAnalysis } from './MockAnalysis'
 import { t, type UiLang } from '../lib/i18n'
 import { averagesByLanguage, loadMocks, type ExamMock } from '../lib/examStorage'
@@ -99,7 +100,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
   return (
     <div className="rise-in space-y-6 sm:space-y-8">
       {empty ? (
-        <section className="sun-block rounded-2xl px-6 py-10 sm:px-10 sm:py-14">
+        <section>
           <h2 className="title text-2xl">{copy.emptyTitle}</h2>
           <p className="mt-3 max-w-lg text-lg text-ink-soft">{copy.emptyBody}</p>
           <Link href="/" className="btn btn-main mt-7 text-lg">
@@ -108,8 +109,8 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         </section>
       ) : (
         <>
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <Metric first label={copy.bestPractice} value={best ? String(best) : '—'} />
+      <div className="metrics">
+        <Metric label={copy.bestPractice} value={best ? String(best) : '—'} />
         <Metric label={copy.avgPractice} value={avg ? String(avg) : '—'} />
         <Metric label={copy.avgAccuracy} value={avgAcc ? `${avgAcc}%` : '—'} />
         <Metric
@@ -122,9 +123,11 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
         />
       </div>
 
+      <SpeedTrend runs={history} uiLang={uiLang} />
+
       <section className="desk-panel p-5 sm:p-8">
         <h2 className="title text-xl text-ink">{copy.stillWeak}</h2>
-        <p className="mt-1.5 text-ink-soft">{copy.weakKeysHint}</p>
+        {stillWeak.length > 0 && <p className="mt-1.5 text-ink-soft">{copy.weakKeysHint}</p>}
         {stillWeak.length === 0 ? (
           <p className="mt-3 text-ink-soft">{copy.noWeakYet}</p>
         ) : (
@@ -162,11 +165,11 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
           </div>
         </div>
 
-        <div className="mx-auto mt-6 flex w-full max-w-[46rem] flex-col gap-1.5 sm:gap-2">
+        <div className="mx-auto mt-6 flex w-full max-w-[42rem] flex-col gap-1.5">
           {KEYBOARD_ROWS.map((row, ri) => (
             <div
               key={ri}
-              className="flex w-full justify-center gap-1 sm:gap-2"
+              className="flex w-full justify-center gap-1 sm:gap-1.5"
               style={{ paddingLeft: ri === 1 ? '3%' : ri === 2 ? '9%' : 0 }}
             >
               {row.map((key) => {
@@ -187,7 +190,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
                     type="button"
                     title={title}
                     onClick={() => setSelectedKey(key)}
-                    className={`flex h-10 min-w-0 items-center justify-center rounded-lg text-base font-medium transition hover:scale-105 sm:h-12 sm:text-lg ${
+                    className={`flex h-10 min-w-0 items-center justify-center rounded-lg text-base font-medium sm:h-11 ${
                       key === ' ' ? 'w-1/2 font-medium' : 'flex-1 uppercase'
                     } ${selectedKey === key ? 'outline outline-3 outline-offset-2 outline-ink' : ''}`}
                     style={tierFill(tier)}
@@ -207,9 +210,9 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
 
       {mockCount > 0 && <MockAnalysis uiLang={uiLang} />}
 
-      <section className="desk-panel p-5 sm:p-8">
+      <section>
         <div className="flex items-center justify-between gap-3">
-          <h2 className="title text-xl text-ink">{copy.recentSessions}</h2>
+          {!empty && <h2 className="title text-xl text-ink">{copy.recentSessions}</h2>}
           <button
             type="button"
             onClick={() => setConfirmClear(true)}
@@ -245,7 +248,7 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
             </div>
           </div>
         )}
-        {history.length === 0 ? (
+        {empty ? null : history.length === 0 ? (
           <p className="mt-3 text-ink-soft">
             {mockCount > 0
               ? uiLang === 'hi'
@@ -254,11 +257,11 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
               : copy.finishAnalysis}
           </p>
         ) : (
-          <ul className="mt-5 space-y-2">
+          <ul className="mt-2 divide-y divide-edge border-y border-edge">
             {history.slice(0, 12).map((h) => (
               <li
                 key={h.id}
-                className="grid grid-cols-[5.5rem_1fr_auto] items-baseline gap-x-3 rounded-2xl bg-panel-muted px-4 py-3 sm:grid-cols-[5.5rem_4rem_minmax(0,1fr)_auto_7.5rem]"
+                className="grid grid-cols-[5.5rem_1fr_auto] items-baseline gap-x-3 py-3 tabular-nums sm:grid-cols-[5.5rem_4rem_minmax(0,1fr)_auto_7.5rem]"
               >
                 <span className="text-base font-medium text-ink">
                   {h.netWpm} {copy.wpmShort}
@@ -289,15 +292,11 @@ export function AnalysisPanel({ sessionKeyStats = {}, liveHistory, uiLang = 'en'
   )
 }
 
-function Metric({ label, value, first }: { label: string; value: string; first?: boolean }) {
+function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div
-      className={`flex flex-col justify-between gap-5 rounded-xl px-5 py-5 ${
-        'desk-panel'
-      }`}
-    >
-      <p className={`leading-snug ${first ? 'font-medium' : 'text-ink-soft'}`}>{label}</p>
-      <p className="big-number text-5xl text-ink">{value}</p>
+    <div>
+      <p className="leading-snug text-ink-soft">{label}</p>
+      <p className="big-number mt-4 text-4xl text-ink sm:text-5xl">{value}</p>
     </div>
   )
 }

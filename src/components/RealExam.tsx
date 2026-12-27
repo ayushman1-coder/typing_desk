@@ -597,7 +597,7 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
           </div>
         </div>
       )}
-      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid items-start gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <ExamPicker
           value={presetId}
           onChange={(id) => {
@@ -612,9 +612,9 @@ export function RealExam({ uiLang, onPhase, initial, onCheer }: Props) {
 
         <section
           ref={cardRef}
-          className="sun-block order-first scroll-mt-4 rounded-2xl p-6 sm:p-8 lg:sticky lg:top-6 lg:order-none"
+          className="sun-block order-first scroll-mt-4 p-6 lg:sticky lg:top-6 lg:order-none"
         >
-          <h2 className="title text-3xl">{uiLang === 'hi' ? preset.nameHi : preset.name}</h2>
+          <h2 className="title text-2xl">{uiLang === 'hi' ? preset.nameHi : preset.name}</h2>
           <p className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-1">
             <span className="flex items-baseline gap-1.5">
               <span className="big-number text-5xl">{durationMin}</span>

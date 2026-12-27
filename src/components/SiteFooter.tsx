@@ -4,7 +4,7 @@ import { t, type UiLang } from '../lib/i18n'
 export function SiteFooter({ lang }: { lang: UiLang }) {
   const copy = t(lang)
   return (
-    <footer className="mx-auto mt-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 pb-6 pt-14 text-base text-ink-soft sm:px-8">
+    <footer className="steps-back mx-auto mt-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 pb-6 pt-14 text-base text-ink-soft sm:px-8">
       <p>{copy.yourProgress}</p>
       <p className="flex flex-wrap gap-x-6">
         {(

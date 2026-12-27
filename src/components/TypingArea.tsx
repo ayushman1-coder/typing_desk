@@ -142,7 +142,7 @@ export function TypingArea({
 
   const typeScale = dense
     ? 'text-[1.15rem] leading-[1.7]'
-    : 'type-window text-[1.35rem] font-medium leading-[1.75] sm:text-[1.8rem]'
+    : 'type-window text-[1.35rem] font-medium leading-[1.75] sm:text-[1.875rem]'
 
   return (
     <div

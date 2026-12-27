@@ -37,7 +37,7 @@ export function TopBar({ uiLang, sound, onLang, account }: Props) {
 
   return (
     <>
-      <header className="side flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-6 lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:w-60 lg:flex-col lg:flex-nowrap lg:items-stretch lg:border-r lg:border-edge lg:bg-side lg:px-3 lg:py-4">
+      <header className="side steps-back flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2 sm:px-6 lg:fixed lg:inset-y-0 lg:left-0 lg:z-40 lg:w-60 lg:flex-col lg:flex-nowrap lg:items-stretch lg:border-r lg:border-edge lg:bg-side lg:px-3 lg:py-4">
         <Link href="/" className="flex min-h-11 items-center gap-2.5 text-ink lg:px-3">
           <Logo />
           <span className="whitespace-nowrap text-[1.0625rem] font-medium">{copy.brand}</span>
@@ -96,7 +96,7 @@ export function TopBar({ uiLang, sound, onLang, account }: Props) {
             key={id}
             href={href}
             aria-current={current(href)}
-            className="flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[13px] text-ink-soft aria-[current]:text-ink"
+            className="steps-back flex min-h-[3.75rem] min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[13px] text-ink-soft aria-[current]:text-ink"
           >
             <Icon name={id} />
             <span className="max-w-full truncate px-0.5">{copy.nav[id]}</span>

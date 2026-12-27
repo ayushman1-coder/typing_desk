@@ -12,6 +12,7 @@ import { AnalysisPanel } from './AnalysisPanel'
 import { PlanPanel } from './PlanPanel'
 import { HowItWorks } from './HowItWorks'
 import { Icon } from './Icons'
+import { KeyPath } from './KeyPath'
 import { KeyDetail } from './KeyDetail'
 import { LearnKeyboard } from './LearnKeyboard'
 import { PhoneNotice } from './PhoneNotice'
@@ -295,6 +296,24 @@ function TypingDeskAppInner({
     if (typingView) test.armBox()
   }
 
+  // While someone types, everything but the text and the keys steps back. A mouse move brings it all back.
+  const [mouseMoved, setMouseMoved] = useState(false)
+  const typingNow = typingView && test.status === 'running'
+  useEffect(() => {
+    if (!typingNow) return
+    const onMove = (e: PointerEvent) => {
+      if (Math.abs(e.movementX) + Math.abs(e.movementY) > 2) setMouseMoved(true)
+    }
+    const onKey = () => setMouseMoved(false)
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [typingNow])
+  const quiet = typingNow && !mouseMoved
+
   const copy = t(uiLang)
 
   const chapterNextAction = () => {
@@ -473,7 +492,7 @@ function TypingDeskAppInner({
             : copy.sessionEnded
 
   const examKindChips = (
-    <>
+    <div className="seg">
       <ModeChip
         active={examKind === 'real'}
         disabled={controlsLocked}
@@ -486,7 +505,7 @@ function TypingDeskAppInner({
         onClick={() => setExamKind('live')}
         label={copy.livePractice}
       />
-    </>
+    </div>
   )
 
   const controls = (
@@ -496,6 +515,7 @@ function TypingDeskAppInner({
               {examKindChips}
             {view === 'exam' && examKind === 'live' && (
               <>
+                <div className="seg">
                 <ModeChip
                   active={examLang === 'english'}
                   disabled={controlsLocked}
@@ -514,6 +534,7 @@ function TypingDeskAppInner({
                   onClick={() => setExamLang('mixed')}
                   label={copy.mixed}
                 />
+                </div>
                 <label className="flex min-h-11 items-center gap-2 rounded-[0.85rem] bg-panel px-4 font-medium text-ink">
                   <span>{copy.minutes}</span>
                   <input
@@ -614,8 +635,9 @@ function TypingDeskAppInner({
           )}
           {view === 'practice' && (
             <div className="mt-3 sm:mt-4">
-              <div className="space-y-2.5">
-                <div className="flex flex-wrap items-center gap-2">
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+                  <div className="seg">
                   <ModeChip
                     active={!forceText && practiceStyle === 'lessons'}
                     disabled={controlsLocked}
@@ -636,13 +658,13 @@ function TypingDeskAppInner({
                     }}
                     label={copy.chaptersMode}
                   />
+                  </div>
                   {practiceStyle === 'lessons' && !forceText && (
                     // One row that scrolls sideways on phones, so the text to type stays near the top.
                     <div
                       ref={showActiveChip}
-                      className="flex gap-2 max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none] sm:contents"
+                      className="tabs max-sm:-mx-4 max-sm:w-[calc(100%+2rem)] max-sm:overflow-x-auto max-sm:px-4 max-sm:[scrollbar-width:none]"
                     >
-                      <span className="mx-1 hidden h-7 w-0.5 bg-edge lg:block" aria-hidden="true" />
                       {LEARN_LESSONS.map((lesson) => (
                         <ModeChip
                           key={lesson.id}
@@ -656,8 +678,8 @@ function TypingDeskAppInner({
                   )}
                 </div>
                 {practiceStyle === 'chapters' && !forceText && (
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap gap-2">
+                  <div className="space-y-3">
+                    <div className="tabs flex-wrap">
                       {PRACTICE_CHAPTERS.map((ch) => (
                         <ModeChip
                           key={ch.id}
@@ -670,7 +692,7 @@ function TypingDeskAppInner({
                         />
                       ))}
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="tabs flex-wrap">
                       {chapter.levels.map((lv) => {
                         const open = isChapterLevelOpen(chapterProgress, chapterId, lv.id)
                         return (
@@ -770,7 +792,9 @@ function TypingDeskAppInner({
                   </p>
                 )}
                 <p>
-                  {keyProgress.readyCount}/{keyProgress.unlockedCount} ready
+                  {copy.keysReady
+                    .replace('{n}', String(keyProgress.readyCount))
+                    .replace('{m}', String(keyProgress.unlockedCount))}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-1">
                   {keyProgress.unlockedLetters.map((ch) => (
@@ -824,15 +848,15 @@ function TypingDeskAppInner({
     <div
       ref={focusRef}
       data-focus-mode={focusMode ? '' : undefined}
-      className={`min-w-0 ${focusMode ? 'min-h-dvh w-full overflow-y-auto bg-desk' : ''}`}
+      className={`min-w-0 ${focusMode ? 'flex min-h-dvh w-full flex-col justify-center overflow-y-auto bg-desk pb-8' : ''}`}
     >
       <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-8 sm:pt-8">
         {!focusMode && (
-          <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
+          <div className="steps-back flex flex-wrap items-end justify-between gap-x-10 gap-y-4">
             {view === 'learn' ? (
               <div>
                 <h1 className="title text-ink">
-                  <span className="block text-[clamp(1.6rem,7.4vw,2.25rem)] returning:hidden sm:text-[2.5rem]">
+                  <span className="block text-[clamp(1.75rem,8vw,2.25rem)] returning:hidden sm:text-[2.75rem]">
                     <span className="block xl:inline">{headline[0]}</span>{' '}
                     <span className="block text-ink-soft xl:inline">{headline[1]}</span>
                   </span>
@@ -858,28 +882,26 @@ function TypingDeskAppInner({
             ) : (
               <h1 className="title text-3xl text-ink sm:text-4xl">{copy.nav[view]}</h1>
             )}
-            {view === 'learn' && !finished && (newKey || keyProgress.nextLetters.length > 0) && (
-              <div className="flex items-center gap-3">
-                <p className={newKey ? 'text-correct' : 'text-ink-soft'}>
-                  {newKey ? copy.newKeyUnlocked : copy.signNextKey}
-                </p>
-                <p className="flex gap-1.5">
-                  {(newKey ? newKey.split(' ') : keyProgress.nextLetters).map((key) => (
-                    <span key={key} className="keycap w-10">
-                      {key}
-                    </span>
-                  ))}
-                </p>
-              </div>
-            )}
           </div>
         )}
-        {!focusMode && controls}
+        {!focusMode && <div className="steps-back">{controls}</div>}
+        {view === 'learn' && !focusMode && !finished && !forceText && (
+          <div className="mt-6 sm:mt-8">
+            <KeyPath
+              unlocked={keyProgress.unlockedLetters}
+              next={keyProgress.nextLetters}
+              fresh={newKey ? newKey.split(' ') : []}
+              uiLang={uiLang}
+            />
+          </div>
+        )}
         <div className="sr-only" aria-live="polite" aria-atomic="true">
           {liveStatus}
         </div>
 
-        <div className="mb-2 mt-4 flex min-h-12 flex-wrap items-center gap-x-8 gap-y-2 sm:mb-3">
+        <div
+          className={`mb-1 mt-4 min-h-12 flex-wrap items-center gap-x-8 gap-y-2 ${finished && !focusMode ? 'hidden' : 'flex'}`}
+        >
           {test.status !== 'finished' && (
             <>
               {!test.boxArmed ? (
@@ -888,6 +910,15 @@ function TypingDeskAppInner({
                 <p className="text-ink-soft">
                   <span className="pointer-coarse:hidden">{copy.startTypingHint}</span>
                   <span className="hidden pointer-coarse:inline">{copy.startTypingTouch}</span>
+                  {view === 'learn' && !focusMode && (
+                    <button
+                      type="button"
+                      onClick={() => setHowOpen(true)}
+                      className="link ml-3 inline-flex min-h-11 items-center"
+                    >
+                      {copy.howItWorks}
+                    </button>
+                  )}
                 </p>
               ) : (
                 <>
@@ -975,8 +1006,8 @@ function TypingDeskAppInner({
 
       {test.status !== 'finished' ? (
         <>
-          <div className="desk-panel overflow-hidden">
-            <div className="px-4 py-4 sm:px-7 sm:py-6">
+          <div className="stage" data-armed={test.boxArmed ? '' : undefined}>
+            <div className="pb-3 sm:pb-4">
               <TypingArea
                 text={test.text}
                 caret={test.caret}
@@ -1014,16 +1045,14 @@ function TypingDeskAppInner({
               }
               allOpen={view !== 'learn'}
               caption={view === 'learn' ? copy.kbCaptionLearn : copy.kbCaptionPractice}
-              signHint={{ shift: copy.signShift, plain: copy.signPlain }}
+              signHint={{ shift: copy.signShift, space: copy.signSpace }}
+              numbers={
+                view === 'practice' &&
+                practiceStyle === 'lessons' &&
+                (lessonId === 'code' || lessonId === 'punctuation')
+              }
+              uiLang={uiLang}
             />
-          )}
-          {view === 'learn' && !focusMode && (
-            <div className="mt-3 flex justify-center">
-              <button type="button" onClick={() => setHowOpen(true)} className="btn btn-plain">
-                <Icon name="help" />
-                {copy.howItWorks}
-              </button>
-            </div>
           )}
         </>
       ) : (
@@ -1081,7 +1110,10 @@ function TypingDeskAppInner({
 
   return (
     <UiLangProvider lang={uiLang}>
-      <div className="flex min-h-dvh w-full min-w-0 flex-col overflow-x-clip pb-24 text-ink lg:pb-0">
+      <div
+        data-quiet={quiet ? '' : undefined}
+        className="flex min-h-dvh w-full min-w-0 flex-col overflow-x-clip pb-24 text-ink lg:pb-0"
+      >
         <TopBar
           uiLang={uiLang}
           sound={typingView ? { on: soundOn, toggle: toggleSound } : undefined}
@@ -1105,7 +1137,7 @@ function TypingDeskAppInner({
             {!(view === 'exam' && examPhase === 'done') && (
               <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
                 <h1 className="title text-2xl text-ink sm:text-4xl">{copy.nav[view]}</h1>
-                {view === 'exam' && <div className="flex gap-2">{examKindChips}</div>}
+                {view === 'exam' && examKindChips}
               </div>
             )}
             {view === 'exam' ? (
@@ -1139,8 +1171,8 @@ function TypingDeskAppInner({
 
 function lessonChipLabel(id: string, fallback: string, uiLang: UiLang) {
   if (uiLang !== 'hi') return fallback
-  if (id === 'both-up') return 'छोटे अक्षर, ऊपरी पंक्ति'
-  if (id === 'both-down') return 'छोटे अक्षर, निचली पंक्ति'
+  if (id === 'both-up') return 'ऊपरी पंक्ति'
+  if (id === 'both-down') return 'निचली पंक्ति'
   if (id === 'both-mix') return 'दोनों पंक्तियाँ'
   if (id === 'capitals') return 'बड़े अक्षर'
   if (id === 'punctuation') return 'विराम चिह्न'

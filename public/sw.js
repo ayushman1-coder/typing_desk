@@ -1,4 +1,4 @@
-const CACHE = 'typing-desk-v21'
+const CACHE = 'typing-desk-v22'
 const PRECACHE = [
   '/',
   '/learn',

@@ -318,7 +318,7 @@ for (const preset of EXAM_PRESETS) {
     'more-weak weak weak average strong super-strong insufficient',
   )
   want('weakest is the most missed', weakestKey({ t: perf(96, 4), e: perf(85, 15) }, 'english'), 'e')
-  want('run name', formatModeLabel('practice:mix:both-up', 'hi'), 'छोटे अक्षर, ऊपरी पंक्ति')
+  want('run name', formatModeLabel('practice:mix:both-up', 'hi'), 'ऊपरी पंक्ति')
   want('chapter name', formatModeLabel('practice:ch2:L3', 'en'), 'Chapter 2, level 3')
   want('live exam name', formatModeLabel('exam:english:10m:300w', 'en'), 'Live practice, English, 10 min')
   want('date', formatDayMonthYear('2027-02-04', 'en'), '4 February 2027')

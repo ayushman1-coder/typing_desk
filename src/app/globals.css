@@ -104,6 +104,18 @@
     color: var(--ink);
     background-color: var(--desk);
     line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: var(--sun);
+    color: #161616;
   }
 
   /* The menu stands on the left from 1024px. */
@@ -172,6 +184,31 @@
     border: 1px solid var(--edge);
     border-radius: 0.875rem;
     background: var(--panel);
+  }
+
+  /* Four numbers in one panel, with a line between them. */
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1px;
+    overflow: hidden;
+    border: 1px solid var(--edge);
+    border-radius: 0.875rem;
+    background: var(--edge);
+  }
+
+  .metrics > * {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1.25rem;
+    background: var(--panel);
+  }
+
+  @media (min-width: 1024px) {
+    .metrics {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
 
   .side-link {
@@ -282,6 +319,108 @@
     color: var(--ink);
   }
 
+  /* Two or three ways to use one page. */
+  .seg {
+    display: inline-flex;
+    padding: 0.1875rem;
+    border: 1px solid var(--edge);
+    border-radius: 0.75rem;
+  }
+
+  .seg .chip {
+    min-height: 2.5rem;
+    border-color: transparent;
+    border-radius: 0.5rem;
+  }
+
+  .seg .chip:hover:not(:disabled) {
+    background: transparent;
+  }
+
+  .seg .chip[aria-pressed='true'] {
+    background: var(--panel-muted);
+    box-shadow: inset 0 0 0 1px var(--edge);
+  }
+
+  /* One drill out of a row of drills. */
+  .tabs {
+    display: flex;
+    gap: 0 1.5rem;
+  }
+
+  .tabs .chip {
+    position: relative;
+    padding-inline: 0;
+    border-color: transparent;
+    border-radius: 0.25rem;
+  }
+
+  .tabs .chip:hover:not(:disabled),
+  .tabs .chip[aria-pressed='true'] {
+    background: transparent;
+  }
+
+  .tabs .chip[aria-pressed='true']::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0.3rem;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--ink);
+  }
+
+  /* A line in the list of exams. */
+  .exam-row {
+    display: grid;
+    width: 100%;
+    align-items: center;
+    gap: 0 1rem;
+  }
+
+  .exam-option {
+    min-height: 3rem;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid var(--edge);
+    line-height: 1.35;
+    text-align: left;
+  }
+
+  .exam-option:hover {
+    background: var(--panel);
+  }
+
+  .exam-option[aria-pressed='true'] {
+    background: var(--panel-muted);
+    box-shadow: inset 2px 0 0 var(--ink);
+  }
+
+  .exam-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .exam-option,
+  .exam-row {
+    padding-inline: 0.75rem;
+  }
+
+  @media (min-width: 640px) {
+    .exam-row {
+      grid-template-columns: minmax(0, 1fr) 8rem 4rem 9rem;
+    }
+
+    .exam-facts {
+      display: contents;
+    }
+
+    .exam-facts > * {
+      color: var(--ink-soft);
+    }
+  }
+
   .field {
     min-height: 2.75rem;
     padding: 0.35rem 0.875rem;
@@ -303,6 +442,69 @@
   .link:hover {
     text-decoration-color: var(--ink);
   }
+}
+
+.steps-back {
+  transition: opacity 0.35s ease;
+}
+
+/* Someone is typing: the rest of the page steps back. Keyboard focus brings a part forward again. */
+[data-quiet] .steps-back:not(:focus-within) {
+  opacity: 0.28;
+}
+
+/* The text has no box. The line under it fills as the text is typed. */
+.stage {
+  position: relative;
+}
+
+/* The letters of Learn, one short bar each. */
+.key-path {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(26, minmax(0, 1fr));
+  gap: 0.1875rem;
+}
+
+.key-path li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  color: var(--pending);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.key-path li::after {
+  content: '';
+  height: 3px;
+  border-radius: 2px;
+  background: var(--edge);
+  transition: background-color 0.4s ease;
+}
+
+.key-path [data-state='open'],
+.key-path [data-state='fresh'] {
+  color: var(--ink);
+}
+
+.key-path [data-state='open']::after {
+  background: var(--ink);
+}
+
+.key-path [data-state='fresh']::after {
+  background: var(--correct);
+}
+
+.key-path [data-state='next'] {
+  color: var(--ink);
+}
+
+.key-path [data-state='next']::after {
+  background: repeating-linear-gradient(90deg, var(--ink-soft) 0 3px, transparent 3px 6px);
 }
 
 @keyframes rise-in {
@@ -411,9 +613,104 @@
   box-shadow:
     inset 0 1px 0 var(--key-light),
     0 2px 3px var(--key-drop);
+  user-select: none;
   transition:
     transform 0.06s ease,
     box-shadow 0.06s ease;
+}
+
+/* A real board, measured in quarter keys, so every letter sits where the finger finds it. */
+.key-row {
+  display: grid;
+  grid-template-columns: repeat(60, minmax(0, 1fr));
+}
+
+.key-row > .keycap {
+  grid-column: span var(--w, 4);
+  margin: 0.1875rem;
+}
+
+.keycap-side {
+  border-color: var(--edge);
+  background: transparent;
+  color: var(--pending);
+  font-size: 0.8125rem;
+  text-transform: none;
+  box-shadow: none;
+}
+
+/* Hold this Shift while the other hand presses the letter. */
+.keycap-hold {
+  border: 2px solid var(--sun-deep);
+  color: var(--ink);
+}
+
+/* The small ridge on F and J that the first fingers rest on. */
+.keycap-home::after {
+  content: '';
+  position: absolute;
+  bottom: 0.3rem;
+  width: 0.7rem;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.key-row > .key-space {
+  --w: 25;
+}
+
+/* Four fingers a side. The one to use is yellow. */
+.hand {
+  display: flex;
+  grid-column: span 15;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  padding: 0.25rem 1rem 0 0;
+}
+
+.key-space + .hand {
+  grid-column: span 20;
+  justify-content: flex-start;
+  padding: 0.25rem 0 0 1rem;
+}
+
+.hand > span {
+  width: 1.4rem;
+  height: 2.6rem;
+  border: 1px solid var(--pending);
+  border-bottom: 0;
+  border-radius: 0.75rem 0.75rem 0 0;
+  -webkit-mask: linear-gradient(#000 60%, transparent);
+  mask: linear-gradient(#000 60%, transparent);
+  transition: background-color 0.08s ease;
+}
+
+.hand > [data-finger$='pinky'] {
+  margin-top: 0.85rem;
+  height: 1.75rem;
+}
+
+.hand > [data-finger$='ring'] {
+  margin-top: 0.25rem;
+  height: 2.35rem;
+}
+
+.hand > [data-finger$='index'] {
+  margin-top: 0.35rem;
+  height: 2.25rem;
+}
+
+.hand > [data-on='press'] {
+  border-color: var(--sun-deep);
+  background: var(--sun);
+}
+
+.hand > [data-on='hold'] {
+  border: 2px solid var(--sun-deep);
+  border-bottom: 0;
 }
 
 .keycap-locked {
@@ -451,6 +748,35 @@
 @media (max-height: 780px) {
   .keycap {
     height: 2.4rem;
+  }
+}
+
+/* A phone shows the letters only. */
+@media (max-width: 639.98px) {
+  .key-row {
+    grid-template-columns: repeat(40, minmax(0, 1fr));
+  }
+
+  .key-row > .keycap {
+    margin: 0.125rem;
+  }
+
+  .key-row > .keycap-side,
+  .key-row > .keycap-extra,
+  .hand {
+    display: none;
+  }
+
+  .key-row[data-row='1'] {
+    padding-left: 3%;
+  }
+
+  .key-row[data-row='2'] {
+    padding-left: 8%;
+  }
+
+  .key-row > .key-space {
+    grid-column: 11 / span 20;
   }
 }
 

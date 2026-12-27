@@ -100,13 +100,13 @@ const BOTH_PUNCT = assertBothHands(
 export const LEARN_LESSONS = [
   {
     id: 'both-up',
-    title: 'Small letters, upper row',
+    title: 'Upper row',
     tip: 'Home row plus keys above it — and every word needs left and right. No left-hand-only or right-hand-only pool, so one hand cannot cover the drill.',
     words: BOTH_UPPER,
   },
   {
     id: 'both-down',
-    title: 'Small letters, lower row',
+    title: 'Lower row',
     tip: 'Home row plus keys below it, shared across both hands. Reaches down while left and right stay busy together.',
     words: BOTH_LOWER,
   },

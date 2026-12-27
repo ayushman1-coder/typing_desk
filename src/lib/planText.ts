@@ -131,8 +131,8 @@ const EN = {
   fullList: ['Skipping a word', 'Adding or repeating a word', 'Wrong spelling or a different word', 'Leaving a word incomplete'],
   halfList: ['Wrong capital or small letter', 'Extra or missing space', 'Wrong or missing punctuation', 'Wrong paragraph break'],
   lessons: {
-    'both-up': 'Small letters, upper row',
-    'both-down': 'Small letters, lower row',
+    'both-up': 'Upper row',
+    'both-down': 'Lower row',
     'both-mix': 'Both rows',
     capitals: 'Capitals',
     punctuation: 'Punctuation',
@@ -271,8 +271,8 @@ const HI: typeof EN = {
   fullList: ['शब्द छोड़ना', 'शब्द जोड़ना या दोहराना', 'गलत वर्तनी या दूसरा शब्द', 'शब्द अधूरा छोड़ना'],
   halfList: ['बड़ा या छोटा अक्षर गलत', 'स्पेस ज़्यादा या कम', 'विराम चिह्न गलत या छूटा', 'अनुच्छेद विराम गलत'],
   lessons: {
-    'both-up': 'छोटे अक्षर, ऊपरी पंक्ति',
-    'both-down': 'छोटे अक्षर, निचली पंक्ति',
+    'both-up': 'ऊपरी पंक्ति',
+    'both-down': 'निचली पंक्ति',
     'both-mix': 'दोनों पंक्तियाँ',
     capitals: 'बड़े अक्षर',
     punctuation: 'विराम चिह्न',

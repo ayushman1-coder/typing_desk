@@ -19,12 +19,12 @@ export function InfoPage({ uiLang, onLang, title, lead, children }: Props) {
     <div className="flex min-h-dvh flex-col pb-24 lg:pb-0">
       <TopBar uiLang={uiLang} onLang={onLang} />
       <main
-        className="mx-auto w-full max-w-3xl px-4 pt-6 text-[1.0625rem] sm:px-6 sm:pt-10"
+        className="mx-auto w-full max-w-6xl px-4 pt-4 text-[1.0625rem] sm:px-8 sm:pt-8"
         lang={uiLang}
       >
         <h1 className="title text-2xl text-ink sm:text-4xl">{title}</h1>
-        {lead && <p className="mt-4 max-w-2xl text-xl text-ink-soft">{lead}</p>}
-        {children}
+        {lead && <p className="mt-3 max-w-2xl text-lg text-ink-soft">{lead}</p>}
+        <div className="max-w-2xl">{children}</div>
       </main>
       <SiteFooter lang={uiLang} />
     </div>

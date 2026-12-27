@@ -84,14 +84,14 @@ export function Results({
   }
 
   return (
-    <section className="rise-in py-2">
+    <section className="rise-in pb-2 pt-8">
       <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div>
           <h2 className="sr-only">
             {idleEnded ? copy.scoreLocked : timerEnded ? copy.timesUp : copy.certificate}
           </h2>
           <p className="flex items-end gap-3 text-ink">
-            <span className="big-number text-[5rem] sm:text-[6.5rem]">{result.netWpm}</span>
+            <span className="big-number text-[5.5rem] sm:text-[8rem]">{result.netWpm}</span>
             <span className="pb-2 text-xl text-ink-soft sm:pb-3">{copy.wpmShort}</span>
           </p>
           {newBest && (
@@ -192,7 +192,7 @@ export function Results({
               <h3 className="text-base font-medium text-ink">{copy.mistypedThisRun}</h3>
               <ul className="mt-3 flex flex-wrap gap-2">
                 {mistyped.slice(0, 24).map((w, i) => (
-                  <li key={`${w}-${i}`} className="rounded-xl bg-panel px-3 py-1.5 font-mono text-ink">
+                  <li key={`${w}-${i}`} className="rounded-md border border-edge px-3 py-1.5 font-mono text-ink">
                     {w}
                   </li>
                 ))}
@@ -206,7 +206,7 @@ export function Results({
                 {result.weakKeys.map((k) => (
                   <li
                     key={k.key}
-                    className="inline-flex items-center gap-2.5 rounded-xl bg-panel px-3 py-1.5"
+                    className="inline-flex items-center gap-2.5 rounded-md border border-edge px-3 py-1.5"
                   >
                     <span className="font-medium text-ink">{formatKeyLabel(k.key)}</span>
                     <span className="text-ink-soft">
